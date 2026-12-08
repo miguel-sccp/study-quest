@@ -7,6 +7,7 @@ import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
+import { UpdateSettings } from '../ui/Updater';
 
 export function SettingsPage() {
   return (
@@ -15,6 +16,7 @@ export function SettingsPage() {
       <ProfileSettings />
       <AiSettings />
       <BackupSettings />
+      <UpdateSettings />
       <PrivacyInfo />
     </div>
   );
