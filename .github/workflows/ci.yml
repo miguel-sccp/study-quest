@@ -74,7 +74,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build (Tauri)
         working-directory: apps/desktop
-        run: pnpm tauri build
+        # Test builds are not published: no update signature needed (the Release workflow signs).
+        run: pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - uses: actions/upload-artifact@v4
         with:
           name: study-quest-${{ runner.os }}
