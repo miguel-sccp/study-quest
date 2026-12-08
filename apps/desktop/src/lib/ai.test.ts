@@ -17,7 +17,7 @@ async function setup() {
     }],
     questions: [],
   };
-  await repo.saveMaterial({ id: 'm1', subjectId: subj.id, title: 'Apostila', fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 10, sha256: 'x', pageCount: 3, status: 'ready', warnings: [], importedAt: new Date().toISOString() }, []);
+  await repo.saveMaterial({ id: 'm1', subjectId: subj.id, title: 'Apostila', fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 10, sha256: 'x', pageCount: 3, status: 'structured', warnings: [], importedAt: new Date().toISOString() }, []);
   await repo.saveTrackTree(tree);
   await repo.saveAiProvider({ id: 'p1', kind: 'openai', name: 'Teste', model: 'm', baseUrl: null, params: {}, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: new Date().toISOString() });
   return repo;

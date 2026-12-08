@@ -12,7 +12,8 @@ import type {
   XpReason,
 } from '../domain/types';
 import { grade } from '../engine/grading';
-import { initialConceptState, MASTERY_TARGETS, updateMastery } from '../engine/mastery';
+import { initialConceptState, MASTERY_TARGETS, reachedTarget, updateMastery } from '../engine/mastery';
+import { ACHIEVEMENTS, earnedAchievements, type AchievementDef, type AchievementStats } from '../engine/achievements';
 import { computeLessonStatuses, PASS_SCORE, BOSS_PASS_SCORE, type UnitView } from '../engine/progression';
 import { isDue, reviewPriority, scheduleReview } from '../engine/srs';
 import { computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
@@ -224,6 +225,44 @@ export class StudyService {
       last7,
       minutesByDay,
     };
+  }
+
+  async achievementStats(dailyGoalMinutes: number, restWeekdays: number[] = []): Promise<AchievementStats> {
+    const count = async (sql: string) => Number((await this.repo.db.select<{ n: number }>(sql))[0]?.n ?? 0);
+    const incomplete = `SELECT 1 FROM lesson l LEFT JOIN lesson_progress p ON p.lesson_id = l.id WHERE (p.status IS NULL OR p.status != 'completed')`;
+    const states = [...(await this.repo.getConceptStates()).values()];
+    const proficient = states.filter((s) => reachedTarget(s, 'proficient'));
+    const mocks = await this.repo.listMockExams();
+    return {
+      lessonsCompleted: await count(`SELECT count(*) AS n FROM lesson_progress p JOIN lesson l ON l.id = p.lesson_id WHERE p.status = 'completed' AND l.kind != 'boss'`),
+      bossesDefeated: await count(`SELECT count(*) AS n FROM lesson_progress p JOIN lesson l ON l.id = p.lesson_id WHERE p.status = 'completed' AND l.kind = 'boss'`),
+      unitsCleared: await count(`SELECT count(*) AS n FROM unit u WHERE EXISTS (SELECT 1 FROM lesson WHERE unit_id = u.id) AND NOT EXISTS (${incomplete} AND l.unit_id = u.id)`),
+      tracksCompleted: await count(
+        `SELECT count(*) AS n FROM track t WHERE EXISTS (SELECT 1 FROM lesson l JOIN unit u ON u.id = l.unit_id WHERE u.track_id = t.id)
+         AND NOT EXISTS (${incomplete} AND l.unit_id IN (SELECT id FROM unit WHERE track_id = t.id))`,
+      ),
+      proficientConcepts: proficient.length,
+      recoveredConcepts: proficient.filter((s) => s.lapses > 0).length,
+      reviewsCorrect: await count(`SELECT count(*) AS n FROM attempt WHERE context = 'review' AND correct = 1`),
+      mockTargetsHit: mocks.filter((m) => {
+        const r = m.result as { score?: number } | null;
+        const c = m.config as { targetPct?: number } | null;
+        return r?.score != null && c?.targetPct != null && r.score * 100 >= c.targetPct;
+      }).length,
+      streak: (await this.stats(dailyGoalMinutes, restWeekdays)).streak,
+    };
+  }
+
+  /** Unlocks achievements reached since the last check; returns the new ones. */
+  async checkAchievements(dailyGoalMinutes: number, restWeekdays: number[] = []): Promise<AchievementDef[]> {
+    const earned = earnedAchievements(await this.achievementStats(dailyGoalMinutes, restWeekdays));
+    const have = new Set((await this.repo.listAchievements()).map((a) => a.key));
+    const fresh: AchievementDef[] = [];
+    for (const key of earned) {
+      if (have.has(key)) continue;
+      if (await this.repo.unlockAchievement(key)) fresh.push(ACHIEVEMENTS.find((a) => a.key === key)!);
+    }
+    return fresh;
   }
 
   /** Awards the daily-goal bonus once per day. */

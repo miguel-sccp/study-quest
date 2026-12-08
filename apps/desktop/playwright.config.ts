@@ -13,6 +13,7 @@ export default defineConfig({
     viewport: { width: 1400, height: 900 },
     launchOptions: executablePath ? { executablePath } : {},
     acceptDownloads: true,
+    screenshot: 'only-on-failure',
   },
   webServer: { command: 'pnpm dev', url: 'http://127.0.0.1:1420/', reuseExistingServer: true, timeout: 120_000 },
 });

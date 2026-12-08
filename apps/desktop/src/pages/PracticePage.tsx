@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
 import { newId, nowIso, XP, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
+import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
@@ -60,6 +61,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
   const { repo, study } = useApp();
   const { profile } = useProfile();
   const qc = useQueryClient();
+  const checkAchievements = useAchievementCheck();
   const toast = useToast();
   const timer = useStudyTimer(trackId, null, data.pool.length > 0);
   const [result, setResult] = useState<(QuizResult & { bonus: number }) | null>(null);
@@ -78,6 +80,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
     const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
     if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
     setResult({ ...r, bonus: bonus + goalXp });
+    await checkAchievements();
     void qc.invalidateQueries();
   }
 

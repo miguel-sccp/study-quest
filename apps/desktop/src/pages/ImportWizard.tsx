@@ -108,6 +108,12 @@ export function ImportWizard() {
       await repo.saveTrackTree(tree);
       invalidate();
       toast('Trilha criada! Agora defina seu prazo e ritmo de estudo.');
+      // Back to a clean state: if this screen is shown again it must not reuse this import.
+      setStep('pick');
+      setDraft(null);
+      setExtraction(null);
+      setFile(null);
+      setTitle('');
       nav(`/trilha/${tree.track.id}/plano?novo=1`);
     } catch (e) {
       setError(e);
