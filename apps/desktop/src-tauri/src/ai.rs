@@ -31,6 +31,25 @@ pub struct Target {
     provider_id: String,
     kind: String,
     model: String,
+    /// Address of a local server (Ollama, LM Studio), used only when no key is stored for it.
+    #[serde(default)]
+    base_url: Option<String>,
+}
+
+const GROQ_URL: &str = "https://api.groq.com/openai/v1";
+
+/// Model servers on the student's own computer: the key is optional.
+fn is_local(kind: &str) -> bool {
+    matches!(kind, "ollama" | "lmstudio")
+}
+
+fn default_base_url(kind: &str) -> &'static str {
+    match kind {
+        "ollama" => "http://localhost:11434/v1",
+        "lmstudio" => "http://localhost:1234/v1",
+        "groq" => GROQ_URL,
+        _ => "https://api.openai.com/v1",
+    }
 }
 
 #[derive(Deserialize)]
@@ -92,11 +111,14 @@ fn validate_model(m: &str) -> Result<(), AiErr> {
 
 pub fn secret_set(provider_id: &str, kind: &str, api_key: &str, base_url: Option<String>) -> Result<(), AiErr> {
     let key = api_key.trim();
-    if key.len() < 8 || key.len() > 400 || key.contains(char::is_whitespace) {
+    let optional = is_local(kind) && key.is_empty();
+    if !optional && (key.len() < 8 || key.len() > 400 || key.contains(char::is_whitespace)) {
         return Err(err("bad_request", "Chave de API com formato inválido."));
     }
     let base_url = match kind {
-        "openai" => Some(validate_base_url(base_url.as_deref().unwrap_or("https://api.openai.com/v1"))?),
+        "openai" | "ollama" | "lmstudio" => Some(validate_base_url(base_url.as_deref().unwrap_or(default_base_url(kind)))?),
+        // Groq's address is fixed: its key is never sent anywhere else.
+        "groq" => Some(GROQ_URL.to_string()),
         "anthropic" | "gemini" => None,
         _ => return Err(err("bad_request", "Tipo de provedor desconhecido.")),
     };
@@ -181,7 +203,8 @@ fn build_body(kind: &str, model: &str, req: &Request) -> Value {
             }
             msgs.extend(req.messages.iter().map(|m| json!({ "role": m.role, "content": m.content })));
             let mut b = json!({ "model": model, "messages": msgs, "max_tokens": req.max_tokens, "temperature": temperature });
-            if req.json {
+            // LM Studio accepts only `json_schema` here and rejects `json_object`; the prompt already asks for JSON.
+            if req.json && kind != "lmstudio" {
                 b["response_format"] = json!({ "type": "json_object" });
             }
             b
@@ -222,14 +245,20 @@ pub async fn chat(target: Target, req: Request) -> Result<Response, AiErr> {
     if req.max_tokens == 0 || req.max_tokens > 32_000 {
         return Err(err("bad_request", "Limite de tokens inválido."));
     }
-    let secret = load(&target.provider_id)?;
+    let secret = match load(&target.provider_id) {
+        Ok(s) => s,
+        // A local server without a key needs nothing from the credential store (which may not exist on some Linux desktops).
+        Err(_) if is_local(&target.kind) => StoredSecret { api_key: String::new(), base_url: target.base_url.clone() },
+        Err(e) => return Err(e),
+    };
     chat_with(&secret, &target, &req).await
 }
 
 async fn chat_with(secret: &StoredSecret, target: &Target, req: &Request) -> Result<Response, AiErr> {
     let key = secret.api_key.clone();
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(150))
+        // Models running on the student's CPU can take minutes for a whole lesson.
+        .timeout(Duration::from_secs(if is_local(&target.kind) { 900 } else { 150 }))
         .connect_timeout(Duration::from_secs(15))
         .user_agent("StudyQuest/0.1")
         .build()
@@ -244,9 +273,11 @@ async fn chat_with(secret: &StoredSecret, target: &Target, req: &Request) -> Res
             }
             client.post(format!("https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent")).header("x-goog-api-key", &key)
         }
-        "openai" => {
-            let base = secret.base_url.clone().unwrap_or_else(|| "https://api.openai.com/v1".into());
-            client.post(format!("{}/chat/completions", validate_base_url(&base)?)).bearer_auth(&key)
+        "groq" => client.post(format!("{GROQ_URL}/chat/completions")).bearer_auth(&key),
+        "openai" | "ollama" | "lmstudio" => {
+            let base = secret.base_url.clone().unwrap_or_else(|| default_base_url(&target.kind).into());
+            let rb = client.post(format!("{}/chat/completions", validate_base_url(&base)?));
+            if key.is_empty() { rb } else { rb.bearer_auth(&key) }
         }
         _ => return Err(err("bad_request", "Tipo de provedor desconhecido.")),
     };
@@ -331,7 +362,7 @@ mod tests {
     fn openai_compatible_call_over_http() {
         let (url, h) = mock_server(200, r#"{"model":"local-m","choices":[{"message":{"content":"ok"}}],"usage":{"prompt_tokens":7,"completion_tokens":1}}"#);
         let secret = StoredSecret { api_key: "sk-test-1234567890".into(), base_url: Some(url) };
-        let target = Target { provider_id: "p1".into(), kind: "openai".into(), model: "local-m".into() };
+        let target = Target { provider_id: "p1".into(), kind: "openai".into(), model: "local-m".into(), base_url: None };
         let r = tauri::async_runtime::block_on(chat_with(&secret, &target, &sample_req())).unwrap();
         assert_eq!((r.text.as_str(), r.tokens_in, r.model.as_str()), ("ok", 7, "local-m"));
         let raw = h.join().unwrap();
@@ -344,7 +375,7 @@ mod tests {
     fn provider_errors_are_classified_and_key_is_redacted() {
         let (url, h) = mock_server(401, r#"{"error":{"message":"Incorrect API key provided: sk-test-1234567890"}}"#);
         let secret = StoredSecret { api_key: "sk-test-1234567890".into(), base_url: Some(url) };
-        let target = Target { provider_id: "p1".into(), kind: "openai".into(), model: "m".into() };
+        let target = Target { provider_id: "p1".into(), kind: "openai".into(), model: "m".into(), base_url: None };
         let e = tauri::async_runtime::block_on(chat_with(&secret, &target, &sample_req())).unwrap_err();
         h.join().unwrap();
         assert_eq!(e.code, "auth");
@@ -353,6 +384,34 @@ mod tests {
         let secret = StoredSecret { api_key: "sk-test-1234567890".into(), base_url: Some(url) };
         assert_eq!(tauri::async_runtime::block_on(chat_with(&secret, &target, &sample_req())).unwrap_err().code, "rate_limit");
         h.join().unwrap();
+    }
+
+    #[test]
+    fn local_server_without_key_sends_no_authorization() {
+        let (url, h) = mock_server(200, r#"{"choices":[{"message":{"content":"{}"}}],"usage":{"prompt_tokens":1,"completion_tokens":1}}"#);
+        // No key stored for this provider: the address comes from the app's settings.
+        let target = Target { provider_id: "test-local-nokey".into(), kind: "lmstudio".into(), model: "qwen2.5-7b-instruct".into(), base_url: Some(url) };
+        let mut req = sample_req();
+        req.json = true;
+        let r = tauri::async_runtime::block_on(chat(target, req)).unwrap();
+        assert_eq!(r.text, "{}");
+        let raw = h.join().unwrap();
+        assert!(raw.starts_with("POST /v1/chat/completions"));
+        assert!(!raw.to_ascii_lowercase().contains("authorization:"), "{raw}");
+        assert!(!raw.contains("response_format"), "LM Studio rejects json_object: {raw}");
+        // A cloud provider never falls back to an address from the app's settings.
+        let t = Target { provider_id: "test-groq-nokey".into(), kind: "groq".into(), model: "m".into(), base_url: Some("http://127.0.0.1:9/v1".into()) };
+        assert!(tauri::async_runtime::block_on(chat(t, sample_req())).is_err());
+    }
+
+    #[test]
+    fn new_kinds_defaults() {
+        assert_eq!(default_base_url("ollama"), "http://localhost:11434/v1");
+        assert_eq!(default_base_url("lmstudio"), "http://localhost:1234/v1");
+        assert!(is_local("ollama") && is_local("lmstudio") && !is_local("groq"));
+        assert_eq!(build_body("ollama", "m", &Request { json: true, ..sample_req() })["response_format"]["type"], "json_object");
+        assert!(secret_set("p", "groq", "curta", None).is_err());
+        assert!(secret_set("p", "ollama", "", Some("http://example.com".into())).is_err());
     }
 
     #[test]

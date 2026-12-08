@@ -1,5 +1,9 @@
 /** Provider-agnostic AI types. Keys never appear here: transports resolve them natively. */
-export type AiProviderKind = 'openai' | 'anthropic' | 'gemini';
+export type AiProviderKind = 'openai' | 'anthropic' | 'gemini' | 'groq' | 'ollama' | 'lmstudio';
+
+/** Model servers running on the student's own computer: no key required and no cost. */
+export const LOCAL_AI_KINDS: readonly AiProviderKind[] = ['ollama', 'lmstudio'];
+export const isLocalAiKind = (kind: string): boolean => (LOCAL_AI_KINDS as readonly string[]).includes(kind);
 
 export interface AiMessage {
   role: 'user' | 'assistant';
@@ -51,6 +55,8 @@ export interface AiTarget {
   providerId: string;
   kind: AiProviderKind;
   model: string;
+  /** Endpoint of a local server (Ollama, LM Studio) used when no key is stored for it. */
+  baseUrl?: string | null;
 }
 
 /** Performs one call against one provider. On desktop this is a native command. */

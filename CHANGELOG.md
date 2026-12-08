@@ -1,5 +1,12 @@
 # Changelog
 
+## Não lançado
+### Adicionado
+- Provedores de IA Groq (chave gratuita, endereço fixo), Ollama e LM Studio (locais, chave opcional, sem custo e sem enviar o material para a internet).
+
+### Corrigido
+- Em modo de desenvolvimento, o banco nativo era aberto duas vezes ao mesmo tempo e a primeira migração podia falhar ("table … already exists"); agora é aberto uma única vez.
+
 ## 0.1.0 — 2026-12-08
 Primeira versão funcional.
 

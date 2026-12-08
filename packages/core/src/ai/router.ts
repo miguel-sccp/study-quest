@@ -1,5 +1,5 @@
 import type { AiProviderRecord, Repo } from '../storage/repo';
-import { AiError, AI_ERROR_TEXT, type AiProviderKind, type AiRequest, type AiResponse, type AiTransport } from './types';
+import { AiError, AI_ERROR_TEXT, isLocalAiKind, type AiProviderKind, type AiRequest, type AiResponse, type AiTransport } from './types';
 
 export interface AiCallResult extends AiResponse {
   providerId: string;
@@ -16,6 +16,7 @@ export interface AiAttempt {
 
 /** USD per million tokens, from the provider's settings (the user enters current prices). */
 export function providerPricing(p: AiProviderRecord): { inPerM: number | null; outPerM: number | null } {
+  if (isLocalAiKind(p.kind)) return { inPerM: 0, outPerM: 0 };
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
   return { inPerM: num(p.params['priceInPerM']), outPerM: num(p.params['priceOutPerM']) };
 }
@@ -64,7 +65,7 @@ export class AiRouter {
       }
       let res: AiResponse | null = null;
       try {
-        res = await this.transport({ providerId: p.id, kind: p.kind as AiProviderKind, model: p.model }, req);
+        res = await this.transport({ providerId: p.id, kind: p.kind as AiProviderKind, model: p.model, baseUrl: p.baseUrl }, req);
         const value = opts.parse ? opts.parse(res) : (res.text as T);
         const costUsd = estimateCost(p, res.tokensIn, res.tokensOut);
         await this.repo.logAiUsage({ providerId: p.id, task, model: res.model || p.model, tokensIn: res.tokensIn, tokensOut: res.tokensOut, costUsd, ok: true, errorCode: null });

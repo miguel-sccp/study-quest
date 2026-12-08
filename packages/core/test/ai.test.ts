@@ -7,7 +7,9 @@ import {
   buildQuestion,
   extractJson,
   grade,
+  isLocalAiKind,
   parseGeneratedLesson,
+  type AiTarget,
   type AiTransport,
   type LessonGenContext,
 } from '../src';
@@ -154,6 +156,22 @@ describe('AiRouter', () => {
     };
     await expect(new AiRouter(repo, transport).chat('test', { messages: [], maxTokens: 5 })).rejects.toMatchObject({ code: 'network' });
     expect(calls).toEqual(['p2']);
+  });
+
+  it('passes a local server address to the transport and costs nothing', async () => {
+    const { repo } = await memoryRepo();
+    const now = new Date().toISOString();
+    // Even a price left in params is ignored: a model running on the student's computer is free.
+    await repo.saveAiProvider({ id: 'loc', kind: 'ollama', name: 'Ollama', model: 'llama3.2', baseUrl: 'http://localhost:11434/v1', params: { priceInPerM: 5 }, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: now });
+    const seen: AiTarget[] = [];
+    const transport: AiTransport = async (t) => {
+      seen.push(t);
+      return { text: 'ok', tokensIn: 2_000_000, tokensOut: 10, model: t.model };
+    };
+    const r = await new AiRouter(repo, transport).chat('test', { messages: [], maxTokens: 5 });
+    expect(seen[0]).toMatchObject({ kind: 'ollama', baseUrl: 'http://localhost:11434/v1' });
+    expect(r.costUsd).toBe(0);
+    expect(isLocalAiKind('lmstudio') && !isLocalAiKind('groq')).toBe(true);
   });
 
   it('errors clearly without providers', async () => {

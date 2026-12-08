@@ -50,7 +50,7 @@ Entrada: unidades com dificuldade, importância, minutos estimados e domínio at
 
 ### src-tauri (Rust)
 - `db.rs`: rusqlite (WAL, foreign keys) em `app_data_dir/study-quest.sqlite`. Na abertura, `quick_check`; se falhar, o arquivo é guardado à parte e a última cópia automática é restaurada (o app avisa). Cópia diária verificada via `VACUUM INTO` em `backups/` (mantém 10).
-- `ai.rs`: chave + endereço guardados juntos no cofre do sistema (`keyring`); a chamada HTTP sai do Rust, então a chave nunca vai para a WebView. Endereço só `https://` (ou `http://localhost` para servidores locais); mensagens de erro do provedor passam por redação da chave.
+- `ai.rs`: chave + endereço guardados juntos no cofre do sistema (`keyring`); a chamada HTTP sai do Rust, então a chave nunca vai para a WebView. Endereço só `https://` (ou `http://localhost` para servidores locais); mensagens de erro do provedor passam por redação da chave. Groq usa endereço fixo. Ollama e LM Studio (locais) dispensam chave: sem chave guardada, o endereço vem das configurações e só pode ser `https://` ou `localhost`, e nenhuma credencial é enviada; o tempo limite é maior (modelos em CPU) e o LM Studio não recebe `response_format`, que ele rejeita.
 - Permissões da janela: só `core:default` (sem plugins de arquivo, shell ou rede).
 
 ## Dados

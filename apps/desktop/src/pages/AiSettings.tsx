@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, KeyRound, Pencil, Plus, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
 import { useApp } from '../lib/app';
-import { aiErrorText, aiSupported, PROVIDER_KINDS, secrets, testProvider, useAi } from '../lib/ai';
+import { aiErrorText, aiSupported, PROVIDER_KINDS, providerKind, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
+const SAFE_URL = /^(https:\/\/[^\s@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/][^\s@]*)?)$/;
 const usd = (v: number) => (v < 0.01 && v > 0 ? '< US$ 0,01' : `US$ ${v.toFixed(2).replace('.', ',')}`);
 
 export function AiSettings() {
@@ -72,6 +73,9 @@ export function AiSettings() {
           <ul className="space-y-2">
             {providers.data.map(({ p, key, usage }, i) => {
               const price = providerPricing(p);
+              const info = providerKind(p.kind);
+              const local = info?.key === 'optional';
+              const url = key.baseUrl ?? (local ? p.baseUrl : null);
               return (
                 <li key={p.id} className={cx('flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3', p.enabled ? 'border-ink-700 bg-ink-850' : 'border-ink-800 opacity-60')}>
                   <div className="flex flex-col">
@@ -81,12 +85,12 @@ export function AiSettings() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
-                      <Badge>{PROVIDER_KINDS.find((k) => k.kind === p.kind)?.label ?? p.kind}</Badge>
+                      <Badge>{info?.label ?? p.kind}</Badge>
                       {i === 0 && p.enabled && <Badge tone="brand">principal</Badge>}
-                      {!key.hasKey && <Badge tone="danger">sem chave</Badge>}
+                      {!key.hasKey && !local && <Badge tone="danger">sem chave</Badge>}
                     </div>
                     <div className="mt-0.5 text-xs text-ink-400">
-                      {p.model}{key.baseUrl ? ` · ${key.baseUrl}` : ''} · este mês: {usage.calls} chamada(s), {usd(usage.costUsd)}
+                      {p.model}{url ? ` · ${url}` : ''} · este mês: {usage.calls} chamada(s){local ? ', sem custo' : `, ${usd(usage.costUsd)}`}
                       {price.inPerM == null ? ' (preço não informado)' : ''}
                       {p.monthlyBudgetUsd != null ? ` de ${usd(p.monthlyBudgetUsd)}` : ''}
                     </div>
@@ -94,7 +98,7 @@ export function AiSettings() {
                   <label className="flex items-center gap-1.5 text-xs text-ink-300">
                     <input type="checkbox" checked={p.enabled} onChange={async (e) => { await repo.saveAiProvider({ ...p, enabled: e.target.checked }); refresh(); }} /> ativo
                   </label>
-                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={!key.hasKey} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
+                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={!key.hasKey && !local} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
                   <button aria-label="Editar provedor" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>
                 </li>
               );
@@ -115,7 +119,8 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
   const meta = PROVIDER_KINDS.find((k) => k.kind === kind)!;
   const [name, setName] = useState(initial?.name ?? meta.label);
   const [model, setModel] = useState(initial?.model ?? meta.models[0]!);
-  const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? 'https://api.openai.com/v1');
+  const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? meta.baseUrl ?? '');
+  const local = meta.key === 'optional';
   const [apiKey, setApiKey] = useState('');
   const price = initial ? providerPricing(initial) : { inPerM: null, outPerM: null };
   const [priceIn, setPriceIn] = useState(price.inPerM?.toString() ?? '');
@@ -126,22 +131,27 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
   const save = useMutation({
     mutationFn: async () => {
       if (!name.trim() || !model.trim()) throw new Error('Informe nome e modelo.');
-      if (!initial && !apiKey.trim()) throw new Error('Informe a chave de API.');
+      if (!initial && !local && !apiKey.trim()) throw new Error('Informe a chave de API.');
       const nums = [num(priceIn), num(priceOut), num(budget)];
       if (nums.some((n) => n != null && (!Number.isFinite(n) || n < 0))) throw new Error('Preços e limite devem ser números positivos.');
       const id = initial?.id ?? newId('aip_');
-      const url = kind === 'openai' ? baseUrl.trim() : null;
-      // The key goes straight to the OS credential store; only non-secret settings go to the database.
-      if (apiKey.trim() || (initial && url !== initial.baseUrl)) {
-        if (!apiKey.trim()) throw new Error('Para mudar o endereço, informe a chave novamente.');
+      const url = meta.baseUrl ? baseUrl.trim().replace(/\/+$/, '') : null;
+      if (url != null && !SAFE_URL.test(url)) throw new Error('Use um endereço https:// (ou http://localhost para servidores no seu computador).');
+      // The key goes straight to the OS credential store, bound to the address it was entered for;
+      // only non-secret settings go to the database.
+      if (apiKey.trim()) {
         await secrets.set(id, kind, apiKey.trim(), url);
+      } else if (initial && url !== initial.baseUrl) {
+        if (!local) throw new Error('Para mudar o endereço, informe a chave novamente.');
+        // A key saved for the old address of a local server is not sent to the new one.
+        await secrets.remove(id).catch(() => undefined);
       }
       const params: Record<string, unknown> = { ...(initial?.params ?? {}) };
-      if (nums[0] != null) params['priceInPerM'] = nums[0]; else delete params['priceInPerM'];
-      if (nums[1] != null) params['priceOutPerM'] = nums[1]; else delete params['priceOutPerM'];
+      if (nums[0] != null && !local) params['priceInPerM'] = nums[0]; else delete params['priceInPerM'];
+      if (nums[1] != null && !local) params['priceOutPerM'] = nums[1]; else delete params['priceOutPerM'];
       await repo.saveAiProvider({
         id, kind, name: name.trim(), model: model.trim(), baseUrl: url, params,
-        priority: initial?.priority ?? count, enabled: initial?.enabled ?? true, monthlyBudgetUsd: nums[2] ?? null, createdAt: initial?.createdAt ?? nowIso(),
+        priority: initial?.priority ?? count, enabled: initial?.enabled ?? true, monthlyBudgetUsd: local ? null : nums[2] ?? null, createdAt: initial?.createdAt ?? nowIso(),
       });
     },
     onSuccess: () => { setApiKey(''); toast('Provedor salvo.'); onClose(); },
@@ -161,29 +171,40 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
     </>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Serviço">
-          <Select value={kind} disabled={!!initial} onChange={(e) => { const k = e.target.value as AiProviderKind; const m = PROVIDER_KINDS.find((x) => x.kind === k)!; setKind(k); setModel(m.models[0]!); if (!initial) setName(m.label); }}>
+          <Select value={kind} disabled={!!initial} onChange={(e) => { const k = e.target.value as AiProviderKind; const m = PROVIDER_KINDS.find((x) => x.kind === k)!; setKind(k); setModel(m.models[0]!); setBaseUrl(m.baseUrl ?? ''); if (!initial) setName(m.label); }}>
             {PROVIDER_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
           </Select>
         </Field>
+        {meta.help && <p className="text-xs leading-relaxed text-ink-300 sm:col-span-2 sm:row-start-2">{meta.help}</p>}
         <Field label="Nome"><Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Modelo" hint="Digite o identificador exato do modelo no provedor.">
           <Input value={model} list={`models-${kind}`} onChange={(e) => setModel(e.target.value)} spellCheck={false} />
           <datalist id={`models-${kind}`}>{meta.models.map((m) => <option key={m} value={m} />)}</datalist>
         </Field>
-        {kind === 'openai' && (
-          <Field label="Endereço da API" hint="Para serviços compatíveis (OpenRouter, Groq, servidores locais…).">
+        {meta.baseUrl && (
+          <Field label="Endereço da API" hint={local ? 'Endereço do servidor no seu computador (o padrão já costuma servir).' : 'Para serviços compatíveis com a API da OpenAI (OpenRouter, servidores próprios…).'}>
             <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} spellCheck={false} />
           </Field>
         )}
-        <Field label="Chave de API" className="sm:col-span-2" hint={initial ? 'Deixe em branco para manter a chave atual.' : 'Fica guardada no cofre de senhas do sistema operacional, não no banco de dados nem em backups.'}>
+        <Field
+          label={local ? 'Chave de API (opcional)' : 'Chave de API'}
+          className="sm:col-span-2"
+          hint={local ? 'Só se você configurou uma chave no servidor local. Se informada, fica no cofre de senhas do sistema.' : initial ? 'Deixe em branco para manter a chave atual.' : 'Fica guardada no cofre de senhas do sistema operacional, não no banco de dados nem em backups.'}
+        >
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-3 top-3 size-4 text-ink-500" />
             <Input type="password" autoComplete="off" spellCheck={false} className="pl-9" placeholder={initial ? '••••••••' : meta.keyHint} value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
           </div>
         </Field>
-        <Field label="Preço de entrada (US$ / 1 milhão de tokens)" hint="Opcional, para estimar custos."><Input inputMode="decimal" value={priceIn} onChange={(e) => setPriceIn(e.target.value)} /></Field>
-        <Field label="Preço de saída (US$ / 1 milhão de tokens)"><Input inputMode="decimal" value={priceOut} onChange={(e) => setPriceOut(e.target.value)} /></Field>
-        <Field label="Limite mensal (US$)" hint="Ao atingir, o provedor é pulado até o próximo mês."><Input inputMode="decimal" placeholder="Sem limite" value={budget} onChange={(e) => setBudget(e.target.value)} /></Field>
+        {local ? (
+          <p className="text-xs text-ink-400 sm:col-span-2">Sem custo: o modelo roda no seu computador. Deixe o Ollama/LM Studio aberto enquanto gera conteúdo.</p>
+        ) : (
+          <>
+            <Field label="Preço de entrada (US$ / 1 milhão de tokens)" hint={kind === 'groq' ? 'No plano gratuito, deixe 0.' : 'Opcional, para estimar custos.'}><Input inputMode="decimal" value={priceIn} onChange={(e) => setPriceIn(e.target.value)} /></Field>
+            <Field label="Preço de saída (US$ / 1 milhão de tokens)"><Input inputMode="decimal" value={priceOut} onChange={(e) => setPriceOut(e.target.value)} /></Field>
+            <Field label="Limite mensal (US$)" hint="Ao atingir, o provedor é pulado até o próximo mês."><Input inputMode="decimal" placeholder="Sem limite" value={budget} onChange={(e) => setBudget(e.target.value)} /></Field>
+          </>
+        )}
       </div>
     </Modal>
   );
