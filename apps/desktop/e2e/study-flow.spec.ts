@@ -83,11 +83,14 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByRole('dialog').getByText('apostila', { exact: true }).click();
   await page.getByRole('button', { name: /Criar e começar/ }).click();
   await page.waitForURL(/simulado/);
-  for (let i = 0; i < 20; i++) {
+  // Waits for each question to be on screen before answering (the route renders after the URL changes).
+  const counter = page.getByText(/^Questão \d+ de \d+$/);
+  await expect(counter).toHaveText(/^Questão 1 de/);
+  const total = Number((await counter.textContent())!.match(/de (\d+)/)![1]);
+  for (let i = 1; i <= total; i++) {
+    await expect(counter).toHaveText(`Questão ${i} de ${total}`);
     await answer(page, 'célula');
-    const next = page.getByRole('button', { name: /Próxima/ });
-    if (!(await next.count())) break;
-    await next.click();
+    if (i < total) await page.getByRole('button', { name: /Próxima/ }).click();
   }
   await page.getByRole('button', { name: 'Entregar simulado' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Entregar$/ }).click();
