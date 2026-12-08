@@ -1,0 +1,303 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarCheck, ClipboardList, Pencil, Plus, Timer, Trash2 } from 'lucide-react';
+import { diffDays, localDayKey, newId, nowIso, type Question } from '@sq/core';
+import type { Exam, MockExamRecord } from '@sq/core';
+import { useApp } from '../lib/app';
+import { useSubjects, useTracks } from '../lib/queries';
+import { Badge, Button, Card, Empty, Field, Input, Modal, Select, SectionTitle, Spinner, Textarea, cx, useToast } from '../ui/kit';
+import { fmtDate } from './PlanPage';
+
+export interface MockConfig {
+  trackIds: string[];
+  unitIds: string[];
+  count: number;
+  difficulty: 'any' | 'easy' | 'medium' | 'hard';
+  timeLimitMin: number | null;
+  targetPct: number;
+  examId?: string | null;
+  planId?: string | null;
+  planItem?: string | null;
+}
+
+export interface MockResult {
+  score: number;
+  correct: number;
+  total: number;
+  timeMs: number;
+  perQuestion: { questionId: string; correct: boolean; score: number }[];
+}
+
+export function ExamsPage() {
+  const { repo } = useApp();
+  const [params, setParams] = useSearchParams();
+  const exams = useQuery({ queryKey: ['exams'], queryFn: () => repo.listExams() });
+  const mocks = useQuery({ queryKey: ['mocks'], queryFn: () => repo.listMockExams() });
+  const [editExam, setEditExam] = useState<Exam | 'new' | null>(null);
+  const [newMock, setNewMock] = useState(false);
+  useEffect(() => {
+    if (params.get('novo')) setNewMock(true);
+  }, [params]);
+  const today = localDayKey(new Date());
+  if (exams.isLoading || mocks.isLoading) return <div className="p-8"><Spinner /></div>;
+  const upcoming = (exams.data ?? []).filter((e) => e.date >= today);
+  const pastExams = (exams.data ?? []).filter((e) => e.date < today);
+
+  return (
+    <div className="mx-auto max-w-5xl px-8 py-8">
+      <header className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Provas e simulados</h1>
+          <p className="text-sm text-ink-400">Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> Nova prova</Button>
+          <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> Novo simulado</Button>
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <SectionTitle>Próximas provas</SectionTitle>
+          {upcoming.length === 0 ? <Empty title="Nenhuma prova cadastrada">Cadastre a data e o conteúdo para organizar seu cronograma.</Empty> : (
+            <div className="space-y-3">
+              {upcoming.map((e) => <ExamCard key={e.id} e={e} onEdit={() => setEditExam(e)} />)}
+            </div>
+          )}
+          {pastExams.length > 0 && (
+            <details className="mt-4 text-sm text-ink-400">
+              <summary className="cursor-pointer">Provas passadas ({pastExams.length})</summary>
+              <div className="mt-2 space-y-2">{pastExams.map((e) => <ExamCard key={e.id} e={e} onEdit={() => setEditExam(e)} />)}</div>
+            </details>
+          )}
+        </div>
+        <div>
+          <SectionTitle>Histórico de simulados</SectionTitle>
+          {(mocks.data ?? []).length === 0 ? <Empty title="Nenhum simulado ainda">Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.</Empty> : (
+            <div className="space-y-2">
+              {mocks.data!.map((m) => <MockRow key={m.id} m={m} />)}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <ExamModal value={editExam} onClose={() => setEditExam(null)} />
+      <MockModal open={newMock} onClose={() => { setNewMock(false); if (params.get('novo')) setParams({}); }} presetTrack={params.get('track')} planId={params.get('plan')} planItem={params.get('item')} />
+    </div>
+  );
+}
+
+function ExamCard({ e, onEdit }: { e: Exam; onEdit: () => void }) {
+  const days = diffDays(localDayKey(new Date()), e.date);
+  return (
+    <Card className="flex items-center gap-4 p-4">
+      <div className={cx('grid size-12 shrink-0 place-items-center rounded-xl text-center leading-none', days < 0 ? 'bg-ink-700 text-ink-400' : days <= 3 ? 'bg-danger-500/15 text-danger-400' : 'bg-brand-500/10 text-brand-300')}>
+        <span className="text-lg font-bold">{Math.abs(days)}</span>
+        <span className="text-[9px] uppercase">{days < 0 ? 'atrás' : days === 1 ? 'dia' : 'dias'}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-semibold">{e.name}</div>
+        <div className="text-xs text-ink-400">{fmtDate(e.date)}{e.time ? ` às ${e.time}` : ''}{e.targetPct ? ` · meta ${e.targetPct}%` : ''}{e.estQuestions ? ` · ~${e.estQuestions} questões` : ''}</div>
+        {e.notes && <div className="mt-1 truncate text-xs text-ink-500">{e.notes}</div>}
+      </div>
+      <button aria-label="Editar prova" onClick={onEdit} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>
+    </Card>
+  );
+}
+
+function MockRow({ m }: { m: MockExamRecord }) {
+  const r = m.result as MockResult | null;
+  const cfg = m.config as MockConfig;
+  return (
+    <Link to={`/simulado/${m.id}`} className="block">
+      <Card className="flex items-center gap-3 p-4 hover:border-ink-500">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold">{m.name}</div>
+          <div className="text-xs text-ink-400">{new Date(m.createdAt).toLocaleDateString('pt-BR')} · {m.questionIds.length} questões{cfg.timeLimitMin ? ` · ${cfg.timeLimitMin} min` : ''}</div>
+        </div>
+        {r ? <Badge tone={r.score * 100 >= cfg.targetPct ? 'brand' : 'danger'}>{Math.round(r.score * 100)}% (meta {cfg.targetPct}%)</Badge> : <Badge tone="info">não concluído</Badge>}
+      </Card>
+    </Link>
+  );
+}
+
+function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: () => void }) {
+  const { repo } = useApp();
+  const subjects = useSubjects();
+  const tracks = useTracks();
+  const qc = useQueryClient();
+  const [e, setE] = useState<Exam | null>(null);
+  useEffect(() => {
+    if (value === 'new')
+      setE({ id: newId('exm_'), name: '', subjectId: null, date: localDayKey(new Date(Date.now() + 7 * 86_400_000)), time: null, unitIds: [], materialIds: [], estQuestions: null, difficulty: null, targetPct: 70, notes: '', createdAt: nowIso() });
+    else setE(value);
+  }, [value]);
+  const units = useQuery({
+    queryKey: ['exam-units', e?.subjectId],
+    enabled: !!e?.subjectId,
+    queryFn: async () => {
+      const ts = (tracks.data ?? []).filter((t) => t.subjectId === e!.subjectId);
+      const out: { id: string; title: string; track: string }[] = [];
+      for (const t of ts) for (const u of (await repo.getTrackTree(t.id))?.units ?? []) out.push({ id: u.id, title: u.title, track: t.title });
+      return out;
+    },
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!e?.name.trim()) throw new Error('Informe o nome da prova.');
+      await repo.saveExam({ ...e, name: e.name.trim() });
+    },
+    onSuccess: () => { void qc.invalidateQueries(); onClose(); },
+  });
+  const del = useMutation({ mutationFn: () => repo.deleteExam(e!.id), onSuccess: () => { void qc.invalidateQueries(); onClose(); } });
+  if (!e) return null;
+  const set = <K extends keyof Exam>(k: K, v: Exam[K]) => setE({ ...e, [k]: v });
+  return (
+    <Modal open={!!value} onClose={onClose} wide title={value === 'new' ? 'Nova prova' : 'Editar prova'} footer={
+      <>
+        {value !== 'new' && <Button variant="danger" className="mr-auto" onClick={() => del.mutate()}><Trash2 className="size-4" /> Excluir</Button>}
+        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button loading={save.isPending} onClick={() => save.mutate()}>Salvar</Button>
+      </>
+    }>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nome" className="sm:col-span-2"><Input autoFocus value={e.name} onChange={(x) => set('name', x.target.value)} placeholder="Ex.: Prova bimestral de Biologia" /></Field>
+        <Field label="Disciplina">
+          <Select value={e.subjectId ?? ''} onChange={(x) => setE({ ...e, subjectId: x.target.value || null, unitIds: [] })}>
+            <option value="">—</option>
+            {(subjects.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Data"><Input type="date" value={e.date} onChange={(x) => x.target.value && set('date', x.target.value)} /></Field>
+          <Field label="Horário (opcional)"><Input type="time" value={e.time ?? ''} onChange={(x) => set('time', x.target.value || null)} /></Field>
+        </div>
+        {e.subjectId && (
+          <Field group label="Conteúdos cobrados" className="sm:col-span-2">
+            <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-ink-600 p-2">
+              {(units.data ?? []).map((u) => (
+                <label key={u.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-ink-800">
+                  <input type="checkbox" checked={e.unitIds.includes(u.id)} onChange={() => set('unitIds', e.unitIds.includes(u.id) ? e.unitIds.filter((x) => x !== u.id) : [...e.unitIds, u.id])} />
+                  {u.title} <span className="text-xs text-ink-500">({u.track})</span>
+                </label>
+              ))}
+              {units.data?.length === 0 && <p className="px-2 text-sm text-ink-400">Nenhuma trilha nesta disciplina.</p>}
+            </div>
+          </Field>
+        )}
+        <Field label="Quantidade estimada de questões"><Input type="number" min={1} value={e.estQuestions ?? ''} onChange={(x) => set('estQuestions', x.target.value ? Number(x.target.value) : null)} /></Field>
+        <Field label="Dificuldade esperada">
+          <Select value={e.difficulty ?? ''} onChange={(x) => set('difficulty', x.target.value ? Number(x.target.value) : null)}>
+            <option value="">—</option><option value="2">Fácil</option><option value="3">Média</option><option value="4">Difícil</option>
+          </Select>
+        </Field>
+        <Field label="Meta de acertos (%)"><Input type="number" min={1} max={100} value={e.targetPct ?? ''} onChange={(x) => set('targetPct', x.target.value ? Number(x.target.value) : null)} /></Field>
+        <Field label="Observações" className="sm:col-span-2"><Textarea rows={2} value={e.notes} onChange={(x) => set('notes', x.target.value)} placeholder="Ex.: pode usar calculadora; cai o capítulo 3 inteiro" /></Field>
+      </div>
+      {save.error && <p className="mt-3 text-sm text-danger-400">{String((save.error as Error).message)}</p>}
+    </Modal>
+  );
+}
+
+function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boolean; onClose: () => void; presetTrack: string | null; planId: string | null; planItem: string | null }) {
+  const { repo } = useApp();
+  const tracks = useTracks();
+  const exams = useQuery({ queryKey: ['exams'], queryFn: () => repo.listExams() });
+  const nav = useNavigate();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [trackIds, setTrackIds] = useState<string[]>([]);
+  const [count, setCount] = useState(10);
+  const [difficulty, setDifficulty] = useState<MockConfig['difficulty']>('any');
+  const [timer, setTimer] = useState<number | null>(null);
+  const [target, setTarget] = useState(70);
+  const [examId, setExamId] = useState<string>('');
+  useEffect(() => {
+    if (!open) return;
+    if (presetTrack) setTrackIds([presetTrack]);
+    else if (tracks.data?.length === 1) setTrackIds([tracks.data[0]!.id]);
+  }, [open, presetTrack, tracks.data]);
+  const create = useMutation({
+    mutationFn: async () => {
+      let unitIds: string[] = [];
+      const exam = exams.data?.find((x) => x.id === examId);
+      if (exam?.unitIds.length) unitIds = exam.unitIds;
+      else for (const t of trackIds) unitIds.push(...((await repo.getTrackTree(t))?.units.map((u) => u.id) ?? []));
+      if (!unitIds.length) throw new Error('Escolha ao menos uma trilha.');
+      let pool = (await repo.getQuestionsForUnits(unitIds)).filter((q) => q.type !== 'essay');
+      if (difficulty !== 'any') {
+        const ok = (q: Question) => (difficulty === 'easy' ? q.difficulty <= 2 : difficulty === 'medium' ? q.difficulty === 3 : q.difficulty >= 4);
+        const filtered = pool.filter(ok);
+        if (filtered.length >= Math.min(count, 5)) pool = filtered;
+      }
+      if (!pool.length) throw new Error('Não há questões nesses conteúdos ainda. Gere exercícios com IA ou estude as lições primeiro.');
+      // Balanced sample across units, one item per variant group.
+      const byUnit = new Map<string, Question[]>();
+      for (const q of shuffle(pool)) byUnit.set(q.unitId, [...(byUnit.get(q.unitId) ?? []), q]);
+      const chosen: Question[] = [];
+      const groups = new Set<string>();
+      while (chosen.length < Math.min(count, pool.length) && [...byUnit.values()].some((l) => l.length)) {
+        for (const list of byUnit.values()) {
+          const q = list.shift();
+          if (!q || chosen.length >= count) continue;
+          if (q.variantGroup && groups.has(q.variantGroup) && list.length) { list.push(q); continue; }
+          if (q.variantGroup) groups.add(q.variantGroup);
+          chosen.push(q);
+        }
+      }
+      const config: MockConfig = { trackIds, unitIds, count: chosen.length, difficulty, timeLimitMin: timer, targetPct: target, examId: examId || null, planId, planItem };
+      const rec: MockExamRecord = { id: newId('mck_'), name: name.trim() || (exam ? `Simulado: ${exam.name}` : 'Simulado'), config, questionIds: chosen.map((q) => q.id), answers: {}, result: null, startedAt: null, finishedAt: null, createdAt: nowIso() };
+      await repo.saveMockExam(rec);
+      if (chosen.length < count) toast(`Só havia ${chosen.length} questões disponíveis nesses conteúdos.`, 'info');
+      return rec.id;
+    },
+    onSuccess: (id) => nav(`/simulado/${id}`),
+  });
+  return (
+    <Modal open={open} onClose={onClose} title="Novo simulado" footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button loading={create.isPending} onClick={() => create.mutate()}><Plus className="size-4" /> Criar e começar</Button></>}>
+      <div className="space-y-4">
+        <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Revisão para a prova" /></Field>
+        {(exams.data ?? []).some((e) => e.unitIds.length) && (
+          <Field label="Basear em uma prova cadastrada (opcional)">
+            <Select value={examId} onChange={(e) => { setExamId(e.target.value); const ex = exams.data!.find((x) => x.id === e.target.value); if (ex?.targetPct) setTarget(ex.targetPct); if (ex?.estQuestions) setCount(ex.estQuestions); }}>
+              <option value="">—</option>
+              {exams.data!.filter((e) => e.unitIds.length).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </Select>
+          </Field>
+        )}
+        {!examId && (
+          <Field group label="Conteúdos (trilhas)">
+            <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-ink-600 p-2">
+              {(tracks.data ?? []).map((t) => (
+                <label key={t.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-ink-800">
+                  <input type="checkbox" checked={trackIds.includes(t.id)} onChange={() => setTrackIds(trackIds.includes(t.id) ? trackIds.filter((x) => x !== t.id) : [...trackIds, t.id])} /> {t.title}
+                </label>
+              ))}
+            </div>
+          </Field>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Quantidade de questões"><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /></Field>
+          <Field label="Dificuldade">
+            <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as MockConfig['difficulty'])}>
+              <option value="any">Misturada</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option>
+            </Select>
+          </Field>
+          <Field label={<span className="flex items-center gap-1"><Timer className="size-3.5" /> Tempo (min, opcional)</span>}><Input type="number" min={1} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Math.max(1, Number(e.target.value)) : null)} placeholder="Sem cronômetro" /></Field>
+          <Field label="Meta de acertos (%)"><Input type="number" min={1} max={100} value={target} onChange={(e) => setTarget(Math.max(1, Math.min(100, Number(e.target.value) || 70)))} /></Field>
+        </div>
+        {create.error && <p className="text-sm text-danger-400">{String((create.error as Error).message)}</p>}
+      </div>
+    </Modal>
+  );
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}

@@ -1,0 +1,62 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Repo, StudyService, type SqlDriver } from '@sq/core';
+import { isTauri } from '../platform/env';
+
+export interface AppServices {
+  repo: Repo;
+  study: StudyService;
+  driver: SqlDriver;
+  /** Forces pending writes to disk (browser build). */
+  flush: () => Promise<void>;
+}
+
+const Ctx = createContext<AppServices | null>(null);
+
+export function useApp(): AppServices {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('AppProvider missing');
+  return v;
+}
+
+async function openDriver(): Promise<{ driver: SqlDriver; flush: () => Promise<void> }> {
+  if (isTauri) {
+    const { TauriDriver } = await import('../platform/db-tauri');
+    return { driver: new TauriDriver(), flush: async () => {} };
+  }
+  const { openBrowserDb } = await import('../platform/db-browser');
+  const driver = await openBrowserDb();
+  return { driver, flush: (driver as unknown as { flush: () => Promise<void> }).flush };
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<{ services?: AppServices; error?: string }>({});
+  useEffect(() => {
+    (async () => {
+      try {
+        const { driver, flush } = await openDriver();
+        const repo = await Repo.open(driver);
+        setState({ services: { repo, study: new StudyService(repo), driver, flush } });
+      } catch (e) {
+        console.error(e);
+        setState({ error: String((e as Error)?.message ?? e) });
+      }
+    })();
+  }, []);
+  if (state.error)
+    return (
+      <div className="grid h-full place-items-center p-10 text-center">
+        <div className="max-w-md">
+          <h1 className="text-xl font-semibold">Não foi possível abrir seus dados</h1>
+          <p className="mt-2 text-ink-300">{state.error}</p>
+          <p className="mt-4 text-sm text-ink-400">Seus dados não foram apagados. Feche e abra o aplicativo novamente; se o problema continuar, restaure um backup em Configurações.</p>
+        </div>
+      </div>
+    );
+  if (!state.services)
+    return (
+      <div className="grid h-full place-items-center text-ink-400">
+        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Carregando…</div>
+      </div>
+    );
+  return <Ctx.Provider value={state.services}>{children}</Ctx.Provider>;
+}

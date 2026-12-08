@@ -1,0 +1,192 @@
+import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { X, Loader2 } from 'lucide-react';
+
+export function cx(...xs: (string | false | null | undefined)[]) {
+  return xs.filter(Boolean).join(' ');
+}
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'boss';
+const VARIANTS: Record<Variant, string> = {
+  primary: 'bg-brand-500 text-ink-950 hover:bg-brand-400 shadow-[0_2px_0_0_var(--color-brand-600)] active:translate-y-px active:shadow-none',
+  secondary: 'bg-ink-700 text-ink-100 hover:bg-ink-600 border border-ink-600',
+  ghost: 'text-ink-200 hover:bg-ink-700/60',
+  danger: 'bg-danger-500/15 text-danger-400 hover:bg-danger-500/25 border border-danger-500/30',
+  boss: 'bg-boss-500 text-white hover:bg-boss-400 shadow-[0_2px_0_0_#6b4fd0] active:translate-y-px active:shadow-none',
+};
+
+export function Button({ variant = 'primary', size = 'md', loading, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; loading?: boolean }) {
+  return (
+    <button
+      {...rest}
+      disabled={disabled || loading}
+      className={cx(
+        'inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background,transform,box-shadow] duration-100 disabled:cursor-not-allowed disabled:opacity-45',
+        size === 'sm' && 'h-8 px-3 text-sm',
+        size === 'md' && 'h-10 px-4 text-sm',
+        size === 'lg' && 'h-12 px-6 text-base',
+        VARIANTS[variant],
+        className,
+      )}
+    >
+      {loading && <Loader2 className="size-4 animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...rest} className={cx('rounded-2xl border border-ink-700/80 bg-ink-850 p-5', className)}>
+      {children}
+    </div>
+  );
+}
+
+export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+  return (
+    <div className={cx('mb-3 flex items-center justify-between gap-3', className)}>
+      <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-400">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+export function Progress({ value, className, color = 'brand' }: { value: number; className?: string; color?: 'brand' | 'xp' | 'boss' | 'danger' }) {
+  const c = { brand: 'bg-brand-400', xp: 'bg-xp-400', boss: 'bg-boss-400', danger: 'bg-danger-400' }[color];
+  return (
+    <div className={cx('h-2 w-full overflow-hidden rounded-full bg-ink-700', className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cx('h-full rounded-full transition-[width] duration-500 ease-out', c)} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+    </div>
+  );
+}
+
+export function Ring({ value, size = 56, stroke = 6, color = 'var(--color-brand-400)', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-ink-700)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, value)))} style={{ transition: 'stroke-dashoffset 600ms ease-out' }} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-xs font-semibold">{children}</div>
+    </div>
+  );
+}
+
+export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'xp' | 'boss' | 'danger' | 'info'; className?: string }) {
+  const t = {
+    neutral: 'bg-ink-700 text-ink-200',
+    brand: 'bg-brand-500/15 text-brand-300',
+    xp: 'bg-xp-500/15 text-xp-400',
+    boss: 'bg-boss-500/15 text-boss-400',
+    danger: 'bg-danger-500/15 text-danger-400',
+    info: 'bg-info-400/15 text-info-400',
+  }[tone];
+  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold', t, className)}>{children}</span>;
+}
+
+export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', h);
+    return () => removeEventListener('keydown', h);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" className={cx('animate-pop max-h-[90vh] w-full overflow-hidden rounded-2xl border border-ink-600 bg-ink-850 shadow-2xl flex flex-col', wide ? 'max-w-3xl' : 'max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-ink-700 px-5 py-4">
+          <h3 className="font-semibold">{title}</h3>
+          <button aria-label="Fechar" onClick={onClose} className="rounded-lg p-1 text-ink-400 hover:bg-ink-700 hover:text-ink-100"><X className="size-4" /></button>
+        </div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-ink-700 px-5 py-3">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+const inputCls = 'w-full rounded-xl border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none';
+export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={cx(inputCls, 'h-10', props.className)} />;
+}
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={cx(inputCls, props.className)} />;
+}
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={cx(inputCls, 'h-10', props.className)} />;
+}
+/**
+ * Labelled form row. Use `group` when the content is a set of buttons/checkboxes: a
+ * wrapping <label> would forward clicks on the caption to the first control.
+ */
+export function Field({ label, hint, children, className, group }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; group?: boolean }) {
+  const id = useId();
+  if (group) {
+    return (
+      <div role="group" aria-labelledby={id} className={cx('block', className)}>
+        <span id={id} className="mb-1.5 block text-sm font-medium text-ink-200">{label}</span>
+        {children}
+        {hint && <span className="mt-1 block text-xs text-ink-400">{hint}</span>}
+      </div>
+    );
+  }
+  return (
+    <label className={cx('block', className)}>
+      <span className="mb-1.5 block text-sm font-medium text-ink-200">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-ink-400">{hint}</span>}
+    </label>
+  );
+}
+
+export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink-600 px-6 py-12 text-center">
+      {icon && <div className="mb-3 text-ink-400">{icon}</div>}
+      <h3 className="font-semibold text-ink-100">{title}</h3>
+      {children && <div className="mt-1 max-w-md text-sm text-ink-400">{children}</div>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Spinner({ label }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-2 text-sm text-ink-400">
+      <Loader2 className="size-4 animate-spin" /> {label ?? 'Carregando…'}
+    </div>
+  );
+}
+
+export function ErrorBox({ error }: { error: unknown }) {
+  return <div className="rounded-xl border border-danger-500/30 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{String((error as Error)?.message ?? error)}</div>;
+}
+
+// ── Toasts ───────────────────────────────────────────────────────────────────
+interface Toast { id: number; text: ReactNode; tone: 'brand' | 'xp' | 'danger' | 'info' }
+const ToastCtx = createContext<(text: ReactNode, tone?: Toast['tone']) => void>(() => {});
+export const useToast = () => useContext(ToastCtx);
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const push = useCallback((text: ReactNode, tone: Toast['tone'] = 'brand') => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3800);
+  }, []);
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="pointer-events-none fixed right-5 top-5 z-[60] flex flex-col gap-2" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-xl',
+            t.tone === 'danger' ? 'border-danger-500/40 bg-ink-800 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/40 bg-ink-800 text-xp-400' : t.tone === 'info' ? 'border-info-400/40 bg-ink-800 text-info-400' : 'border-brand-500/40 bg-ink-800 text-brand-300')}>
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
