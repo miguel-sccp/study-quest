@@ -14,3 +14,6 @@ export * from './storage/schema';
 export * from './storage/repo';
 export * from './storage/sqljs-driver';
 export * from './services/study';
+export * from './ai/types';
+export * from './ai/router';
+export * from './ai/generate';

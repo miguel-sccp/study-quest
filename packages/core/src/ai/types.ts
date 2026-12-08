@@ -1,0 +1,71 @@
+/** Provider-agnostic AI types. Keys never appear here: transports resolve them natively. */
+export type AiProviderKind = 'openai' | 'anthropic' | 'gemini';
+
+export interface AiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiRequest {
+  system?: string;
+  messages: AiMessage[];
+  maxTokens: number;
+  temperature?: number;
+  /** Ask for a JSON object as the whole reply (providers that support it enforce it). */
+  json?: boolean;
+}
+
+export interface AiResponse {
+  text: string;
+  tokensIn: number;
+  tokensOut: number;
+  model: string;
+}
+
+export type AiErrorCode =
+  | 'no_provider'
+  | 'not_available'
+  | 'no_key'
+  | 'auth'
+  | 'rate_limit'
+  | 'server'
+  | 'network'
+  | 'timeout'
+  | 'bad_request'
+  | 'invalid_response'
+  | 'budget';
+
+export class AiError extends Error {
+  constructor(
+    readonly code: AiErrorCode,
+    message: string,
+    readonly providerId?: string,
+  ) {
+    super(message);
+    this.name = 'AiError';
+  }
+}
+
+/** What a transport needs to know about a provider (no secrets). */
+export interface AiTarget {
+  providerId: string;
+  kind: AiProviderKind;
+  model: string;
+}
+
+/** Performs one call against one provider. On desktop this is a native command. */
+export type AiTransport = (target: AiTarget, req: AiRequest) => Promise<AiResponse>;
+
+export const AI_ERROR_TEXT: Record<AiErrorCode, string> = {
+  no_provider: 'Nenhum provedor de IA ativo. Configure um em Configurações → Inteligência artificial.',
+  not_available: 'A IA só está disponível no aplicativo de desktop.',
+  no_key: 'A chave de API deste provedor não foi encontrada. Cadastre-a novamente.',
+  auth: 'O provedor recusou a chave de API (inválida ou sem permissão).',
+  rate_limit: 'Limite de uso do provedor atingido. Tente mais tarde.',
+  server: 'O provedor está com instabilidade.',
+  network: 'Sem conexão com o provedor de IA.',
+  timeout: 'O provedor demorou demais para responder.',
+  bad_request: 'O provedor recusou a solicitação (verifique o nome do modelo).',
+  invalid_response: 'A resposta da IA veio em formato inválido.',
+  budget: 'Limite mensal de gastos com IA atingido.',
+};

@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AiError,
+  AiRouter,
+  applyGeneratedLesson,
+  buildLessonRequest,
+  buildQuestion,
+  extractJson,
+  grade,
+  parseGeneratedLesson,
+  type AiTransport,
+  type LessonGenContext,
+} from '../src';
+import { memoryRepo, sampleTree } from './helpers';
+
+const base = { lessonId: 'l1', unitId: 'u1', conceptIds: ['c1'], sourceRefs: [] };
+
+describe('buildQuestion (validation of generated questions)', () => {
+  it('builds every type and the declared answer is graded correct', () => {
+    const raw = [
+      { type: 'multiple_choice', prompt: 'Qual organela produz ATP?', options: ['Ribossomo', 'Mitocôndria', 'Lisossomo'], correct: [1], explanation: 'Respiração.' },
+      { type: 'true_false', prompt: 'A mitocôndria produz ATP.', answer: true },
+      { type: 'fill_blank', template: 'A {{0}} produz ATP.', blanks: [['mitocôndria']] },
+      { type: 'short_answer', prompt: 'Que organela produz ATP?', accepted: ['mitocôndria'] },
+      { type: 'numeric', prompt: 'Quanto é 1,5 + 2?', answer: 3.5 },
+      { type: 'ordering', prompt: 'Ordene', items: ['Glicólise', 'Ciclo de Krebs', 'Cadeia respiratória'] },
+      { type: 'matching', prompt: 'Associe', pairs: [['Mitocôndria', 'ATP'], ['Ribossomo', 'Proteínas']] },
+      { type: 'find_error', prompt: 'Ache o erro', steps: ['2x = 6', 'x = 6 - 2', 'x = 4'], wrongStep: 1, correction: 'Divida por 2: x = 3.' },
+      { type: 'essay', prompt: 'Explique a respiração celular.', modelAnswer: 'Processo...', rubric: ['cita ATP'] },
+    ];
+    const types = raw.map((r) => buildQuestion(r, base).type);
+    expect(types).toEqual(['multiple_choice', 'true_false', 'fill_blank', 'short_answer', 'numeric', 'ordering', 'matching', 'find_error', 'essay']);
+    const mc = buildQuestion(raw[0], base);
+    expect(grade(mc, { type: 'multiple_choice', optionIds: ['b'] }).correct).toBe(true);
+    expect(mc.origin).toBe('ai');
+  });
+
+  it('rejects inconsistent or incomplete questions', () => {
+    const bad = [
+      { type: 'multiple_choice', prompt: 'Qual?', options: ['A', 'B'], correct: [5] },
+      { type: 'multiple_choice', prompt: 'Qual?', options: ['A', 'a'], correct: [0] },
+      { type: 'fill_blank', template: 'Sem marcador', blanks: [['x']] },
+      { type: 'numeric', prompt: 'Quanto?', answer: '3' },
+      { type: 'true_false', prompt: 'Verdade?', answer: 'sim' },
+      { type: 'find_error', prompt: 'Erro', steps: ['a', 'b'], wrongStep: 7, correction: 'c' },
+      { type: 'hack', prompt: 'x' },
+      { type: 'short_answer', prompt: 'Qual?', accepted: ['abc'], keywords: ['xyz'] },
+    ];
+    for (const b of bad) expect(() => buildQuestion(b, base)).toThrow();
+  });
+
+  it('strips HTML and links from generated text', () => {
+    const qn = buildQuestion({ type: 'true_false', prompt: 'Veja <script>alert(1)</script>[aqui](javascript:alert(1)) ![x](http://a/b.png)', answer: false }, base);
+    expect(qn.prompt).not.toMatch(/<script|javascript:|http/);
+  });
+});
+
+describe('parseGeneratedLesson', () => {
+  const ctx = (): LessonGenContext => ({
+    trackTitle: 'Bio',
+    unitTitle: 'Organelas',
+    lesson: { id: 'l1', unitId: 'u1', ord: 1, kind: 'lesson', title: 'Mitocôndria', sections: [{ kind: 'source_text', title: 'Do material (p. 2)', body: 'texto' }], conceptIds: ['c1'], estMinutes: 10, status: 'needs_content', origin: 'material' },
+    sourceText: '[p. 2] A mitocôndria produz ATP.',
+    materialId: 'm1',
+    pages: [2],
+    existingConcepts: [{ id: 'c1', trackId: 't', unitId: 'u1', name: 'Mitocôndria', definition: 'x', kind: 'concept', sourceRefs: [] }],
+  });
+
+  it('keeps valid items, reuses concepts, drops bad page refs and reports rejected questions', () => {
+    const reply = '```json\n' + JSON.stringify({
+      sections: [
+        { kind: 'intro', title: 'Introdução', body: 'A mitocôndria é a usina da célula.', page: 2 },
+        { kind: 'explanation', body: 'Ela realiza a respiração celular e produz ATP.', page: 99 },
+        { kind: 'curiosity', body: 'Tem DNA próprio, herdado da mãe.' },
+        { kind: 'html', body: 'ignorado' },
+      ],
+      concepts: [{ name: 'mitocondria', definition: 'Organela que produz ATP' }, { name: 'ATP', definition: 'Molécula de energia', kind: 'definition', page: 2 }],
+      questions: [
+        { type: 'true_false', concept: 'ATP', prompt: 'ATP armazena energia.', answer: true, page: 2 },
+        { type: 'multiple_choice', prompt: 'Qual?', options: ['A'], correct: [0] },
+      ],
+    }) + '\n```';
+    const g = parseGeneratedLesson(extractJson(reply), ctx());
+    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'explanation', 'curiosity']);
+    expect(g.sections[1]!.sourceRefs).toEqual([]);
+    expect(g.sections[2]!.external).toBe(true);
+    expect(g.newConcepts.map((c) => c.name)).toEqual(['ATP']);
+    expect(g.conceptIds).toContain('c1');
+    expect(g.questions).toHaveLength(1);
+    expect(g.questions[0]!.conceptIds).toEqual([g.newConcepts[0]!.id]);
+    expect(g.questions[0]!.sourceRefs[0]!.page).toBe(2);
+    expect(g.rejected).toHaveLength(1);
+    const lesson = applyGeneratedLesson(ctx().lesson, g);
+    expect(lesson.status).toBe('ready');
+    expect(lesson.sections.at(-1)!.title).toBe('Texto original do material (p. 2)');
+  });
+
+  it('fails when nothing usable came back', () => {
+    expect(() => parseGeneratedLesson({ sections: [], questions: [] }, ctx())).toThrow();
+    expect(() => extractJson('desculpe, não posso')).toThrow();
+  });
+
+  it('caps the material sent to the provider', () => {
+    const c = ctx();
+    c.sourceText = 'x'.repeat(50_000);
+    expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(17_000);
+  });
+});
+
+describe('AiRouter', () => {
+  async function setup() {
+    const { repo } = await memoryRepo();
+    await sampleTree(repo);
+    const now = new Date().toISOString();
+    await repo.saveAiProvider({ id: 'p1', kind: 'openai', name: 'Primário', model: 'm1', baseUrl: null, params: { priceInPerM: 1, priceOutPerM: 2 }, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: now });
+    await repo.saveAiProvider({ id: 'p2', kind: 'gemini', name: 'Reserva', model: 'm2', baseUrl: null, params: {}, priority: 1, enabled: true, monthlyBudgetUsd: null, createdAt: now });
+    return repo;
+  }
+
+  it('falls back to the next provider and logs both calls', async () => {
+    const repo = await setup();
+    const calls: string[] = [];
+    const transport: AiTransport = async (t) => {
+      calls.push(t.providerId);
+      if (t.providerId === 'p1') throw new AiError('rate_limit', 'limite');
+      return { text: 'ok', tokensIn: 10, tokensOut: 5, model: t.model };
+    };
+    const r = await new AiRouter(repo, transport).chat('test', { messages: [{ role: 'user', content: 'oi' }], maxTokens: 5 });
+    expect(calls).toEqual(['p1', 'p2']);
+    expect(r.providerId).toBe('p2');
+    expect(r.attempts[0]!.code).toBe('rate_limit');
+    const spend = await repo.aiSpendSince('2000-01-01');
+    expect(spend.calls).toBe(2);
+  });
+
+  it('treats a reply that fails parsing as a failure and tries the next provider', async () => {
+    const repo = await setup();
+    const transport: AiTransport = async (t) => ({ text: t.providerId === 'p1' ? 'lixo' : '{"a":1}', tokensIn: 1_000_000, tokensOut: 0, model: t.model });
+    const r = await new AiRouter(repo, transport).chat('test', { messages: [], maxTokens: 5 }, { parse: (x) => extractJson(x.text) });
+    expect(r.value).toEqual({ a: 1 });
+    // p1's tokens were still paid for: 1M input tokens at $1/M.
+    expect((await repo.aiSpendSince('2000-01-01', 'p1')).costUsd).toBeCloseTo(1);
+  });
+
+  it('skips providers over their monthly budget and reports when none works', async () => {
+    const repo = await setup();
+    const p1 = (await repo.listAiProviders()).find((p) => p.id === 'p1')!;
+    await repo.saveAiProvider({ ...p1, monthlyBudgetUsd: 0.5 });
+    await repo.logAiUsage({ providerId: 'p1', task: 'x', model: 'm1', tokensIn: 0, tokensOut: 0, costUsd: 0.6, ok: true, errorCode: null });
+    const calls: string[] = [];
+    const transport: AiTransport = async (t) => {
+      calls.push(t.providerId);
+      throw new AiError('network', 'sem rede');
+    };
+    await expect(new AiRouter(repo, transport).chat('test', { messages: [], maxTokens: 5 })).rejects.toMatchObject({ code: 'network' });
+    expect(calls).toEqual(['p2']);
+  });
+
+  it('errors clearly without providers', async () => {
+    const { repo } = await memoryRepo();
+    await expect(new AiRouter(repo, async () => ({ text: '', tokensIn: 0, tokensOut: 0, model: '' })).chat('t', { messages: [], maxTokens: 1 })).rejects.toMatchObject({ code: 'no_provider' });
+  });
+});
