@@ -30,14 +30,28 @@ async function openDriver(): Promise<{ driver: SqlDriver; flush: () => Promise<v
   return { driver, flush: (driver as unknown as { flush: () => Promise<void> }).flush };
 }
 
+/**
+ * Opens storage and runs migrations once per page, however many times the provider mounts
+ * (React's development mode runs effects twice; two concurrent migrations on the shared
+ * native database would collide).
+ */
+let opening: Promise<{ services: AppServices; notice?: string }> | null = null;
+function openServices() {
+  opening ??= (async () => {
+    const { driver, flush, notice } = await openDriver();
+    const repo = await Repo.open(driver);
+    return { services: { repo, study: new StudyService(repo), driver, flush }, notice };
+  })();
+  opening.catch(() => { opening = null; });
+  return opening;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{ services?: AppServices; error?: string; notice?: string }>({});
   useEffect(() => {
     (async () => {
       try {
-        const { driver, flush, notice } = await openDriver();
-        const repo = await Repo.open(driver);
-        setState({ services: { repo, study: new StudyService(repo), driver, flush }, notice });
+        setState(await openServices());
       } catch (e) {
         console.error(e);
         setState({ error: String((e as Error)?.message ?? e) });

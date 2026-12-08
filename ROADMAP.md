@@ -10,7 +10,7 @@ Ordem de prioridade combinada: estrutura → persistência → importação → 
 - [x] Plano de estudos com viabilidade, sugestões e replanejamento; painel com metas do dia
 - [x] Provas e simulados com relatório por conteúdo
 - [x] XP, níveis, sequência, conquistas
-- [x] IA multi-provedor (OpenAI/compatível, Anthropic, Gemini) com fallback, limite mensal e custos; geração de lições validada; tutor
+- [x] IA multi-provedor (OpenAI/compatível, Anthropic, Gemini, Groq, Ollama e LM Studio locais) com fallback, limite mensal e custos; geração de lições validada; tutor
 - [x] Shell Tauri (Windows/Linux) e CI com instaladores
 
 ## Próximos

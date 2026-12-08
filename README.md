@@ -13,7 +13,7 @@ Funciona **offline**: tudo fica salvo no computador. A IA é **opcional** — ge
 - **Plano de estudos**: prazo, dias e minutos disponíveis, nível atual e meta de domínio. Distribui por dificuldade e importância, reserva revisões e simulado, avisa quando a meta é inviável e sugere ajustes; reorganiza a partir de hoje.
 - **Provas e simulados** com cronômetro, correção ao final, análise por conteúdo e histórico.
 - **Gamificação** que premia aprendizagem: XP sem "farm", níveis, sequência de dias com meta cumprida, conquistas por resultados.
-- **IA multi-provedor** (OpenAI ou compatível, Anthropic, Gemini) com fallback, limite mensal e registro de custos. Chaves no cofre de senhas do sistema.
+- **IA multi-provedor** (OpenAI ou compatível, Anthropic, Gemini, Groq e modelos locais via Ollama ou LM Studio) com fallback, limite mensal e registro de custos. Chaves no cofre de senhas do sistema.
 - **Backup**: cópias automáticas diárias do banco (desktop) e exportação/restauração em arquivo.
 
 ## Rodando

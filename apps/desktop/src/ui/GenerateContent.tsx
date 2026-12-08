@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck, Sparkles } from 'lucide-react';
+import { isLocalAiKind } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, useAi } from '../lib/ai';
 import { Button, Modal, Spinner, useToast } from './kit';
@@ -69,7 +70,7 @@ export function GenerateLessonButton({ lessonId }: { lessonId: string }) {
             <div className="flex items-start gap-2 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
               <div>
-                Será enviado a <b className="text-ink-100">{first!.name}</b> ({first!.model}) o texto desta lição ({chars.toLocaleString('pt-BR')} caracteres{chars > 14000 ? ', limitado a 14.000' : ''}) e os títulos da trilha e da unidade.
+                Será enviado a <b className="text-ink-100">{first!.name}</b> ({first!.model}{isLocalAiKind(first!.kind) ? ', no seu computador' : ''}) o texto desta lição ({chars.toLocaleString('pt-BR')} caracteres{chars > 14000 ? ', limitado a 14.000' : ''}) e os títulos da trilha e da unidade.
                 {prep.data.providers.length > 1 && ' Se ele falhar, o próximo provedor da lista será usado.'} Nenhum outro dado seu é enviado.
               </div>
             </div>

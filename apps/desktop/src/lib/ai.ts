@@ -46,11 +46,37 @@ export function useAi(): AiRouter {
   return useMemo(() => new AiRouter(repo, transport), [repo]);
 }
 
-export const PROVIDER_KINDS: { kind: AiProviderKind; label: string; models: string[]; keyHint: string }[] = [
-  { kind: 'openai', label: 'OpenAI ou compatível', models: ['gpt-4o-mini', 'gpt-4o'], keyHint: 'sk-…' },
-  { kind: 'anthropic', label: 'Anthropic (Claude)', models: ['claude-sonnet-5-5', 'claude-haiku-5-5'], keyHint: 'sk-ant-…' },
-  { kind: 'gemini', label: 'Google Gemini', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], keyHint: 'AIza…' },
+export interface ProviderKindInfo {
+  kind: AiProviderKind;
+  label: string;
+  models: string[];
+  keyHint: string;
+  /** 'optional' for servers on this computer, which usually have no key. */
+  key: 'required' | 'optional';
+  /** Default address when the student can choose it (OpenAI-compatible and local servers). */
+  baseUrl?: string;
+  help?: string;
+}
+
+export const PROVIDER_KINDS: ProviderKindInfo[] = [
+  { kind: 'openai', label: 'OpenAI ou compatível', models: ['gpt-4o-mini', 'gpt-4o'], keyHint: 'sk-…', key: 'required', baseUrl: 'https://api.openai.com/v1' },
+  { kind: 'anthropic', label: 'Anthropic (Claude)', models: ['claude-sonnet-5-5', 'claude-haiku-5-5'], keyHint: 'sk-ant-…', key: 'required' },
+  { kind: 'gemini', label: 'Google Gemini', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], keyHint: 'AIza…', key: 'required' },
+  {
+    kind: 'groq', label: 'Groq', models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'], keyHint: 'gsk_…', key: 'required',
+    help: 'Crie a chave grátis em console.groq.com → API Keys. O plano gratuito tem limite de pedidos por minuto e por dia; ao atingir, o próximo provedor da lista é usado.',
+  },
+  {
+    kind: 'ollama', label: 'Ollama (local)', models: ['llama3.1:8b', 'qwen2.5:7b', 'gemma3:12b'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:11434/v1',
+    help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. Instale em ollama.com e baixe um modelo (ex.: ollama pull qwen2.5:7b). Modelos pequenos podem errar mais e levar alguns minutos por lição.',
+  },
+  {
+    kind: 'lmstudio', label: 'LM Studio (local)', models: ['qwen2.5-7b-instruct', 'llama-3.1-8b-instruct'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:1234/v1',
+    help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. No LM Studio, carregue um modelo e ligue o servidor local (aba Developer → Start Server). Use como modelo o identificador mostrado lá.',
+  },
 ];
+
+export const providerKind = (kind: string) => PROVIDER_KINDS.find((k) => k.kind === kind);
 
 export const secrets = {
   set: (providerId: string, kind: AiProviderKind, apiKey: string, baseUrl: string | null) =>
