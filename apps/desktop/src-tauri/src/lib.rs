@@ -68,6 +68,11 @@ async fn ai_chat(target: ai::Target, request: ai::Request) -> Result<ai::Respons
     ai::chat(target, request).await
 }
 
+#[tauri::command]
+async fn ai_list_models(query: ai::ModelQuery) -> Result<Vec<String>, ai::AiErr> {
+    ai::list_models(query).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -87,7 +92,8 @@ pub fn run() {
             ai_secret_set,
             ai_secret_status,
             ai_secret_delete,
-            ai_chat
+            ai_chat,
+            ai_list_models
         ])
         .run(tauri::generate_context!())
         .expect("error while running Study Quest");

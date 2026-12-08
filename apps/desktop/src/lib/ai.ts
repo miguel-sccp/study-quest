@@ -49,6 +49,7 @@ export function useAi(): AiRouter {
 export interface ProviderKindInfo {
   kind: AiProviderKind;
   label: string;
+  /** Suggestions shown before the provider's real list is loaded; the first one is recommended. */
   models: string[];
   keyHint: string;
   /** 'optional' for servers on this computer, which usually have no key. */
@@ -60,14 +61,14 @@ export interface ProviderKindInfo {
 
 export const PROVIDER_KINDS: ProviderKindInfo[] = [
   { kind: 'openai', label: 'OpenAI ou compatível', models: ['gpt-4o-mini', 'gpt-4o'], keyHint: 'sk-…', key: 'required', baseUrl: 'https://api.openai.com/v1' },
-  { kind: 'anthropic', label: 'Anthropic (Claude)', models: ['claude-sonnet-5-5', 'claude-haiku-5-5'], keyHint: 'sk-ant-…', key: 'required' },
+  { kind: 'anthropic', label: 'Anthropic (Claude)', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], keyHint: 'sk-ant-…', key: 'required' },
   { kind: 'gemini', label: 'Google Gemini', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], keyHint: 'AIza…', key: 'required' },
   {
-    kind: 'groq', label: 'Groq', models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'], keyHint: 'gsk_…', key: 'required',
+    kind: 'groq', label: 'Groq', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'], keyHint: 'gsk_…', key: 'required',
     help: 'Crie a chave grátis em console.groq.com → API Keys. O plano gratuito tem limite de pedidos por minuto e por dia; ao atingir, o próximo provedor da lista é usado.',
   },
   {
-    kind: 'ollama', label: 'Ollama (local)', models: ['llama3.1:8b', 'qwen2.5:7b', 'gemma3:12b'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:11434/v1',
+    kind: 'ollama', label: 'Ollama (local)', models: ['qwen2.5:7b', 'llama3.1:8b', 'gemma3:12b'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:11434/v1',
     help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. Instale em ollama.com e baixe um modelo (ex.: ollama pull qwen2.5:7b). Modelos pequenos podem errar mais e levar alguns minutos por lição.',
   },
   {
@@ -75,6 +76,45 @@ export const PROVIDER_KINDS: ProviderKindInfo[] = [
     help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. No LM Studio, carregue um modelo e ligue o servidor local (aba Developer → Start Server). Use como modelo o identificador mostrado lá.',
   },
 ];
+
+/** Models the provider offers right now (uses the key just typed, or the saved one). */
+export const listModels = (q: { providerId?: string | null; kind: AiProviderKind; baseUrl?: string | null; apiKey?: string | null }) =>
+  tauriInvoke<string[]>('ai_list_models', { query: { providerId: q.providerId ?? null, kind: q.kind, baseUrl: q.baseUrl || null, apiKey: q.apiKey?.trim() || null } });
+
+const version = (id: string) => (/(\d+(?:[.-]\d+)?)/.exec(id)?.[1] ?? '0').replace('-', '.');
+/** Parameter count in billions from names like "qwen2.5:14b" or "llama-3.1-8b-instruct". */
+const paramsB = (id: string) => Number(/(?:^|[:\-_/])(\d+(?:\.\d+)?)b(?:$|[-_:.])/i.exec(id)?.[1] ?? 0);
+const byVersionDesc = (a: string, b: string) => Number.parseFloat(version(b)) - Number.parseFloat(version(a)) || b.localeCompare(a);
+
+/**
+ * The strongest model of the list that makes sense to suggest: the student can still pick any other.
+ * Local servers: the biggest model installed. Cloud: the provider's flagship that writes good lessons.
+ */
+export function recommendedModel(kind: AiProviderKind, models: string[]): string | null {
+  if (!models.length) return null;
+  const firstMatch = (...res: RegExp[]) => {
+    for (const re of res) {
+      const hits = models.filter((m) => re.test(m)).sort(byVersionDesc);
+      if (hits.length) return hits[0]!;
+    }
+    return null;
+  };
+  switch (kind) {
+    case 'ollama':
+    case 'lmstudio':
+      return [...models].sort((a, b) => paramsB(b) - paramsB(a))[0]!;
+    case 'groq':
+      return firstMatch(/^openai\/gpt-oss-120b$/, /kimi-k2/, /^qwen\/qwen3/, /llama-4-maverick/, /gpt-oss-20b/, /70b/) ?? models[0]!;
+    case 'anthropic':
+      return firstMatch(/^claude-sonnet/, /^claude-opus/, /sonnet/) ?? models[0]!;
+    case 'gemini':
+      return firstMatch(/^gemini-[\d.]+-pro$/, /^gemini-[\d.]+-pro(?!.*(?:tts|image|exp))/, /^gemini-[\d.]+-flash$/) ?? models[0]!;
+    case 'openai':
+      return firstMatch(/^gpt-\d+(?:\.\d+)?$/, /^gpt-\d+(?:\.\d+)?-mini$/, /^gpt-4o$/) ?? models[0]!;
+    default:
+      return models[0]!;
+  }
+}
 
 export const providerKind = (kind: string) => PROVIDER_KINDS.find((k) => k.kind === kind);
 
