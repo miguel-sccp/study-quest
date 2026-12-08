@@ -169,6 +169,19 @@ fn classify(status: u16) -> &'static str {
     }
 }
 
+/// Ollama's default context (4k tokens on most PCs) silently cuts long prompts and answers, which
+/// breaks lesson generation; ask for a window that fits this request (prompt + answer).
+fn ollama_ctx(req: &Request) -> u32 {
+    let chars: usize = req.system.as_deref().map_or(0, str::len) + req.messages.iter().map(|m| m.content.len()).sum::<usize>();
+    let need = (chars / 3) as u32 + req.max_tokens + 512;
+    need.div_ceil(2048).saturating_mul(2048).clamp(8192, 32768)
+}
+
+/// Ollama's own API lives at the server root; the saved address may end in the OpenAI-style `/v1`.
+fn ollama_host(base: &str) -> String {
+    base.trim_end_matches('/').trim_end_matches("/v1").to_string()
+}
+
 fn build_body(kind: &str, model: &str, req: &Request) -> Value {
     let temperature = req.temperature.unwrap_or(0.4);
     match kind {
@@ -196,6 +209,23 @@ fn build_body(kind: &str, model: &str, req: &Request) -> Value {
             }
             b
         }
+        "ollama" => {
+            let mut msgs: Vec<Value> = Vec::new();
+            if let Some(s) = &req.system {
+                msgs.push(json!({ "role": "system", "content": s }));
+            }
+            msgs.extend(req.messages.iter().map(|m| json!({ "role": m.role, "content": m.content })));
+            let mut b = json!({
+                "model": model,
+                "messages": msgs,
+                "stream": false,
+                "options": { "temperature": temperature, "num_predict": req.max_tokens, "num_ctx": ollama_ctx(req) },
+            });
+            if req.json {
+                b["format"] = json!("json");
+            }
+            b
+        }
         _ => {
             let mut msgs: Vec<Value> = Vec::new();
             if let Some(s) = &req.system {
@@ -212,6 +242,8 @@ fn build_body(kind: &str, model: &str, req: &Request) -> Value {
     }
 }
 
+const TRUNCATED: &str = "A resposta da IA foi cortada no meio (limite de tokens ou de contexto do modelo). Tente de novo ou use um modelo maior.";
+
 fn parse_reply(kind: &str, model: &str, v: &Value) -> Result<Response, AiErr> {
     let n = |p: &str| v.pointer(p).and_then(Value::as_u64).unwrap_or(0);
     let (text, tin, tout) = match kind {
@@ -227,11 +259,22 @@ fn parse_reply(kind: &str, model: &str, v: &Value) -> Result<Response, AiErr> {
                 .unwrap_or_default();
             (t, n("/usageMetadata/promptTokenCount"), n("/usageMetadata/candidatesTokenCount"))
         }
-        _ => (
+        "ollama" => {
+            if v["done_reason"].as_str() == Some("length") {
+                return Err(err("invalid_response", TRUNCATED));
+            }
+            (v.pointer("/message/content").and_then(Value::as_str).unwrap_or_default().to_string(), n("/prompt_eval_count"), n("/eval_count"))
+        }
+        _ => {
+            if v.pointer("/choices/0/finish_reason").and_then(Value::as_str) == Some("length") {
+                return Err(err("invalid_response", TRUNCATED));
+            }
+            (
             v.pointer("/choices/0/message/content").and_then(Value::as_str).unwrap_or_default().to_string(),
             n("/usage/prompt_tokens"),
             n("/usage/completion_tokens"),
-        ),
+            )
+        }
     };
     if text.trim().is_empty() {
         return Err(err("invalid_response", "O provedor devolveu uma resposta vazia (talvez bloqueada por filtro de conteúdo ou limite de tokens)."));
@@ -254,15 +297,56 @@ pub async fn chat(target: Target, req: Request) -> Result<Response, AiErr> {
     chat_with(&secret, &target, &req).await
 }
 
-async fn chat_with(secret: &StoredSecret, target: &Target, req: &Request) -> Result<Response, AiErr> {
-    let key = secret.api_key.clone();
-    let client = reqwest::Client::builder()
-        // Models running on the student's CPU can take minutes for a whole lesson.
-        .timeout(Duration::from_secs(if is_local(&target.kind) { 900 } else { 150 }))
+/// Full cause chain of a transport error ("error sending request" alone says nothing).
+fn error_chain(e: &dyn std::error::Error) -> String {
+    let mut s = e.to_string();
+    let mut cur = e.source();
+    while let Some(c) = cur {
+        s.push_str(": ");
+        s.push_str(&c.to_string());
+        cur = c.source();
+    }
+    s
+}
+
+fn http_client(local: bool) -> Result<reqwest::Client, AiErr> {
+    reqwest::Client::builder()
+        // Models running on the student's CPU can take many minutes for a whole lesson.
+        .timeout(Duration::from_secs(if local { 1800 } else { 150 }))
         .connect_timeout(Duration::from_secs(15))
         .user_agent("StudyQuest/0.1")
         .build()
-        .map_err(|e| err("network", e.to_string()))?;
+        .map_err(|e| err("network", e.to_string()))
+}
+
+async fn send(rb: reqwest::RequestBuilder, key: &str, local: bool) -> Result<Value, AiErr> {
+    let resp = rb.send().await.map_err(|e| {
+        if e.is_timeout() {
+            err("timeout", "O provedor demorou demais para responder.")
+        } else {
+            let hint = if local && e.is_connect() { " Verifique se o Ollama/LM Studio está aberto e se o endereço está certo." } else { "" };
+            err("network", format!("Falha de conexão: {}{hint}", redact(&error_chain(&e.without_url()), key)))
+        }
+    })?;
+    let status = resp.status().as_u16();
+    let text = resp.text().await.map_err(|e| err("network", format!("Falha de conexão: {}", redact(&error_chain(&e.without_url()), key))))?;
+    if !(200..300).contains(&status) {
+        let v = serde_json::from_str::<Value>(&text).ok();
+        let detail = v
+            .as_ref()
+            .and_then(|v| v.pointer("/error/message").and_then(Value::as_str).or_else(|| v["error"].as_str()).map(str::to_string))
+            .unwrap_or_else(|| text.clone());
+        let lower = detail.to_ascii_lowercase();
+        let model_gone = status == 404 || (lower.contains("model") && (lower.contains("not found") || lower.contains("does not exist") || lower.contains("decommissioned")));
+        let tip = if model_gone { " O modelo escolhido não existe (ou foi desativado) neste provedor: edite o provedor e escolha um modelo da lista." } else { "" };
+        return Err(err(classify(status), format!("HTTP {status}: {}{tip}", redact(&detail, key))));
+    }
+    serde_json::from_str(&text).map_err(|_| err("invalid_response", "Resposta do provedor não é JSON."))
+}
+
+async fn chat_with(secret: &StoredSecret, target: &Target, req: &Request) -> Result<Response, AiErr> {
+    let key = secret.api_key.clone();
+    let client = http_client(is_local(&target.kind))?;
     let body = build_body(&target.kind, &target.model, req);
     let rb = match target.kind.as_str() {
         "anthropic" => client.post("https://api.anthropic.com/v1/messages").header("x-api-key", &key).header("anthropic-version", "2023-06-01"),
@@ -274,31 +358,95 @@ async fn chat_with(secret: &StoredSecret, target: &Target, req: &Request) -> Res
             client.post(format!("https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent")).header("x-goog-api-key", &key)
         }
         "groq" => client.post(format!("{GROQ_URL}/chat/completions")).bearer_auth(&key),
-        "openai" | "ollama" | "lmstudio" => {
+        "ollama" => {
+            let base = secret.base_url.clone().unwrap_or_else(|| default_base_url(&target.kind).into());
+            let rb = client.post(format!("{}/api/chat", ollama_host(&validate_base_url(&base)?)));
+            if key.is_empty() { rb } else { rb.bearer_auth(&key) }
+        }
+        "openai" | "lmstudio" => {
             let base = secret.base_url.clone().unwrap_or_else(|| default_base_url(&target.kind).into());
             let rb = client.post(format!("{}/chat/completions", validate_base_url(&base)?));
             if key.is_empty() { rb } else { rb.bearer_auth(&key) }
         }
         _ => return Err(err("bad_request", "Tipo de provedor desconhecido.")),
     };
-    let resp = rb.json(&body).send().await.map_err(|e| {
-        if e.is_timeout() {
-            err("timeout", "O provedor demorou demais para responder.")
-        } else {
-            err("network", format!("Falha de conexão: {}", redact(&e.without_url().to_string(), &key)))
-        }
-    })?;
-    let status = resp.status().as_u16();
-    let text = resp.text().await.map_err(|e| err("network", redact(&e.to_string(), &key)))?;
-    if !(200..300).contains(&status) {
-        let detail = serde_json::from_str::<Value>(&text)
-            .ok()
-            .and_then(|v| v.pointer("/error/message").and_then(Value::as_str).map(str::to_string))
-            .unwrap_or_else(|| text.clone());
-        return Err(err(classify(status), format!("HTTP {status}: {}", redact(&detail, &key))));
-    }
-    let v: Value = serde_json::from_str(&text).map_err(|_| err("invalid_response", "Resposta do provedor não é JSON."))?;
+    let v = send(rb.json(&body), &key, is_local(&target.kind)).await?;
     parse_reply(&target.kind, &target.model, &v)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelQuery {
+    #[serde(default)]
+    provider_id: Option<String>,
+    kind: String,
+    #[serde(default)]
+    base_url: Option<String>,
+    /// Key just typed in the form (not saved yet); otherwise the stored key is used.
+    #[serde(default)]
+    api_key: Option<String>,
+}
+
+/// Models that cannot write lessons (speech, moderation, embeddings, images).
+fn is_chat_model(id: &str) -> bool {
+    let l = id.to_ascii_lowercase();
+    !["whisper", "guard", "tts", "orpheus", "embed", "moderation", "dall-e", "image", "audio", "transcribe", "realtime", "playai", "veo", "imagen", "aqa"].iter().any(|w| l.contains(w))
+}
+
+/// Lists the models the provider offers right now, so the student never has to guess a name.
+pub async fn list_models(q: ModelQuery) -> Result<Vec<String>, AiErr> {
+    let kind = q.kind.as_str();
+    let local = is_local(kind);
+    let typed = q.api_key.as_deref().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string);
+    let wanted_base = q.base_url.as_deref().map(str::trim).filter(|u| !u.is_empty()).map(str::to_string);
+    let stored = match q.provider_id.as_deref() {
+        Some(id) if typed.is_none() => match load(id) {
+            Ok(s) => Some(s),
+            Err(e) if e.code == "no_key" || local => None,
+            Err(e) => return Err(e),
+        },
+        _ => None,
+    };
+    let (key, base) = match (typed, stored) {
+        (Some(k), _) => (k, wanted_base.clone()),
+        // A stored key is only sent to the address it was saved for.
+        (None, Some(s)) if wanted_base.is_none() || wanted_base == s.base_url || !local => (s.api_key, s.base_url.or(wanted_base.clone())),
+        _ if local => (String::new(), wanted_base.clone()),
+        _ => return Err(err("no_key", "Informe a chave de API para ver os modelos disponíveis.")),
+    };
+    let base = || validate_base_url(base.as_deref().unwrap_or(default_base_url(kind)));
+    let client = http_client(false)?;
+    let auth = |rb: reqwest::RequestBuilder| if key.is_empty() { rb } else { rb.bearer_auth(&key) };
+    let (v, list_ptr, field) = match kind {
+        "groq" => (send(auth(client.get(format!("{GROQ_URL}/models"))), &key, false).await?, "/data", "id"),
+        "openai" | "lmstudio" => (send(auth(client.get(format!("{}/models", base()?))), &key, local).await?, "/data", "id"),
+        "ollama" => (send(auth(client.get(format!("{}/api/tags", ollama_host(&base()?)))), &key, true).await?, "/models", "name"),
+        "anthropic" => (
+            send(client.get("https://api.anthropic.com/v1/models?limit=100").header("x-api-key", &key).header("anthropic-version", "2023-06-01"), &key, false).await?,
+            "/data",
+            "id",
+        ),
+        "gemini" => (send(client.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000").header("x-goog-api-key", &key), &key, false).await?, "/models", "name"),
+        _ => return Err(err("bad_request", "Tipo de provedor desconhecido.")),
+    };
+    let mut out: Vec<String> = Vec::new();
+    for m in v.pointer(list_ptr).and_then(Value::as_array).into_iter().flatten() {
+        if kind == "gemini" {
+            let gen = m["supportedGenerationMethods"].as_array().is_some_and(|a| a.iter().any(|x| x.as_str() == Some("generateContent")));
+            if !gen {
+                continue;
+            }
+        }
+        let Some(id) = m[field].as_str() else { continue };
+        let id = id.trim_start_matches("models/");
+        if is_chat_model(id) && validate_model(id).is_ok() && !out.iter().any(|x| x == id) {
+            out.push(id.to_string());
+        }
+        if out.len() >= 300 {
+            break;
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -409,9 +557,57 @@ mod tests {
         assert_eq!(default_base_url("ollama"), "http://localhost:11434/v1");
         assert_eq!(default_base_url("lmstudio"), "http://localhost:1234/v1");
         assert!(is_local("ollama") && is_local("lmstudio") && !is_local("groq"));
-        assert_eq!(build_body("ollama", "m", &Request { json: true, ..sample_req() })["response_format"]["type"], "json_object");
+        let b = build_body("ollama", "m", &Request { json: true, ..sample_req() });
+        assert_eq!((b["format"].as_str(), b["stream"].as_bool()), (Some("json"), Some(false)));
+        assert_eq!(b["options"]["num_ctx"], 8192);
+        let long = Request { messages: vec![Message { role: "user".into(), content: "x".repeat(14_000) }], max_tokens: 6000, ..sample_req() };
+        assert_eq!(ollama_ctx(&long), 12288);
+        assert_eq!(ollama_host("http://localhost:11434/v1/"), "http://localhost:11434");
         assert!(secret_set("p", "groq", "curta", None).is_err());
         assert!(secret_set("p", "ollama", "", Some("http://example.com".into())).is_err());
+    }
+
+    #[test]
+    fn ollama_uses_native_api_with_large_context() {
+        let (url, h) = mock_server(200, r#"{"model":"qwen2.5:7b","message":{"role":"assistant","content":"{}"},"done_reason":"stop","prompt_eval_count":9,"eval_count":2}"#);
+        let target = Target { provider_id: "test-ollama-nokey".into(), kind: "ollama".into(), model: "qwen2.5:7b".into(), base_url: Some(url) };
+        let req = Request { json: true, max_tokens: 6000, ..sample_req() };
+        let r = tauri::async_runtime::block_on(chat(target, req)).unwrap();
+        assert_eq!((r.text.as_str(), r.tokens_in, r.tokens_out), ("{}", 9, 2));
+        let raw = h.join().unwrap();
+        assert!(raw.starts_with("POST /api/chat "), "{raw}");
+        assert!(raw.contains(r#""num_ctx":8192"#) && raw.contains(r#""format":"json""#), "{raw}");
+    }
+
+    #[test]
+    fn truncated_answers_are_reported() {
+        let e = parse_reply("ollama", "m", &json!({"message":{"content":"{\"sections\":["},"done_reason":"length"})).unwrap_err();
+        assert!(e.message.contains("cortada"));
+        let e = parse_reply("groq", "m", &json!({"choices":[{"message":{"content":"{"},"finish_reason":"length"}]})).unwrap_err();
+        assert_eq!(e.code, "invalid_response");
+    }
+
+    #[test]
+    fn missing_model_error_says_what_to_do() {
+        let (url, h) = mock_server(404, r#"{"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}"#);
+        let secret = StoredSecret { api_key: "gsk_test_1234567890".into(), base_url: Some(url) };
+        let target = Target { provider_id: "p1".into(), kind: "openai".into(), model: "llama-3.3-70b-versatile".into(), base_url: None };
+        let e = tauri::async_runtime::block_on(chat_with(&secret, &target, &sample_req())).unwrap_err();
+        h.join().unwrap();
+        assert!(e.message.contains("escolha um modelo da lista"), "{}", e.message);
+    }
+
+    #[test]
+    fn lists_local_models() {
+        let (url, h) = mock_server(200, r#"{"models":[{"name":"qwen2.5:7b"},{"name":"nomic-embed-text:latest"},{"name":"llama3.1:8b"}]}"#);
+        let q = ModelQuery { provider_id: Some("test-ollama-list".into()), kind: "ollama".into(), base_url: Some(url), api_key: None };
+        let list = tauri::async_runtime::block_on(list_models(q)).unwrap();
+        assert_eq!(list, vec!["qwen2.5:7b", "llama3.1:8b"]);
+        assert!(h.join().unwrap().starts_with("GET /api/tags "));
+        let (url, h) = mock_server(200, r#"{"data":[{"id":"openai/gpt-oss-120b"},{"id":"whisper-large-v3"}]}"#);
+        let q = ModelQuery { provider_id: None, kind: "lmstudio".into(), base_url: Some(url), api_key: None };
+        assert_eq!(tauri::async_runtime::block_on(list_models(q)).unwrap(), vec!["openai/gpt-oss-120b"]);
+        assert!(h.join().unwrap().starts_with("GET /v1/models "));
     }
 
     #[test]

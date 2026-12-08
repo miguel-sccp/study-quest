@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, KeyRound, Pencil, Plus, Sparkles, Trash2, Wifi } from 'lucide-react';
+import { ArrowDown, ArrowUp, KeyRound, ListRestart, Pencil, Plus, Sparkles, Trash2, Wifi } from 'lucide-react';
 import { monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
 import { useApp } from '../lib/app';
-import { aiErrorText, aiSupported, PROVIDER_KINDS, providerKind, secrets, testProvider, useAi } from '../lib/ai';
+import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
 const SAFE_URL = /^(https:\/\/[^\s@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/][^\s@]*)?)$/;
@@ -127,6 +127,43 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
   const [priceOut, setPriceOut] = useState(price.outPerM?.toString() ?? '');
   const [budget, setBudget] = useState(initial?.monthlyBudgetUsd?.toString() ?? '');
   const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
+  // Models the provider really offers now (names change: Groq retires models every few months).
+  const [available, setAvailable] = useState<string[] | null>(null);
+  const [custom, setCustom] = useState(false);
+  const [modelsBusy, setModelsBusy] = useState(false);
+  const [modelsMsg, setModelsMsg] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const recommended = available ? recommendedModel(kind, available) : meta.models[0] ?? null;
+
+  const loadModels = useCallback(async (opts: { quiet?: boolean } = {}) => {
+    setModelsBusy(true);
+    setModelsMsg(null);
+    try {
+      const list = await listModels({ providerId: initial?.id, kind, baseUrl: meta.baseUrl ? baseUrl.trim() : null, apiKey });
+      if (!list.length) {
+        setAvailable(null);
+        setModelsMsg(local ? 'Nenhum modelo instalado. No Ollama, rode por exemplo: ollama pull qwen2.5:7b' : 'O provedor não devolveu nenhum modelo de texto.');
+        return;
+      }
+      setAvailable(list);
+      setCustom(false);
+      const rec = recommendedModel(kind, list)!;
+      setModel((cur) => {
+        if (initial && list.includes(cur)) return cur;
+        if (initial && cur) setMissing(cur);
+        return rec;
+      });
+    } catch (e) {
+      setAvailable(null);
+      if (!opts.quiet) setModelsMsg(`Não foi possível buscar a lista de modelos: ${aiErrorText(e)}`);
+    } finally {
+      setModelsBusy(false);
+    }
+  }, [initial, kind, meta.baseUrl, baseUrl, apiKey, local]);
+
+  // Fetch the list as soon as there is a way to reach the provider: local servers and providers with a saved key.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (aiSupported && (local || initial)) void loadModels({ quiet: !local }); }, [kind]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -171,15 +208,43 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
     </>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Serviço">
-          <Select value={kind} disabled={!!initial} onChange={(e) => { const k = e.target.value as AiProviderKind; const m = PROVIDER_KINDS.find((x) => x.kind === k)!; setKind(k); setModel(m.models[0]!); setBaseUrl(m.baseUrl ?? ''); if (!initial) setName(m.label); }}>
+          <Select value={kind} disabled={!!initial} onChange={(e) => { const k = e.target.value as AiProviderKind; const m = PROVIDER_KINDS.find((x) => x.kind === k)!; setKind(k); setModel(m.models[0]!); setAvailable(null); setCustom(false); setMissing(null); setModelsMsg(null); setBaseUrl(m.baseUrl ?? ''); if (!initial) setName(m.label); }}>
             {PROVIDER_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
           </Select>
         </Field>
         {meta.help && <p className="text-xs leading-relaxed text-ink-300 sm:col-span-2 sm:row-start-2">{meta.help}</p>}
         <Field label="Nome"><Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Modelo" hint="Digite o identificador exato do modelo no provedor.">
-          <Input value={model} list={`models-${kind}`} onChange={(e) => setModel(e.target.value)} spellCheck={false} />
-          <datalist id={`models-${kind}`}>{meta.models.map((m) => <option key={m} value={m} />)}</datalist>
+        <Field
+          label="Modelo"
+          group
+          className="sm:col-span-2"
+          hint={available && !custom ? 'O ★ recomendado é o mais forte disponível; você pode escolher qualquer outro.' : `Digite o identificador exato do modelo${recommended ? ` (recomendado: ${recommended})` : ''} ou busque a lista do provedor.`}
+        >
+          {available && !custom ? (
+            <Select aria-label="Modelo" value={model} onChange={(e) => { if (e.target.value === '__custom') setCustom(true); else setModel(e.target.value); }}>
+              {[...(recommended ? [recommended] : []), ...available.filter((m) => m !== recommended)].map((m) => (
+                <option key={m} value={m}>{m === recommended ? `★ ${m} (recomendado)` : m}</option>
+              ))}
+              {!available.includes(model) && model && <option value={model}>{model}</option>}
+              <option value="__custom">✎ Digitar outro modelo…</option>
+            </Select>
+          ) : (
+            <>
+              <Input aria-label="Modelo" value={model} list={`models-${kind}`} onChange={(e) => setModel(e.target.value)} spellCheck={false} />
+              <datalist id={`models-${kind}`}>{(available ?? meta.models).map((m) => <option key={m} value={m} />)}</datalist>
+            </>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {aiSupported && (
+              <Button size="sm" variant="secondary" loading={modelsBusy} disabled={!local && !initial && apiKey.trim().length < 8} onClick={() => loadModels()}>
+                <ListRestart className="size-3.5" /> {available ? 'Atualizar lista de modelos' : 'Buscar modelos do provedor'}
+              </Button>
+            )}
+            {available && custom && <button type="button" className="text-xs text-brand-300 underline" onClick={() => setCustom(false)}>Escolher da lista</button>}
+            {!local && !initial && apiKey.trim().length < 8 && <span className="text-xs text-ink-400">Informe a chave abaixo para ver a lista.</span>}
+          </div>
+          {missing && <p className="mt-2 text-xs text-xp-400">O modelo “{missing}” não existe mais neste provedor. Selecionamos o recomendado; clique em Salvar para usar.</p>}
+          {modelsMsg && <p className="mt-2 text-xs text-danger-300">{modelsMsg}</p>}
         </Field>
         {meta.baseUrl && (
           <Field label="Endereço da API" hint={local ? 'Endereço do servidor no seu computador (o padrão já costuma servir).' : 'Para serviços compatíveis com a API da OpenAI (OpenRouter, servidores próprios…).'}>
@@ -193,7 +258,7 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
         >
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-3 top-3 size-4 text-ink-500" />
-            <Input type="password" autoComplete="off" spellCheck={false} className="pl-9" placeholder={initial ? '••••••••' : meta.keyHint} value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+            <Input type="password" autoComplete="off" spellCheck={false} className="pl-9" placeholder={initial ? '••••••••' : meta.keyHint} value={apiKey} onChange={(e) => setApiKey(e.target.value)} onBlur={() => { if (aiSupported && apiKey.trim().length >= 8 && !available) void loadModels(); }} />
           </div>
         </Field>
         {local ? (

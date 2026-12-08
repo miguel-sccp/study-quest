@@ -3,8 +3,11 @@
 ## Não lançado
 ### Adicionado
 - Provedores de IA Groq (chave gratuita, endereço fixo), Ollama e LM Studio (locais, chave opcional, sem custo e sem enviar o material para a internet).
+- Lista de modelos buscada direto do provedor ao cadastrar/editar, com o mais forte marcado como ★ recomendado; ainda é possível digitar qualquer outro.
 
 ### Corrigido
+- Groq: o modelo padrão (`llama-3.3-70b-versatile`) foi desativado pela Groq; o padrão passa a ser `openai/gpt-oss-120b`, e um modelo que não existe mais é apontado com a instrução para escolher outro da lista.
+- Ollama: a geração de lições falhava porque o contexto padrão do Ollama (4 mil tokens) cortava o pedido e a resposta. Agora a chamada usa a API nativa do Ollama com contexto dimensionado para o pedido (até 32 mil tokens) e modo JSON; respostas cortadas e falhas de conexão mostram a causa real.
 - Em modo de desenvolvimento, o banco nativo era aberto duas vezes ao mesmo tempo e a primeira migração podia falhar ("table … already exists"); agora é aberto uma única vez.
 
 ## 0.1.0 — 2026-12-08
