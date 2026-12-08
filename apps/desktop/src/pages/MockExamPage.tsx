@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
 import { expectedAnswerText, grade, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
+import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { QuestionInput } from '../ui/questions';
 import { Markdown } from '../ui/Markdown';
@@ -50,6 +51,7 @@ interface Data {
 function MockRunner({ data }: { data: Data }) {
   const { repo, study } = useApp();
   const qc = useQueryClient();
+  const checkAchievements = useAchievementCheck();
   const nav = useNavigate();
   const cfg = data.rec.config as MockConfig;
   const [idx, setIdx] = useState(0);
@@ -103,6 +105,7 @@ function MockRunner({ data }: { data: Data }) {
     await repo.saveMockExam({ ...data.rec, answers: answers as Record<string, unknown>, result, finishedAt: nowIso(), startedAt: new Date(startedAt.current).toISOString() });
     await repo.addXp([{ id: newId('xp_'), amount: XP.mockExamPerQuestion * result.correct, reason: 'mock_exam', refId: data.rec.id, createdAt: nowIso() }]);
     if (cfg.planId && cfg.planItem) await repo.markPlanItemDone(cfg.planId, cfg.planItem.split('#')[0]!);
+    await checkAchievements();
     await qc.invalidateQueries();
     nav(`/simulado/${data.rec.id}`, { replace: true });
   }

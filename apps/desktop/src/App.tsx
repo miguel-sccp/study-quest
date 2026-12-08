@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Flame, Home, RotateCcw, Settings, Upload, GraduationCap } from 'lucide-react';
+import { BookOpen, CalendarCheck, Flame, Home, RotateCcw, Settings, Trophy, Upload, GraduationCap } from 'lucide-react';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
 import { cx, Progress } from './ui/kit';
@@ -15,12 +15,14 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { MockExamPage } from './pages/MockExamPage';
 import { Onboarding } from './pages/Onboarding';
+import { AchievementsPage } from './pages/AchievementsPage';
 
 const NAV = [
   { to: '/', label: 'Início', icon: Home, end: true },
   { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
   { to: '/revisar', label: 'Revisar', icon: RotateCcw },
   { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
+  { to: '/conquistas', label: 'Conquistas', icon: Trophy },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
@@ -45,6 +47,7 @@ export function App() {
           <Route path="/revisar" element={<PracticePage review />} />
           <Route path="/provas" element={<ExamsPage />} />
           <Route path="/simulado/:id" element={<MockExamPage />} />
+          <Route path="/conquistas" element={<AchievementsPage />} />
           <Route path="/configuracoes" element={<SettingsPage />} />
         </Routes>
       </main>

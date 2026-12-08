@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, BookOpen, FileText, Lightbulb, AlertTriangle, Sparkles, Swords, X, Zap, TrendingUp } from 'lucide-react';
 import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
+import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
@@ -47,6 +48,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   const { repo, study } = useApp();
   const { profile } = useProfile();
   const qc = useQueryClient();
+  const checkAchievements = useAchievementCheck();
   const nav = useNavigate();
   const toast = useToast();
   const boss = lesson.kind === 'boss';
@@ -67,6 +69,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
     if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
     setResult({ ...(r ?? { score: 1, answered: 0, correct: 0, xp: 0, newlyProficient: 0, wrongQuestionIds: [] }), passed: out.passed, bonus: out.xpGained + goalXp });
     setPhase('done');
+    await checkAchievements();
     void qc.invalidateQueries();
   }
 

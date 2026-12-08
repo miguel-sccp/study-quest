@@ -5,6 +5,7 @@ export * from './engine/mastery';
 export * from './engine/srs';
 export * from './engine/xp';
 export * from './engine/progression';
+export * from './engine/achievements';
 export * from './planner/planner';
 export * from './util/dates';
 export * from './util/id';

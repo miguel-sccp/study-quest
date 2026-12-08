@@ -55,6 +55,7 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(page.getByText('Correto!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Etapa concluída!')).toBeVisible();
+  await expect(page.getByText('Conquista:')).toBeVisible();
 
   // Progress survives a reload (SQLite image in IndexedDB, written ~50 ms after each action).
   await page.waitForTimeout(300);
@@ -62,6 +63,9 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.reload();
   await expect(page.getByText('32 / 100 XP para o nível 2')).toBeVisible();
   await expect(page.getByText('1/9 etapas')).toBeVisible();
+
+  await page.goto('#/conquistas');
+  await expect(page.getByText(/^Conquistada em/)).toHaveCount(1);
 
   // Other formats, including a scanned page read by offline OCR.
   await importFile(page, 'slides.pptx');

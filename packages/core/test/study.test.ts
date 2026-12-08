@@ -47,6 +47,22 @@ describe('StudyService', () => {
     expect(view.statuses.get('l2')).toBe('available');
   });
 
+  it('achievements unlock once, from outcomes', async () => {
+    const { repo } = await memoryRepo();
+    const tree = await sampleTree(repo);
+    const study = new StudyService(repo);
+    expect(await study.checkAchievements(30)).toEqual([]);
+    const [l1, boss] = tree.lessons;
+    await study.completeLesson(l1!, 0.9);
+    await study.completeLesson(boss!, 0.9);
+    const fresh = (await study.checkAchievements(30)).map((a) => a.key);
+    expect(fresh).toEqual(['first_lesson', 'first_boss', 'unit_cleared']);
+    expect(await study.checkAchievements(30)).toEqual([]);
+    const stats = await study.achievementStats(30);
+    expect(stats.tracksCompleted).toBe(0);
+    expect(stats.unitsCleared).toBe(1);
+  });
+
   it('review queue returns due concepts using the least recently seen item', async () => {
     const { repo } = await memoryRepo();
     const tree = await sampleTree(repo);
