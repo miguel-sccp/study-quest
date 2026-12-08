@@ -33,6 +33,9 @@ importers:
 
   packages/ingest:
     dependencies:
+      '@sq/core':
+        specifier: workspace:*
+        version: link:../core
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
