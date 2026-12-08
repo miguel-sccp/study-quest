@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
+import { newId, nowIso, XP, type Question } from '@sq/core';
+import { useApp } from '../lib/app';
+import { useStudyTimer } from '../lib/useStudyTimer';
+import { useProfile } from '../lib/settings';
+import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
+import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
+
+/**
+ * Practice sessions outside a lesson: unit practice/reinforcement, spaced reviews,
+ * final review of weak points. Questions are drawn adaptively from stored content (offline).
+ */
+export function PracticePage({ review }: { review?: boolean }) {
+  const { mode } = useParams();
+  const [params] = useSearchParams();
+  const { repo, study } = useApp();
+  const unitId = params.get('unit');
+  const trackId = params.get('track');
+  const kind = review ? 'review_all' : (params.get('kind') ?? 'practice');
+
+  const q = useQuery({
+    queryKey: ['practice', mode, unitId, trackId, kind],
+    gcTime: 0,
+    queryFn: async () => {
+      let pool: Question[] = [];
+      let title = 'Prática';
+      let unitIds: string[] = [];
+      if (kind === 'review_all') {
+        const r = await study.reviewQueue({ limit: 12 });
+        return { pool: r.questions, title: 'Revisão espaçada', concepts: await repo.getConceptStates(), goal: r.questions.length };
+      }
+      if (unitId) {
+        unitIds = [unitId];
+        const u = await repo.getUnit(unitId);
+        title = `${kind === 'reinforce' ? 'Reforço' : kind === 'review' ? 'Revisão' : 'Exercícios'}: ${u?.title ?? ''}`;
+      } else if (trackId) {
+        const tree = await repo.getTrackTree(trackId);
+        unitIds = tree?.units.map((u) => u.id) ?? [];
+        title = kind === 'final_review' ? 'Revisão geral dos pontos fracos' : `Prática: ${tree?.track.title ?? ''}`;
+      }
+      pool = (await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice');
+      const concepts = trackId ? await repo.getTrackConceptStates(trackId) : await repo.getConceptStates();
+      // Reviews and reinforcement focus on the weakest concepts.
+      if (kind !== 'practice') {
+        const weakness = (x: Question) => (x.conceptIds.length ? x.conceptIds.reduce((s, c) => s + (1 - (concepts.get(c)?.mastery ?? 0)), 0) / x.conceptIds.length : 0.5);
+        pool = [...pool].sort((a, b) => weakness(b) - weakness(a)).slice(0, Math.max(10, Math.ceil(pool.length * 0.6)));
+      }
+      return { pool, title, concepts, goal: Math.min(kind === 'final_review' ? 15 : 10, pool.length) };
+    },
+  });
+  if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
+  return <Runner key={`${unitId}${trackId}${kind}`} data={q.data} trackId={trackId} kind={kind} planId={params.get('plan')} planItem={params.get('item')} />;
+}
+
+function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Question[]; title: string; concepts: Map<string, import('@sq/core').ConceptState>; goal: number }; trackId: string | null; kind: string; planId: string | null; planItem: string | null }) {
+  const nav = useNavigate();
+  const { repo, study } = useApp();
+  const { profile } = useProfile();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const timer = useStudyTimer(trackId, null, data.pool.length > 0);
+  const [result, setResult] = useState<(QuizResult & { bonus: number }) | null>(null);
+  const back = () => nav(trackId ? `/trilha/${trackId}` : '/');
+
+  async function finish(r: QuizResult) {
+    let bonus = 0;
+    if (r.answered >= 3 && (kind === 'review' || kind === 'review_all' || kind === 'final_review')) {
+      await repo.addXp([{ id: newId('xp_'), amount: XP.reviewCompleted, reason: 'review_completed', refId: planItem ?? kind, createdAt: nowIso() }]);
+      bonus += XP.reviewCompleted;
+    }
+    if (planId && planItem && r.answered > 0) {
+      await repo.markPlanItemDone(planId, planItem.split('#')[0]!);
+      if (planItem.includes('#')) await repo.markPlanItemDone(planId, planItem);
+    }
+    const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
+    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
+    setResult({ ...r, bonus: bonus + goalXp });
+    void qc.invalidateQueries();
+  }
+
+  if (!data.pool.length)
+    return (
+      <div className="mx-auto max-w-lg px-6 py-16">
+        <Empty
+          icon={kind === 'review_all' ? <CheckCircle2 className="size-10 text-brand-400" /> : <RotateCcw className="size-10" />}
+          title={kind === 'review_all' ? 'Nada para revisar agora' : 'Ainda não há questões aqui'}
+          action={<Button onClick={back}>Voltar</Button>}
+        >
+          {kind === 'review_all'
+            ? 'As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!'
+            : 'Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.'}
+        </Empty>
+      </div>
+    );
+
+  if (result)
+    return (
+      <div className="mx-auto max-w-lg px-6 py-16 text-center">
+        <Card className="py-10">
+          <Award className="mx-auto mb-3 size-12 text-xp-400" />
+          <h1 className="text-xl font-bold">{data.title}</h1>
+          <p className="mt-2 text-ink-300">Você acertou {Math.round(result.score * 100)}% ({result.correct} de {result.answered} de primeira).</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
+            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{result.newlyProficient} conceito(s) dominado(s)</Badge>}
+          </div>
+          {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.</p>}
+          <Button className="mt-6" onClick={back}>Concluir</Button>
+        </Card>
+      </div>
+    );
+
+  return (
+    <QuizRunner
+      pool={data.pool}
+      concepts={data.concepts}
+      goal={data.goal}
+      context={kind.startsWith('review') || kind === 'final_review' ? 'review' : 'lesson'}
+      sessionId={timer.sessionId.current}
+      onFinish={finish}
+      header={<button aria-label="Sair" onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+    />
+  );
+}
