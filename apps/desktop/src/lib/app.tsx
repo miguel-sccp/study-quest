@@ -18,10 +18,12 @@ export function useApp(): AppServices {
   return v;
 }
 
-async function openDriver(): Promise<{ driver: SqlDriver; flush: () => Promise<void> }> {
+async function openDriver(): Promise<{ driver: SqlDriver; flush: () => Promise<void>; notice?: string }> {
   if (isTauri) {
     const { TauriDriver } = await import('../platform/db-tauri');
-    return { driver: new TauriDriver(), flush: async () => {} };
+    const { invoke } = await import('@tauri-apps/api/core');
+    const info = await invoke<{ notice: string | null }>('db_info').catch(() => ({ notice: null }));
+    return { driver: new TauriDriver(), flush: async () => {}, notice: info.notice ?? undefined };
   }
   const { openBrowserDb } = await import('../platform/db-browser');
   const driver = await openBrowserDb();
@@ -29,13 +31,13 @@ async function openDriver(): Promise<{ driver: SqlDriver; flush: () => Promise<v
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ services?: AppServices; error?: string }>({});
+  const [state, setState] = useState<{ services?: AppServices; error?: string; notice?: string }>({});
   useEffect(() => {
     (async () => {
       try {
-        const { driver, flush } = await openDriver();
+        const { driver, flush, notice } = await openDriver();
         const repo = await Repo.open(driver);
-        setState({ services: { repo, study: new StudyService(repo), driver, flush } });
+        setState({ services: { repo, study: new StudyService(repo), driver, flush }, notice });
       } catch (e) {
         console.error(e);
         setState({ error: String((e as Error)?.message ?? e) });
@@ -58,5 +60,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Carregando…</div>
       </div>
     );
-  return <Ctx.Provider value={state.services}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={state.services}>
+      {state.notice && (
+        <div role="alert" className="fixed inset-x-0 top-0 z-[70] flex items-start gap-3 border-b border-xp-500/40 bg-ink-900 px-6 py-3 text-sm text-xp-400">
+          <span className="flex-1">{state.notice}</span>
+          <button className="text-ink-300 hover:text-ink-100" onClick={() => setState((s) => ({ ...s, notice: undefined }))}>Entendi</button>
+        </div>
+      )}
+      {children}
+    </Ctx.Provider>
+  );
 }

@@ -45,6 +45,10 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByText('Trilha').first().click();
   await page.getByRole('button', { name: 'Começar' }).first().click();
   await expect(page.getByText('A célula é a menor unidade estrutural')).toBeVisible();
+  // AI is desktop-only (keys live in the OS credential store); the browser build says so.
+  await page.getByRole('button', { name: 'Gerar com IA' }).click();
+  await expect(page.getByText('disponível no aplicativo de desktop')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).last().click();
   await page.getByRole('button', { name: 'Praticar' }).click();
   await answer(page, 'célula');
   await page.getByRole('button', { name: 'Verificar' }).click();

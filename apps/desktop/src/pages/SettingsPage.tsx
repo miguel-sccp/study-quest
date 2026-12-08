@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, HardDrive, ShieldCheck, Upload, User } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
@@ -59,14 +59,23 @@ function BackupSettings() {
     setBusy(true);
     try {
       const data = await repo.exportBackup();
+      const fileName = `study-quest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      if (isTauri) {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const path = await invoke<string>('save_export', { fileName, contents: JSON.stringify(data) });
+        toast(`Backup salvo em ${path}`);
+        return;
+      }
       const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `study-quest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       toast('Backup gerado.');
+    } catch (e) {
+      toast(String((e as Error)?.message ?? e), 'danger');
     } finally {
       setBusy(false);
     }
@@ -95,6 +104,7 @@ function BackupSettings() {
           Seus dados ficam salvos {isTauri ? 'em um banco SQLite na pasta de dados do aplicativo, com cópias automáticas diárias' : 'no armazenamento local deste navegador'}.
           Gere um arquivo de backup para guardar em outro lugar ou levar para outro computador. As chaves de API <b>não</b> são incluídas.
         </p>
+        {isTauri && <NativeDbInfo />}
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" loading={busy && !pending} onClick={exportBackup}><Download className="size-4" /> Exportar backup</Button>
           <Button variant="secondary" onClick={() => input.current?.click()}><Upload className="size-4" /> Restaurar backup…</Button>
@@ -114,6 +124,30 @@ function BackupSettings() {
         <p className="text-sm text-ink-300">Todos os dados atuais (trilhas, progresso, XP, planos) serão <b>substituídos</b> pelos do backup. Recomendamos exportar um backup dos dados atuais antes.</p>
       </Modal>
     </section>
+  );
+}
+
+interface DbInfo { path: string; size_bytes: number; backups: string[]; notice: string | null }
+
+function NativeDbInfo() {
+  const toast = useToast();
+  const info = useQuery({
+    queryKey: ['db-info'],
+    queryFn: async () => (await import('@tauri-apps/api/core')).invoke<DbInfo>('db_info'),
+  });
+  if (!info.data) return null;
+  return (
+    <div className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-xs text-ink-400">
+      <div>Arquivo: <span className="font-mono text-ink-300">{info.data.path}</span> ({(info.data.size_bytes / 1048576).toFixed(1)} MB)</div>
+      <div className="mt-1">Cópias automáticas (pasta <span className="font-mono">backups</span>): {info.data.backups.length ? `${info.data.backups.length}, a mais recente ${info.data.backups[0]}` : 'nenhuma ainda'}</div>
+      <button className="mt-2 text-brand-300 hover:underline" onClick={async () => {
+        try {
+          const p = await (await import('@tauri-apps/api/core')).invoke<string>('db_backup_now');
+          toast(`Cópia criada: ${p}`);
+          void info.refetch();
+        } catch (e) { toast(String(e), 'danger'); }
+      }}>Criar cópia agora</button>
+    </div>
   );
 }
 
