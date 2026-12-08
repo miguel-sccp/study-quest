@@ -75,7 +75,7 @@ jobs:
       - name: Build (Tauri)
         working-directory: apps/desktop
         # Test builds are not published: no update signature needed (the Release workflow signs).
-        run: pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        run: pnpm tauri build --config src-tauri/tauri.ci.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: study-quest-${{ runner.os }}
