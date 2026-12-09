@@ -19,7 +19,7 @@ export function PlanPage() {
   if (plan.isLoading) return <div className="p-8"><Spinner /></div>;
   const showForm = editing || !plan.data;
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <Link to={`/trilha/${id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> Trilha</Link>
       {showForm ? (
         <PlanForm trackId={id!} initial={plan.data?.settings} isNew={params.has('novo') || !plan.data} onSaved={() => setEditing(false)} onCancel={plan.data ? () => setEditing(false) : undefined} />

@@ -18,7 +18,7 @@ export function AchievementsPage() {
   if (!data.data) return <div className="p-8"><Spinner /></div>;
   const { stats, unlocked } = data.data;
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-bold tracking-tight">Conquistas</h1>
       <p className="mb-6 text-sm text-ink-400">{unlocked.size} de {ACHIEVEMENTS.length} · elas premiam o que você aprendeu, não o tempo com o app aberto.</p>
       <div className="grid gap-3 sm:grid-cols-2">

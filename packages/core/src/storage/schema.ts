@@ -250,6 +250,21 @@ CREATE TABLE ai_usage (
 CREATE INDEX idx_ai_usage_created ON ai_usage(created_at);
 `,
   },
+  {
+    version: 2,
+    name: 'class_tracks',
+    sql: `
+CREATE TABLE class_track (
+  track_id TEXT PRIMARY KEY REFERENCES track(id) ON DELETE CASCADE,
+  remote_id TEXT NOT NULL UNIQUE,
+  class_id TEXT NOT NULL,
+  class_name TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  synced_at TEXT NOT NULL
+);
+CREATE INDEX idx_class_track_class ON class_track(class_id);
+`,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.at(-1)!.version;
