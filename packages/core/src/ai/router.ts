@@ -56,7 +56,8 @@ export class AiRouter {
     const attempts: AiAttempt[] = [];
     const since = monthStartIso(this.clock());
     for (const p of providers) {
-      if (p.monthlyBudgetUsd != null) {
+      // 0 or empty means "no limit" (the form's hint suggests 0 on Groq's free plan).
+      if (p.monthlyBudgetUsd != null && p.monthlyBudgetUsd > 0) {
         const spent = await this.repo.aiSpendSince(since, p.id);
         if (spent.costUsd >= p.monthlyBudgetUsd) {
           attempts.push({ providerId: p.id, providerName: p.name, code: 'budget', message: AI_ERROR_TEXT.budget });

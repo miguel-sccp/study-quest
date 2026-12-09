@@ -199,6 +199,14 @@ describe('AiRouter', () => {
     expect(calls).toEqual(['p2']);
   });
 
+  it('treats a monthly budget of 0 as no limit', async () => {
+    const repo = await setup();
+    const p1 = (await repo.listAiProviders()).find((p) => p.id === 'p1')!;
+    await repo.saveAiProvider({ ...p1, monthlyBudgetUsd: 0 });
+    const transport: AiTransport = async (t) => ({ text: 'ok', tokensIn: 1, tokensOut: 1, model: t.model });
+    expect((await new AiRouter(repo, transport).chat('test', { messages: [], maxTokens: 5 })).providerId).toBe('p1');
+  });
+
   it('passes a local server address to the transport and costs nothing', async () => {
     const { repo } = await memoryRepo();
     await repo.deleteAiProvider(BUILTIN_AI_ID);
