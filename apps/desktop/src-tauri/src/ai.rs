@@ -243,6 +243,10 @@ fn build_body(kind: &str, model: &str, req: &Request) -> Value {
             if req.json && kind != "lmstudio" {
                 b["response_format"] = json!({ "type": "json_object" });
             }
+            // gpt-oss reasons before answering; on Groq "low" keeps that short so the answer fits the token limit.
+            if kind == "groq" && model.contains("gpt-oss") {
+                b["reasoning_effort"] = json!("low");
+            }
             b
         }
     }
@@ -614,6 +618,12 @@ mod tests {
         let q = ModelQuery { provider_id: None, kind: "lmstudio".into(), base_url: Some(url), api_key: None };
         assert_eq!(tauri::async_runtime::block_on(list_models(q)).unwrap(), vec!["openai/gpt-oss-120b"]);
         assert!(h.join().unwrap().starts_with("GET /v1/models "));
+    }
+
+    #[test]
+    fn groq_gpt_oss_uses_low_reasoning() {
+        assert_eq!(build_body("groq", "openai/gpt-oss-120b", &sample_req())["reasoning_effort"], "low");
+        assert!(build_body("groq", "llama-3.1-8b-instant", &sample_req()).get("reasoning_effort").is_none());
     }
 
     #[test]

@@ -108,7 +108,7 @@ export function AiSettings() {
                     <div className="mt-0.5 text-xs text-ink-400">
                       {p.model}{url ? ` · ${url}` : ''} · este mês: {usage.calls} chamada(s){local ? ', sem custo' : `, ${usd(usage.costUsd)}`}
                       {price.inPerM == null ? ' (preço não informado)' : ''}
-                      {p.monthlyBudgetUsd != null ? ` de ${usd(p.monthlyBudgetUsd)}` : ''}
+                      {p.monthlyBudgetUsd ? ` de ${usd(p.monthlyBudgetUsd)}` : ''}
                     </div>
                     )}
                   </div>
@@ -205,7 +205,7 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
       if (nums[1] != null && !local) params['priceOutPerM'] = nums[1]; else delete params['priceOutPerM'];
       await repo.saveAiProvider({
         id, kind, name: name.trim(), model: model.trim(), baseUrl: url, params,
-        priority: initial?.priority ?? count, enabled: initial?.enabled ?? true, monthlyBudgetUsd: local ? null : nums[2] ?? null, createdAt: initial?.createdAt ?? nowIso(),
+        priority: initial?.priority ?? count, enabled: initial?.enabled ?? true, monthlyBudgetUsd: local || !nums[2] ? null : nums[2], createdAt: initial?.createdAt ?? nowIso(),
       });
     },
     onSuccess: () => { setApiKey(''); toast('Provedor salvo.'); onClose(); },
