@@ -19,7 +19,7 @@ export function Dashboard() {
   const goalPct = stats.minutesToday / Math.max(1, stats.dailyGoalMinutes);
 
   return (
-    <div className="mx-auto max-w-6xl px-10 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div>
           <div className="text-[15px] text-ink-400">{today}</div>

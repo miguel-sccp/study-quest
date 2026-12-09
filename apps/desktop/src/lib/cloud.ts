@@ -1,0 +1,178 @@
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react';
+import { checkPackage, packTrack, SHARED_TRACK_MAX_CHARS, type SharedTrackPackage, type TrackTree } from '@sq/core';
+import { CLOUD_KEY, CLOUD_URL } from '../cloud-config';
+
+/**
+ * Turmas (contas e trilhas compartilhadas) no Supabase.
+ * Só vão para o servidor: e-mail, nome de exibição, turmas e as trilhas que o dono publica.
+ * O progresso do aluno fica no aparelho.
+ */
+
+export const cloudConfigured = !!CLOUD_URL && !!CLOUD_KEY;
+
+let client: SupabaseClient | null = null;
+export function cloud(): SupabaseClient {
+  if (!cloudConfigured) throw new Error('As turmas ainda não foram configuradas nesta versão do app.');
+  client ??= createClient(CLOUD_URL, CLOUD_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  return client;
+}
+
+export function useSession(): { session: Session | null; loading: boolean } {
+  const [state, setState] = useState<{ session: Session | null; loading: boolean }>({ session: null, loading: cloudConfigured });
+  useEffect(() => {
+    if (!cloudConfigured) return;
+    const c = cloud();
+    c.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
+    const { data } = c.auth.onAuthStateChange((_e, session) => setState({ session, loading: false }));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return state;
+}
+
+// ── Erros em português ───────────────────────────────────────────────────────
+const MESSAGES: [RegExp, string][] = [
+  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
+  [/user already registered/i, 'Já existe uma conta com este e-mail. Use "Entrar".'],
+  [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+  [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'],
+  [/class_not_found/i, 'Nenhuma turma com esse código. Confira as letras e números.'],
+  [/too_many_classes/i, 'Você chegou ao limite de 50 turmas.'],
+  [/failed to fetch|network|load failed/i, 'Sem conexão com a internet (ou o servidor não respondeu).'],
+  [/unable to validate email|invalid.*email/i, 'E-mail inválido.'],
+];
+export function cloudError(e: unknown): Error {
+  const msg = String((e as { message?: string })?.message ?? e);
+  for (const [re, text] of MESSAGES) if (re.test(msg)) return new Error(text);
+  return new Error(msg);
+}
+async function run<R extends { error: unknown }>(p: PromiseLike<R>): Promise<R extends { data: infer D } ? D : void> {
+  let res: R;
+  try {
+    res = await p;
+  } catch (e) {
+    throw cloudError(e);
+  }
+  if (res.error) throw cloudError(res.error);
+  return (res as { data?: unknown }).data as R extends { data: infer D } ? D : void;
+}
+
+// ── Conta ───────────────────────────────────────────────────────────────────
+export async function signUp(email: string, password: string, displayName: string): Promise<{ needsConfirmation: boolean }> {
+  const data = await run(cloud().auth.signUp({ email: email.trim(), password, options: { data: { display_name: displayName.trim() } } }));
+  return { needsConfirmation: !data.session };
+}
+export async function signIn(email: string, password: string): Promise<void> {
+  await run(cloud().auth.signInWithPassword({ email: email.trim(), password }));
+}
+export async function signOut(): Promise<void> {
+  await run(cloud().auth.signOut());
+}
+export async function deleteAccount(): Promise<void> {
+  await run(cloud().rpc('delete_my_account'));
+  await cloud().auth.signOut().catch(() => {});
+}
+export async function myProfile(): Promise<{ id: string; displayName: string }> {
+  const { data: u } = await cloud().auth.getUser();
+  const rows = await run(cloud().from('profiles').select('id, display_name').eq('id', u.user!.id));
+  const r = (rows as { id: string; display_name: string }[])[0];
+  return { id: u.user!.id, displayName: r?.display_name ?? '' };
+}
+
+// ── Turmas ──────────────────────────────────────────────────────────────────
+export interface CloudClass {
+  id: string;
+  name: string;
+  code: string | null; // só o dono vê o código
+  ownerId: string;
+  ownerName: string;
+  mine: boolean;
+  memberCount: number;
+}
+export interface CloudTrack {
+  id: string;
+  classId: string;
+  title: string;
+  version: number;
+  updatedAt: string;
+}
+export interface CloudMember {
+  userId: string;
+  name: string;
+  joinedAt: string;
+}
+
+export async function listClasses(): Promise<CloudClass[]> {
+  const { data: u } = await cloud().auth.getUser();
+  const me = u.user?.id;
+  const rows = (await run(
+    cloud().from('classes').select('id, name, code, owner_id, created_at, owner:profiles!classes_owner_id_fkey(display_name), class_members(count)').order('created_at'),
+  )) as unknown as { id: string; name: string; code: string; owner_id: string; owner: { display_name: string } | null; class_members: { count: number }[] }[];
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    code: r.owner_id === me ? r.code : null,
+    ownerId: r.owner_id,
+    ownerName: r.owner?.display_name ?? '',
+    mine: r.owner_id === me,
+    memberCount: r.class_members?.[0]?.count ?? 0,
+  }));
+}
+export async function createClass(name: string): Promise<CloudClass> {
+  const r = (await run(cloud().rpc('create_class', { class_name: name }))) as { id: string; name: string; code: string; owner_id: string };
+  return { id: r.id, name: r.name, code: r.code, ownerId: r.owner_id, ownerName: '', mine: true, memberCount: 0 };
+}
+export async function joinClass(code: string): Promise<{ id: string; name: string }> {
+  const rows = (await run(cloud().rpc('join_class', { class_code: code.replace(/[\s-]/g, '') }))) as { id: string; name: string }[];
+  return rows[0]!;
+}
+export async function leaveClass(classId: string): Promise<void> {
+  const { data: u } = await cloud().auth.getUser();
+  await run(cloud().from('class_members').delete().eq('class_id', classId).eq('user_id', u.user!.id));
+}
+export async function deleteClass(classId: string): Promise<void> {
+  await run(cloud().from('classes').delete().eq('id', classId));
+}
+export async function listMembers(classId: string): Promise<CloudMember[]> {
+  const rows = (await run(
+    cloud().from('class_members').select('user_id, joined_at, profile:profiles(display_name)').eq('class_id', classId).order('joined_at'),
+  )) as unknown as { user_id: string; joined_at: string; profile: { display_name: string } | null }[];
+  return rows.map((r) => ({ userId: r.user_id, name: r.profile?.display_name ?? 'Aluno', joinedAt: r.joined_at }));
+}
+export async function removeMember(classId: string, userId: string): Promise<void> {
+  await run(cloud().from('class_members').delete().eq('class_id', classId).eq('user_id', userId));
+}
+
+// ── Trilhas publicadas ─────────────────────────────────────────────────────
+export async function listClassTracks(classIds: string[]): Promise<CloudTrack[]> {
+  if (!classIds.length) return [];
+  const rows = (await run(
+    cloud().from('class_tracks').select('id, class_id, title, version, updated_at').in('class_id', classIds).order('updated_at', { ascending: false }),
+  )) as { id: string; class_id: string; title: string; version: number; updated_at: string }[];
+  return rows.map((r) => ({ id: r.id, classId: r.class_id, title: r.title, version: r.version, updatedAt: r.updated_at }));
+}
+
+/** Publishes a local track in a class, or updates the publication `existingId`. */
+export async function publishTrack(classId: string, tree: TrackTree, existingId?: string): Promise<string> {
+  const pkg = packTrack(tree);
+  if (JSON.stringify(pkg).length > SHARED_TRACK_MAX_CHARS) throw new Error('Esta trilha é grande demais para publicar (limite de 4 MB de texto).');
+  if (existingId) {
+    const cur = (await run(cloud().from('class_tracks').select('version').eq('id', existingId))) as { version: number }[];
+    await run(
+      cloud().from('class_tracks').update({ title: tree.track.title, package: pkg, version: (cur[0]?.version ?? 0) + 1, updated_at: new Date().toISOString() }).eq('id', existingId),
+    );
+    return existingId;
+  }
+  const { data: u } = await cloud().auth.getUser();
+  const rows = (await run(cloud().from('class_tracks').insert({ class_id: classId, title: tree.track.title, package: pkg, published_by: u.user!.id }).select('id'))) as { id: string }[];
+  return rows[0]!.id;
+}
+export async function unpublishTrack(id: string): Promise<void> {
+  await run(cloud().from('class_tracks').delete().eq('id', id));
+}
+export async function downloadTrack(id: string): Promise<{ pkg: SharedTrackPackage; version: number }> {
+  const rows = (await run(cloud().from('class_tracks').select('package, version').eq('id', id))) as { package: unknown; version: number }[];
+  if (!rows[0]) throw new Error('Esta trilha não está mais disponível na turma.');
+  return { pkg: checkPackage(rows[0].package), version: rows[0].version };
+}

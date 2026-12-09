@@ -85,3 +85,71 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
           retention-days: 30
+
+  android:
+    name: App Android (APK)
+    needs: test
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK
+        run: |
+          sdkmanager --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Projeto Android (gerado na hora)
+        working-directory: apps/desktop
+        run: |
+          pnpm tauri android init --ci
+          pnpm tauri icon src-tauri/icons/icon.png
+      - name: Build (APK)
+        working-directory: apps/desktop
+        run: pnpm tauri android build --apk --ci --target aarch64 --target armv7
+      - name: Assinar o APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          IN=$(find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          echo "APK gerado: $IN"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          else
+            echo "::warning::Sem a chave de assinatura fixa (secret ANDROID_KEYSTORE_BASE64). APK assinado com uma chave temporária: para instalar uma versão nova será preciso desinstalar a anterior."
+            KS_PASS=studyquest; KS_ALIAS=studyquest
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias "$KS_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Study Quest" > /dev/null
+          fi
+          mkdir -p out
+          "$BT/zipalign" -p -f 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          KS_PASS="$KS_PASS" "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --ks-key-alias "$KS_ALIAS" \
+            --out out/StudyQuest.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify out/StudyQuest.apk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-quest-android
+          path: out/StudyQuest.apk
+          if-no-files-found: error
+          retention-days: 30

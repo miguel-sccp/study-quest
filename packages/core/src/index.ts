@@ -13,6 +13,7 @@ export * from './engine/session';
 export * from './storage/db';
 export * from './storage/schema';
 export * from './storage/repo';
+export * from './storage/shared';
 export * from './storage/sqljs-driver';
 export * from './services/study';
 export * from './ai/types';
