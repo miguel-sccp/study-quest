@@ -59,6 +59,7 @@ describe('buildQuestion (validation of generated questions)', () => {
 
 describe('parseGeneratedLesson', () => {
   const ctx = (): LessonGenContext => ({
+    trackId: 't',
     trackTitle: 'Bio',
     unitTitle: 'Organelas',
     lesson: { id: 'l1', unitId: 'u1', ord: 1, kind: 'lesson', title: 'Mitocôndria', sections: [{ kind: 'source_text', title: 'Do material (p. 2)', body: 'texto' }], conceptIds: ['c1'], estMinutes: 10, status: 'needs_content', origin: 'material' },
@@ -95,6 +96,17 @@ describe('parseGeneratedLesson', () => {
     const lesson = applyGeneratedLesson(ctx().lesson, g);
     expect(lesson.status).toBe('ready');
     expect(lesson.sections.at(-1)!.title).toBe('Texto original do material (p. 2)');
+  });
+
+  it('saves new concepts under the lesson track even when the unit has no concepts yet', () => {
+    const c = { ...ctx(), existingConcepts: [], lesson: { ...ctx().lesson, conceptIds: [] } };
+    const g = parseGeneratedLesson({
+      sections: [{ kind: 'explanation', body: 'A mitocôndria produz ATP para a célula.' }],
+      concepts: [{ name: 'ATP', definition: 'Molécula de energia' }],
+      questions: [{ type: 'true_false', concept: 'ATP', prompt: 'ATP armazena energia.', answer: true }],
+    }, c);
+    expect(g.newConcepts[0]!.trackId).toBe('t');
+    expect(g.newConcepts[0]!.unitId).toBe('u1');
   });
 
   it('fails when nothing usable came back', () => {
