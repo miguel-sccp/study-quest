@@ -107,8 +107,12 @@ export async function listClasses(): Promise<CloudClass[]> {
   const { data: u } = await cloud().auth.getUser();
   const me = u.user?.id;
   const rows = (await run(
-    cloud().from('classes').select('id, name, code, owner_id, created_at, owner:profiles!classes_owner_id_fkey(display_name), class_members(count)').order('created_at'),
-  )) as unknown as { id: string; name: string; code: string; owner_id: string; owner: { display_name: string } | null; class_members: { count: number }[] }[];
+    cloud().from('classes').select('id, name, code, owner_id, created_at, owner:profiles!classes_owner_id_fkey(display_name)').order('created_at'),
+  )) as unknown as { id: string; name: string; code: string; owner_id: string; owner: { display_name: string } | null }[];
+  const owned = rows.filter((r) => r.owner_id === me).map((r) => r.id);
+  const members = owned.length
+    ? ((await run(cloud().from('class_members').select('class_id').in('class_id', owned))) as { class_id: string }[])
+    : [];
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -116,7 +120,7 @@ export async function listClasses(): Promise<CloudClass[]> {
     ownerId: r.owner_id,
     ownerName: r.owner?.display_name ?? '',
     mine: r.owner_id === me,
-    memberCount: r.class_members?.[0]?.count ?? 0,
+    memberCount: members.filter((m) => m.class_id === r.id).length,
   }));
 }
 export async function createClass(name: string): Promise<CloudClass> {
