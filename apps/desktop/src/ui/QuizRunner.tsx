@@ -154,7 +154,7 @@ export function QuizRunner({
             <Markdown className="text-sm">{q.modelAnswer}</Markdown>
             {q.rubric.length > 0 && (
               <>
-                <div className="mt-3 text-xs font-semibold uppercase tracking-wider text-ink-400">Pontos que deveriam aparecer</div>
+                <div className="mt-3 text-sm font-semibold text-ink-200">Pontos que deveriam aparecer</div>
                 <ul className="mt-1 list-disc pl-5 text-sm text-ink-300">{q.rubric.map((r, i) => <li key={i}>{r}</li>)}</ul>
               </>
             )}

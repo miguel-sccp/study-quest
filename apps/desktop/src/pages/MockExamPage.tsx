@@ -175,7 +175,7 @@ function MockReport({ data }: { data: Data }) {
 
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <Card>
-          <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-400">Desempenho por conteúdo</div>
+          <div className="mb-3 text-sm font-semibold text-ink-200">Desempenho por conteúdo</div>
           <ul className="space-y-3">
             {[...byUnit.entries()].map(([id, u]) => (
               <li key={id}>
@@ -186,7 +186,7 @@ function MockReport({ data }: { data: Data }) {
           </ul>
         </Card>
         <Card>
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400"><Target className="size-4" /> Recomendações</div>
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-200"><Target className="size-4" /> Recomendações</div>
           {weak.length === 0 ? <p className="text-sm text-ink-300">Você está acima da meta em todos os conteúdos. Mantenha as revisões em dia para não esquecer.</p> : (
             <ul className="space-y-2 text-sm text-ink-200">
               {weak.slice(0, 4).map(([uid, u]) => (

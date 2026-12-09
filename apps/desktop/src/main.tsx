@@ -6,6 +6,9 @@ import './styles.css';
 import { AppProvider } from './lib/app';
 import { ToastProvider } from './ui/kit';
 import { App } from './App';
+import { applyTheme } from './lib/theme';
+
+applyTheme();
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: false, retry: false } } });
 

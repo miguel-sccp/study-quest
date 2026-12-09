@@ -85,7 +85,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
   return (
     <div className="space-y-4 text-sm">
       <div>
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-400">Resposta esperada</div>
+        <div className="mb-1 text-sm font-semibold text-ink-200">Resposta esperada</div>
         <p className="whitespace-pre-line text-ink-100">{expectedAnswerText(question)}</p>
       </div>
       {question.explanation ? <Markdown>{question.explanation}</Markdown> : <p className="text-ink-400">Esta questão não tem explicação salva.</p>}

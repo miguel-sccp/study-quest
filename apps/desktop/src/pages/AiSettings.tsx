@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, KeyRound, ListRestart, Pencil, Plus, Sparkles, Trash2, Wifi } from 'lucide-react';
+import { ArrowDown, ArrowUp, KeyRound, ListRestart, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
 import { monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
@@ -55,7 +55,7 @@ export function AiSettings() {
       <SectionTitle
         action={aiSupported ? <Button size="sm" variant="secondary" onClick={() => setEditing('new')}><Plus className="size-4" /> Adicionar provedor</Button> : undefined}
       >
-        <span className="flex items-center gap-2"><Sparkles className="size-4" /> Inteligência artificial (opcional)</span>
+        Inteligência artificial (opcional)
       </SectionTitle>
       <Card className="space-y-4">
         <p className="text-sm text-ink-300">
