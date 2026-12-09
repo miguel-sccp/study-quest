@@ -191,12 +191,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** App mark: a rising path inside a rounded square (progress, step by step). */
+/** App mark: a green apple (school, learning) on a white tile. Same art as the app icon. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
-      <rect width="28" height="28" rx="8" fill="var(--color-brand-500)" />
-      <path d="M7.5 18.5l4.5-4.5 3.2 3.2 5.3-6.4" stroke="var(--color-on-brand)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+      <rect x=".5" y=".5" width="63" height="63" rx="14.5" fill="#fff" stroke="#d9d9de" />
+      <path d="M32 23C27.5 19.5 16.5 18.5 14.8 30.5 13.3 41 20 51.5 26 52c2.6.2 4-1 6-1s3.4 1.2 6 1c6-.5 12.7-11 11.2-21.5C47.5 18.5 36.5 19.5 32 23z" fill="#1fa463" />
+      <path d="M34 17c.5-5.5 5-8.5 10.5-8-.5 5.5-5 8.5-10.5 8z" fill="#157a4c" />
+      <path d="M32 23c0-3 .5-5.5 1.5-7.5" stroke="#157a4c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <path d="M20.5 31c.5-3.5 2.5-5.5 5-6" stroke="#fff" strokeOpacity=".7" strokeWidth="3" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
