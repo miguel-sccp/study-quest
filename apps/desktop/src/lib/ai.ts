@@ -164,6 +164,7 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
   }
   if (!parts.join('').trim()) throw new Error('Esta lição não tem texto do material para servir de base.');
   return {
+    trackId: unit.trackId,
     trackTitle: tree?.track.title ?? '',
     unitTitle: unit.title,
     lesson,
