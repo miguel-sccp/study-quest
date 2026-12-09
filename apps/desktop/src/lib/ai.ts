@@ -3,6 +3,7 @@ import {
   AI_ERROR_TEXT,
   AiError,
   AiRouter,
+  BUILTIN_AI_KIND,
   applyGeneratedLesson,
   buildLessonRequest,
   buildTutorRequest,
@@ -22,6 +23,7 @@ import {
   type Repo,
 } from '@sq/core';
 import { isTauri } from '../platform/env';
+import { builtinChat } from './builtin-ai';
 import { useApp } from './app';
 
 /** AI runs only in the desktop app: keys stay in the OS credential store, calls go out from Rust. */
@@ -39,6 +41,7 @@ async function tauriInvoke<T>(cmd: string, args: Record<string, unknown>): Promi
 
 const transport: AiTransport = async (target, request) => {
   if (!aiSupported) throw new AiError('not_available', AI_ERROR_TEXT.not_available);
+  if (target.kind === BUILTIN_AI_KIND) return builtinChat(request);
   return tauriInvoke<AiResponse>('ai_chat', { target, request });
 };
 

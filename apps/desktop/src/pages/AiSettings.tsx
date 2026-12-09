@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, KeyRound, ListRestart, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
-import { monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
+import { BUILTIN_AI_KIND, monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
+import { Link } from 'react-router';
 import { useApp } from '../lib/app';
+import { useSession } from '../lib/cloud';
+import { useBuiltinUsageToday } from '../lib/builtin-ai';
 import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
@@ -16,6 +19,8 @@ export function AiSettings() {
   const router = useAi();
   const [editing, setEditing] = useState<AiProviderRecord | 'new' | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
+  const { session } = useSession();
+  const usageToday = useBuiltinUsageToday();
   const providers = useQuery({
     queryKey: ['ai-providers'],
     queryFn: async () => {
@@ -40,6 +45,7 @@ export function AiSettings() {
     try {
       const r = await testProvider(router, p);
       toast(`${p.name}: conectado (${r.ms} ms, modelo ${r.model}).`);
+      if (p.kind === BUILTIN_AI_KIND) void usageToday.refetch();
     } catch (e) {
       toast(`${p.name}: ${aiErrorText(e)}`, 'danger');
     } finally {
@@ -60,7 +66,8 @@ export function AiSettings() {
       <Card className="space-y-4">
         <p className="text-sm text-ink-300">
           A IA gera explicações, exemplos e exercícios a partir do texto das suas lições e explica seus erros. Ela é chamada só quando você pede e o
-          conteúdo gerado fica salvo: depois disso, tudo funciona sem internet. O app funciona completamente sem IA.
+          conteúdo gerado fica salvo: depois disso, tudo funciona sem internet. A <b className="text-ink-100">IA do Study Quest</b> já vem pronta: basta
+          entrar na sua conta. Se quiser, adicione também a sua própria (Groq, Ollama…): quando a primeira falhar ou atingir o limite, a próxima é usada.
         </p>
         {!aiSupported ? (
           <p className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-sm text-ink-300">
@@ -74,6 +81,7 @@ export function AiSettings() {
             {providers.data.map(({ p, key, usage }, i) => {
               const price = providerPricing(p);
               const info = providerKind(p.kind);
+              const builtin = p.kind === BUILTIN_AI_KIND;
               const local = info?.key === 'optional';
               const url = key.baseUrl ?? (local ? p.baseUrl : null);
               return (
@@ -85,21 +93,30 @@ export function AiSettings() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
-                      <Badge>{info?.label ?? p.kind}</Badge>
+                      <Badge>{builtin ? 'pronta, sem chave' : info?.label ?? p.kind}</Badge>
                       {i === 0 && p.enabled && <Badge tone="brand">principal</Badge>}
-                      {!key.hasKey && !local && <Badge tone="danger">sem chave</Badge>}
+                      {!builtin && !key.hasKey && !local && <Badge tone="danger">sem chave</Badge>}
+                      {builtin && !session && <Badge tone="danger">entre na conta</Badge>}
                     </div>
+                    {builtin ? (
+                      <div className="mt-0.5 text-xs text-ink-400">
+                        {session
+                          ? `Grátis, com limite diário por pessoa. Hoje: ${usageToday.data ?? 0} pedido(s).`
+                          : <>Para usar, <Link to="/turmas" className="text-brand-400 underline">entre ou crie sua conta em Turmas</Link>. É grátis.</>}
+                      </div>
+                    ) : (
                     <div className="mt-0.5 text-xs text-ink-400">
                       {p.model}{url ? ` · ${url}` : ''} · este mês: {usage.calls} chamada(s){local ? ', sem custo' : `, ${usd(usage.costUsd)}`}
                       {price.inPerM == null ? ' (preço não informado)' : ''}
                       {p.monthlyBudgetUsd != null ? ` de ${usd(p.monthlyBudgetUsd)}` : ''}
                     </div>
+                    )}
                   </div>
                   <label className="flex items-center gap-1.5 text-xs text-ink-300">
                     <input type="checkbox" checked={p.enabled} onChange={async (e) => { await repo.saveAiProvider({ ...p, enabled: e.target.checked }); refresh(); }} /> ativo
                   </label>
-                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={!key.hasKey && !local} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
-                  <button aria-label="Editar provedor" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>
+                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={builtin ? !session : !key.hasKey && !local} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
+                  {!builtin && <button aria-label="Editar provedor" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>}
                 </li>
               );
             })}

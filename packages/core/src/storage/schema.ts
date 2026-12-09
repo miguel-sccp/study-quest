@@ -2,6 +2,10 @@
  * SQLite schema, as ordered migrations. Never edit a released migration: add a new one.
  * Complex nested values are stored as JSON text columns (suffix `_json`).
  */
+/** The ready AI served by the Study Quest server (see BUILTIN_AI_ID). */
+export const BUILTIN_AI_INSERT = `INSERT OR IGNORE INTO ai_provider (id, kind, name, model, base_url, params_json, priority, enabled, monthly_budget_usd, created_at)
+VALUES ('aip_studyquest', 'studyquest', 'IA do Study Quest', 'openai/gpt-oss-120b', NULL, '{}', -1, 1, NULL, '2026-12-09T00:00:00.000Z');`;
+
 export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
   {
     version: 1,
@@ -264,6 +268,12 @@ CREATE TABLE class_track (
 );
 CREATE INDEX idx_class_track_class ON class_track(class_id);
 `,
+  },
+  {
+    version: 3,
+    name: 'builtin_ai',
+    // The ready AI comes first for everyone; the student can turn it off or move it down.
+    sql: BUILTIN_AI_INSERT,
   },
 ];
 
