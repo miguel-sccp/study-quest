@@ -94,7 +94,7 @@ jobs:
           owner: miguel-sccp
           repo: study-quest-releases
           # The tag lives in the releases repository, where this repository's commits do not exist.
-          commitish: main
+          releaseCommitish: main
           tagName: v${{ needs.version.outputs.version }}
           releaseName: Study Quest ${{ needs.version.outputs.version }}
           releaseBody: Versão nova do Study Quest. Se o app já estiver instalado, ele se atualiza sozinho; para instalar pela primeira vez no Windows, baixe o arquivo terminado em -setup.exe.
