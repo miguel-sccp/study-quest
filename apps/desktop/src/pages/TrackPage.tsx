@@ -17,7 +17,7 @@ export function TrackPage() {
   const needsContent = tree.lessons.filter((l) => l.status === 'needs_content').length;
 
   return (
-    <div className="mx-auto max-w-4xl px-10 py-10">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-10 sm:py-10">
       <Link to="/biblioteca" className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> Biblioteca</Link>
       <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">
