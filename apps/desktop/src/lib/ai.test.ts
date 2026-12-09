@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import initSqlJs from 'sql.js';
-import { AiRouter, Repo, SqlJsDriver, buildTutorRequest, type AiTransport, type TrackTree } from '@sq/core';
-import { generateLesson, lessonGenContext } from './ai';
+import { AiRouter, Repo, SqlJsDriver, buildTutorRequest, parseTopicOutline, topicOutlineToTrackTree, type AiTransport, type TrackTree } from '@sq/core';
+import { generateLesson, lessonGenContext, outlineTopic } from './ai';
 
 async function setup() {
   const SQL = await initSqlJs();
@@ -83,6 +83,34 @@ describe('lesson generation flow', () => {
     expect(c).toContain('Quanto mede?');
     expect(c).toContain('RESPOSTA DO ESTUDANTE: 35');
     expect(c).toMatch(/RESPOSTA ESPERADA: 3,5/);
+  });
+});
+
+describe('estudar por matéria e tema', () => {
+  it('monta a trilha sem material e gera a lição a partir do objetivo', async () => {
+    const repo = await setup();
+    const subj = (await repo.listSubjects())[0]!;
+    const sent: string[] = [];
+    const outline = JSON.stringify({ title: 'Células', units: [{ title: 'Básico', difficulty: 1, lessons: [{ title: 'O que é a célula', goal: 'Saber o que é uma célula.', minutes: 10 }] }] });
+    const transport: AiTransport = async (_t, req) => {
+      sent.push(req.messages[0]!.content);
+      return { text: sent.length === 1 ? outline : reply, tokensIn: 10, tokensOut: 20, model: 'm' };
+    };
+    const router = new AiRouter(repo, transport);
+    const input = { subject: 'Biologia', topic: 'Citologia', level: 'beginner' as const, size: 'short' as const };
+    const { outline: o } = await outlineTopic(router, input);
+    const tree = topicOutlineToTrackTree(parseTopicOutline(JSON.parse(outline), input), { subjectId: subj.id, input });
+    expect(o.units[0]!.lessons[0]!.title).toBe('O que é a célula');
+    await repo.saveTrackTree(tree);
+    const ctx = await lessonGenContext(repo, tree.lessons[0]!.id);
+    expect(ctx.topic).toEqual({ subject: 'Biologia', goal: 'Saber o que é uma célula.', focus: undefined });
+    expect(ctx.level).toBe('beginner');
+    await generateLesson(repo, router, ctx);
+    expect(sent[1]).toContain('OBJETIVO DA LIÇÃO: Saber o que é uma célula.');
+    const lesson = (await repo.getLesson(tree.lessons[0]!.id))!;
+    expect(lesson.status).toBe('ready');
+    expect(lesson.sections.some((s) => s.external)).toBe(false);
+    expect((await repo.getQuestionsForLesson(lesson.id)).length).toBeGreaterThan(0);
   });
 });
 

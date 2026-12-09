@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Home, Menu, Moon, Plus, RotateCcw, Settings, Sun, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -9,6 +9,7 @@ import { UpdateBanner } from './ui/Updater';
 import { Dashboard } from './pages/Dashboard';
 import { Library } from './pages/Library';
 import { ImportWizard } from './pages/ImportWizard';
+import { TopicWizard } from './pages/TopicWizard';
 import { TrackPage } from './pages/TrackPage';
 import { LessonPage } from './pages/LessonPage';
 import { PracticePage } from './pages/PracticePage';
@@ -46,6 +47,7 @@ export function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
           <Route path="/importar" element={<ImportWizard />} />
+          <Route path="/estudar" element={<TopicWizard />} />
           <Route path="/trilha/:id" element={<TrackPage />} />
           <Route path="/trilha/:id/plano" element={<PlanPage />} />
           <Route path="/licao/:id" element={<LessonPage />} />
@@ -82,7 +84,10 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <NavLink to="/importar" className="mt-4 flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
+      <NavLink to="/estudar" className="mt-4 flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
+        <Sparkles className="size-[18px]" strokeWidth={2} /> Estudar um tema
+      </NavLink>
+      <NavLink to="/importar" className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
         <Plus className="size-[18px]" strokeWidth={2} /> Importar material
       </NavLink>
       <div className="mt-auto border-t border-ink-700 px-3 pt-4">
@@ -157,6 +162,7 @@ function MorePage() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   const items = [
+    { to: '/estudar', label: 'Estudar um tema', icon: Sparkles },
     { to: '/importar', label: 'Importar material', icon: Plus },
     { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
     { to: '/conquistas', label: 'Conquistas', icon: Trophy },

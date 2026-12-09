@@ -27,7 +27,7 @@ export function TrackPage() {
             <Progress value={total ? done / total : 0} className="flex-1" />
             <span className="text-[13px] tabular-nums text-ink-400">{total ? Math.round((done / total) * 100) : 0}%</span>
           </div>
-          {needsContent > 0 && (
+          {needsContent > 0 && tree.track.materialId && (
             <div className="mt-3 max-w-xl text-[13px] text-ink-400">{needsContent} {needsContent === 1 ? 'lição ainda mostra' : 'lições ainda mostram'} só o texto do material. Dentro da lição você pode gerar explicações e exercícios com IA.</div>
           )}
         </div>
@@ -89,7 +89,7 @@ function LessonRow({ index, lesson, status, best }: { index: number; lesson: Les
         <div className="mt-0.5 text-[13px] text-ink-400">
           {KIND_LABEL[lesson.kind]} · {lesson.estMinutes} min
           {best !== undefined && best > 0 && ` · melhor resultado ${Math.round(best * 100)}%`}
-          {lesson.status === 'needs_content' && !boss && ' · texto do material'}
+          {lesson.status === 'needs_content' && !boss && (lesson.origin === 'ai' ? ' · a IA prepara ao abrir' : ' · texto do material')}
         </div>
       </div>
       {status === 'available' && <span className={cx('text-[14px] font-semibold', boss ? 'text-boss-400' : 'text-brand-400')}>{boss ? 'Enfrentar' : 'Começar'}</span>}
