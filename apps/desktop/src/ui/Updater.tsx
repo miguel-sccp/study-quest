@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Download, RefreshCw, X } from 'lucide-react';
-import { isTauri } from '../platform/env';
+import { isMobile, isTauri as inTauri } from '../platform/env';
+
+/** The updater plugin only exists in the desktop build. */
+const isTauri = inTauri && !isMobile;
 import { Button, Card, SectionTitle } from './kit';
 
 type Update = Awaited<ReturnType<typeof import('@tauri-apps/plugin-updater').check>>;
