@@ -102,3 +102,81 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
+
+  android:
+    name: Publicar (Android)
+    needs: [version, publish]
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 27.2.12479018
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      # Sem a chave fixa, o APK novo não instalaria por cima do antigo: melhor não publicar.
+      - name: Conferir chave de assinatura do Android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then
+            echo "::error::Faltam os segredos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD e ANDROID_KEY_ALIAS: o APK não foi publicado."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android NDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Versão ${{ needs.version.outputs.version }}
+        working-directory: apps/desktop/src-tauri
+        run: jq --arg v "$VERSION" '.version = $v' tauri.conf.json > t.json && mv t.json tauri.conf.json
+      - name: Build (APK)
+        working-directory: apps/desktop
+        run: |
+          pnpm tauri android init --ci
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri android build --apk --ci --target aarch64 --target armv7
+      - name: Assinar com a chave fixa
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          IN=$(find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          KS_PASS=$(printf '%s' "$KS_PASS" | tr -d '\r\n'); KS_ALIAS=$(printf '%s' "$KS_ALIAS" | tr -d '\r\n\t ')
+          mkdir -p out
+          "$BT/zipalign" -p -f 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          KS_PASS="$KS_PASS" "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --ks-key-alias "$KS_ALIAS" \
+            --out "out/StudyQuest-$VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify "out/StudyQuest-$VERSION.apk"
+          jq -n --arg v "$VERSION" --arg u "https://github.com/miguel-sccp/study-quest-releases/releases/download/v$VERSION/StudyQuest-$VERSION.apk" \
+            '{version: $v, url: $u, notes: "Versão nova do Study Quest."}' > out/android.json
+          cat out/android.json
+      - name: Publicar APK na release
+        env:
+          RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          export GH_TOKEN=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          echo "::add-mask::$GH_TOKEN"
+          gh release upload "v$VERSION" "out/StudyQuest-$VERSION.apk" out/android.json --repo miguel-sccp/study-quest-releases --clobber
