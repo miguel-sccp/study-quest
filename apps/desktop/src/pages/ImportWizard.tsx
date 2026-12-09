@@ -123,7 +123,7 @@ export function ImportWizard() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-bold tracking-tight">Importar material</h1>
       <p className="mb-6 text-sm text-ink-400">PDF, Word (.docx), PowerPoint (.pptx), texto (.txt/.md) ou fotos de páginas.</p>
       {error ? <div className="mb-4"><ErrorBox error={error} /></div> : null}

@@ -45,8 +45,8 @@ export function ExamsPage() {
   const pastExams = (exams.data ?? []).filter((e) => e.date < today);
 
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
-      <header className="mb-8 flex items-center justify-between">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Provas e simulados</h1>
           <p className="text-sm text-ink-400">Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.</p>

@@ -12,7 +12,7 @@ import { UpdateSettings } from '../ui/Updater';
 
 export function SettingsPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-8 py-8">
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
       <AppearanceSettings />
       <ProfileSettings />

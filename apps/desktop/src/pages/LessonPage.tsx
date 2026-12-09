@@ -200,7 +200,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         )}
       </div>
 
-      <div className="mx-auto w-full max-w-2xl flex-1 px-6 pb-36 pt-10">
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-36 pt-6 sm:px-6 sm:pt-10">
         {lesson.status === 'needs_content' && (
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl bg-ink-850 px-5 py-4">
             <span className="min-w-60 flex-1 text-[14px] text-ink-300">Esta lição mostra só o texto do seu material. Gere uma lição interativa com explicações, fórmulas, exemplos passo a passo e exercícios.</span>

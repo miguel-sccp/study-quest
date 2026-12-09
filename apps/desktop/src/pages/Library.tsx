@@ -36,8 +36,8 @@ export function Library() {
   if (subjects.isLoading || data.isLoading) return <div className="p-8"><Spinner /></div>;
   const list = subjects.data ?? [];
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
-      <header className="mb-8 flex items-center justify-between">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Biblioteca</h1>
           <p className="text-sm text-ink-400">Disciplinas, trilhas e materiais importados.</p>

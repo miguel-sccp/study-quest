@@ -1,5 +1,6 @@
 mod ai;
 mod db;
+mod secrets;
 
 use serde_json::{Map, Value};
 use std::fs;
@@ -80,6 +81,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
+            secrets::init(dir.clone());
             let db = db::Db::open(&dir).map_err(|e| format!("Não foi possível abrir o banco de dados em {}: {e}", dir.display()))?;
             app.manage(db);
             Ok(())
