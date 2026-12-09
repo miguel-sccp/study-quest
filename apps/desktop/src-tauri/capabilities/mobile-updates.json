@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile-updates",
+  "description": "Android only: open the download link of a new APK (only from the public releases repository).",
+  "platforms": ["android", "iOS"],
+  "windows": ["main"],
+  "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/miguel-sccp/study-quest-releases/releases/download/*" }]
+    }
+  ]
+}
