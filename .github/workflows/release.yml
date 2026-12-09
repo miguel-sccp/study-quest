@@ -45,6 +45,9 @@ jobs:
     needs: version
     strategy:
       fail-fast: false
+      # One at a time: both jobs update the same latest.json, and in parallel one could
+      # delete it while the other read it (Windows left out of the update file).
+      max-parallel: 1
       matrix:
         os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
