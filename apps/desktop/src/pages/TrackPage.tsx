@@ -1,8 +1,8 @@
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Check, Lock, NotebookPen, RotateCcw, Sparkles, Swords, Target, CalendarRange } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Lock, Swords, CalendarRange } from 'lucide-react';
 import { fmtMin, masteryLabel, unitMastery, type Lesson, type LessonProgressStatus } from '@sq/core';
 import { useTrackView } from '../lib/queries';
-import { Badge, Button, Card, Progress, Ring, Spinner, cx } from '../ui/kit';
+import { Button, Progress, Spinner, cx } from '../ui/kit';
 
 export function TrackPage() {
   const { id } = useParams();
@@ -17,24 +17,25 @@ export function TrackPage() {
   const needsContent = tree.lessons.filter((l) => l.status === 'needs_content').length;
 
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8">
-      <Link to="/biblioteca" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> Biblioteca</Link>
-      <Card className="mb-8">
-        <div className="flex flex-wrap items-center gap-5">
-          <Ring value={total ? done / total : 0} size={72} stroke={7}><span className="text-sm">{total ? Math.round((done / total) * 100) : 0}%</span></Ring>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold tracking-tight">{tree.track.title}</h1>
-            <div className="mt-1 text-sm text-ink-400">{units.length} unidades · {done}/{total} etapas concluídas · {fmtMin(tree.units.reduce((s, u) => s + u.estMinutes, 0))} estimados</div>
-            {needsContent > 0 && (
-              <div className="mt-2 text-xs text-ink-400"><Sparkles className="mr-1 inline size-3.5 text-boss-400" />{needsContent} lição(ões) ainda mostram apenas o texto do material. Explicações e exercícios extras podem ser gerados com IA em Configurações → IA.</div>
-            )}
+    <div className="mx-auto max-w-4xl px-10 py-10">
+      <Link to="/biblioteca" className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> Biblioteca</Link>
+      <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">{tree.track.title}</h1>
+          <div className="mt-1 text-[15px] text-ink-400">{units.length} {units.length === 1 ? 'unidade' : 'unidades'} · {done} de {total} etapas · {fmtMin(tree.units.reduce((s, u) => s + u.estMinutes, 0))} estimados</div>
+          <div className="mt-4 flex max-w-md items-center gap-3">
+            <Progress value={total ? done / total : 0} className="flex-1" />
+            <span className="text-[13px] tabular-nums text-ink-400">{total ? Math.round((done / total) * 100) : 0}%</span>
           </div>
-          <div className="flex flex-col gap-2">
-            {next && <Button onClick={() => nav(`/licao/${next.id}`)}>{done ? 'Continuar' : 'Começar'}</Button>}
-            <Link to={`/trilha/${tree.track.id}/plano`}><Button variant="secondary" className="w-full"><CalendarRange className="size-4" /> Plano e metas</Button></Link>
-          </div>
+          {needsContent > 0 && (
+            <div className="mt-3 max-w-xl text-[13px] text-ink-400">{needsContent} {needsContent === 1 ? 'lição ainda mostra' : 'lições ainda mostram'} só o texto do material. Dentro da lição você pode gerar explicações e exercícios com IA.</div>
+          )}
         </div>
-      </Card>
+        <div className="flex gap-2">
+          <Link to={`/trilha/${tree.track.id}/plano`}><Button variant="secondary"><CalendarRange className="size-4" /> Plano e metas</Button></Link>
+          {next && <Button onClick={() => nav(`/licao/${next.id}`)}>{done ? 'Continuar' : 'Começar'}</Button>}
+        </div>
+      </header>
 
       <div className="space-y-10">
         {units.map((uv, ui) => {
@@ -43,30 +44,23 @@ export function TrackPage() {
           const unitDone = uv.lessons.filter((l) => statuses.get(l.id) === 'completed').length;
           const unlocked = uv.lessons.some((l) => statuses.get(l.id) !== 'locked');
           return (
-            <section key={uv.unit.id} className="animate-fade-up" style={{ animationDelay: `${ui * 40}ms` }}>
-              <div className={cx('mb-5 flex items-center gap-4 rounded-2xl border px-5 py-4', unlocked ? 'border-ink-600 bg-ink-850' : 'border-ink-700/60 bg-ink-900 opacity-70')}>
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-700 text-sm font-bold">{ui + 1}</div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-semibold">{uv.unit.title}</h2>
-                  <div className="mt-1 flex items-center gap-3">
-                    <Progress value={uv.lessons.length ? unitDone / uv.lessons.length : 0} className="max-w-40" />
-                    <span className="text-xs text-ink-400">{hasConcepts ? `domínio: ${masteryLabel(m)}` : `${unitDone}/${uv.lessons.length}`}</span>
-                  </div>
-                </div>
-                <div className="hidden gap-1 sm:flex">
-                  {Array.from({ length: uv.unit.difficulty }).map((_, i) => <span key={i} className="h-3 w-1.5 rounded-sm bg-ink-400" />)}
+            <section key={uv.unit.id}>
+              <div className="mb-3 flex items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-[13px] text-ink-400">Unidade {ui + 1} · {hasConcepts ? `domínio ${masteryLabel(m).toLowerCase()}` : `${unitDone} de ${uv.lessons.length}`}</div>
+                  <h2 className={cx('truncate text-[20px] font-semibold tracking-tight', !unlocked && 'text-ink-400')}>{uv.unit.title}</h2>
                 </div>
                 {unlocked && unitDone > 0 && (
                   <Link to={`/praticar/unidade?unit=${uv.unit.id}&track=${tree.track.id}&kind=practice`}>
-                    <Button size="sm" variant="secondary"><Target className="size-3.5" /> Praticar</Button>
+                    <Button size="sm" variant="secondary">Praticar unidade</Button>
                   </Link>
                 )}
               </div>
-              <div className="relative flex flex-col items-center gap-4">
+              <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
                 {uv.lessons.map((l, li) => (
-                  <PathNode key={l.id} lesson={l} status={statuses.get(l.id) ?? 'locked'} offset={OFFSETS[li % OFFSETS.length]!} best={progress.get(l.id)?.bestScore} />
+                  <LessonRow key={l.id} index={li + 1} lesson={l} status={statuses.get(l.id) ?? 'locked'} best={progress.get(l.id)?.bestScore} />
                 ))}
-              </div>
+              </ul>
             </section>
           );
         })}
@@ -75,37 +69,33 @@ export function TrackPage() {
   );
 }
 
-const OFFSETS = [0, 56, 84, 56, 0, -56, -84, -56];
+const KIND_LABEL: Record<Lesson['kind'], string> = { lesson: 'Lição', practice: 'Prática', review: 'Revisão', boss: 'Desafio da unidade' };
 
-const ICONS: Record<Lesson['kind'], typeof BookOpen> = { lesson: BookOpen, practice: NotebookPen, review: RotateCcw, boss: Swords };
-
-function PathNode({ lesson, status, offset, best }: { lesson: Lesson; status: LessonProgressStatus; offset: number; best?: number }) {
-  const Icon = status === 'completed' ? Check : status === 'locked' ? Lock : ICONS[lesson.kind];
+function LessonRow({ index, lesson, status, best }: { index: number; lesson: Lesson; status: LessonProgressStatus; best?: number }) {
   const boss = lesson.kind === 'boss';
-  const node = (
-    <div className="group flex flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
-      <div
-        className={cx(
-          'grid place-items-center rounded-full border-b-4 transition-transform',
-          boss ? 'size-[72px]' : 'size-16',
-          status === 'locked' && 'border-ink-800 bg-ink-700 text-ink-500',
-          status === 'available' && (boss ? 'border-[#6b4fd0] bg-boss-500 text-white group-hover:-translate-y-0.5' : 'border-brand-600 bg-brand-500 text-ink-950 group-hover:-translate-y-0.5'),
-          status === 'completed' && (boss ? 'border-[#6b4fd0] bg-boss-400/90 text-white' : 'border-[#b8860b] bg-xp-400 text-ink-950'),
-          status === 'available' && 'ring-4 ring-brand-400/20',
-        )}
-      >
-        <Icon className={boss ? 'size-8' : 'size-7'} strokeWidth={2.4} />
-      </div>
-      <div className="mt-2 max-w-52 text-center">
-        <div className={cx('text-sm font-medium leading-tight', status === 'locked' ? 'text-ink-500' : 'text-ink-200')}>{lesson.title}</div>
-        <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-ink-400">
-          {lesson.estMinutes} min
-          {best !== undefined && best > 0 && <Badge tone={best >= 0.9 ? 'xp' : 'neutral'}>{Math.round(best * 100)}%</Badge>}
-          {lesson.status === 'needs_content' && lesson.kind !== 'boss' && <span title="Somente o texto do material">· texto do material</span>}
+  const marker =
+    status === 'completed' ? (
+      <span className={cx('grid size-8 shrink-0 place-items-center rounded-full', boss ? 'bg-boss-500 text-white' : 'bg-brand-500 text-on-brand')}><Check className="size-4" strokeWidth={2.6} /></span>
+    ) : status === 'locked' ? (
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink-800 text-ink-500"><Lock className="size-3.5" /></span>
+    ) : (
+      <span className={cx('grid size-8 shrink-0 place-items-center rounded-full border-2 text-[13px] font-semibold', boss ? 'border-boss-500 text-boss-400' : 'border-brand-500 text-brand-400')}>{boss ? <Swords className="size-4" /> : index}</span>
+    );
+  const body = (
+    <div className={cx('flex items-center gap-4 px-4 py-3.5', status !== 'locked' && 'transition-colors hover:bg-ink-800', status === 'available' && 'bg-brand-500/[0.04]')}>
+      {marker}
+      <div className="min-w-0 flex-1">
+        <div className={cx('truncate text-[15px] font-medium', status === 'locked' && 'text-ink-400')}>{lesson.title}</div>
+        <div className="mt-0.5 text-[13px] text-ink-400">
+          {KIND_LABEL[lesson.kind]} · {lesson.estMinutes} min
+          {best !== undefined && best > 0 && ` · melhor resultado ${Math.round(best * 100)}%`}
+          {lesson.status === 'needs_content' && !boss && ' · texto do material'}
         </div>
       </div>
+      {status === 'available' && <span className={cx('text-[14px] font-semibold', boss ? 'text-boss-400' : 'text-brand-400')}>{boss ? 'Enfrentar' : 'Começar'}</span>}
+      {status !== 'locked' && <ChevronRight className="size-4 text-ink-500" />}
     </div>
   );
-  if (status === 'locked') return <div title="Conclua as etapas anteriores com bom desempenho para desbloquear">{node}</div>;
-  return <Link to={`/licao/${lesson.id}`} aria-label={lesson.title}>{node}</Link>;
+  if (status === 'locked') return <li title="Conclua as etapas anteriores com bom desempenho para desbloquear">{body}</li>;
+  return <li><Link to={`/licao/${lesson.id}`} aria-label={lesson.title} className="block first:rounded-t-2xl">{body}</Link></li>;
 }

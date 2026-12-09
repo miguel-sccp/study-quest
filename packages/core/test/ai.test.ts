@@ -68,6 +68,29 @@ describe('parseGeneratedLesson', () => {
     existingConcepts: [{ id: 'c1', trackId: 't', unitId: 'u1', name: 'Mitocôndria', definition: 'x', kind: 'concept', sourceRefs: [] }],
   });
 
+  it('parses interactive sections (formula, worked example, quick check) and drops broken ones', () => {
+    const g = parseGeneratedLesson(
+      {
+        sections: [
+          { kind: 'intro', body: 'Vamos medir a velocidade média de um objeto.' },
+          { kind: 'formula', title: 'Velocidade média', formula: '$v = \\frac{\\Delta s}{\\Delta t}$', variables: [{ symbol: 'v', meaning: 'velocidade média' }, { symbol: '', meaning: 'x' }], body: '' },
+          { kind: 'formula', body: 'sem fórmula, descartada' },
+          { kind: 'worked_example', body: 'Um carro anda 100 m em 20 s.', steps: ['$v = 100 / 20$', '$v = 5$ m/s'] },
+          { kind: 'worked_example', body: 'Só um passo, descartado.', steps: ['x'] },
+          { kind: 'check', body: '', check: { prompt: 'Qual a unidade de v no SI?', options: ['m/s', 'km', 's'], correct: 0, explanation: 'Distância por tempo.' } },
+          { kind: 'check', body: '', check: { prompt: 'Resposta fora da lista?', options: ['a', 'b'], correct: 5 } },
+        ],
+        questions: [{ type: 'true_false', concept: 'Mitocôndria', prompt: 'A velocidade média é distância sobre tempo.', answer: true }],
+      },
+      ctx(),
+    );
+    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'formula', 'worked_example', 'check']);
+    expect(g.sections[1]!.formula).toBe('v = \\frac{\\Delta s}{\\Delta t}');
+    expect(g.sections[1]!.variables).toEqual([{ symbol: 'v', meaning: 'velocidade média' }]);
+    expect(g.sections[2]!.steps).toHaveLength(2);
+    expect(g.sections[3]!.check).toEqual({ prompt: 'Qual a unidade de v no SI?', options: ['m/s', 'km', 's'], correct: 0, explanation: 'Distância por tempo.' });
+  });
+
   it('keeps valid items, reuses concepts, drops bad page refs and reports rejected questions', () => {
     const reply = '```json\n' + JSON.stringify({
       sections: [
@@ -107,8 +130,8 @@ describe('parseGeneratedLesson', () => {
     c.sourceText = 'x'.repeat(50_000);
     expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(17_000);
     const compact = buildLessonRequest(c, { compact: true });
-    expect(compact.messages[0]!.content.length).toBeLessThan(10_000);
-    expect(compact.maxTokens).toBe(3000);
+    expect(compact.messages[0]!.content.length).toBeLessThan(11_000);
+    expect(compact.maxTokens).toBe(3500);
     expect(compact.messages[0]!.content).toContain('de 4 a 6');
   });
 });

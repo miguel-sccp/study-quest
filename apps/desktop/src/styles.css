@@ -7,30 +7,32 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  --color-ink-950: #07090e;
-  --color-ink-900: #0b0e15;
-  --color-ink-850: #10141d;
-  --color-ink-800: #151a25;
-  --color-ink-700: #1d2331;
-  --color-ink-600: #283043;
-  --color-ink-500: #3a4459;
-  --color-ink-400: #6b7590;
-  --color-ink-300: #98a1b8;
-  --color-ink-200: #c6ccd9;
-  --color-ink-100: #e8ebf2;
+  /* Default palette = dark; the light palette below overrides it (data-theme on <html>). */
+  --color-ink-950: #161618;
+  --color-ink-900: #1c1c1e;
+  --color-ink-850: #242426;
+  --color-ink-800: #2c2c2e;
+  --color-ink-700: #38383a;
+  --color-ink-600: #48484a;
+  --color-ink-500: #636366;
+  --color-ink-400: #98989d;
+  --color-ink-300: #b8b8bd;
+  --color-ink-200: #d8d8dc;
+  --color-ink-100: #f5f5f7;
 
-  --color-brand-300: #8ff0c7;
-  --color-brand-400: #4be3a3;
-  --color-brand-500: #22c887;
-  --color-brand-600: #17a36d;
-  --color-xp-400: #fbc85a;
-  --color-xp-500: #f5ad1b;
-  --color-boss-400: #b99bff;
-  --color-boss-500: #9672f5;
-  --color-danger-300: #ffb3b3;
-  --color-danger-400: #ff8a8a;
-  --color-danger-500: #f05252;
-  --color-info-400: #7cc4ff;
+  --color-brand-300: #7fe0b0;
+  --color-brand-400: #3dd68c;
+  --color-brand-500: #30c27e;
+  --color-brand-600: #1f9d66;
+  --color-on-brand: #06140d;
+  --color-xp-400: #f7c04f;
+  --color-xp-500: #f0a81c;
+  --color-boss-400: #b9a4ff;
+  --color-boss-500: #8f73f2;
+  --color-danger-300: #ffb4b0;
+  --color-danger-400: #ff8a84;
+  --color-danger-500: #f0524b;
+  --color-info-400: #6cb6ff;
 
   --animate-pop: pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
   --animate-fade-up: fade-up 280ms ease-out both;
@@ -54,12 +56,40 @@
 :root {
   color-scheme: dark;
 }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-ink-950: #f5f5f7;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #f5f5f7;
+  --color-ink-800: #ededf0;
+  --color-ink-700: #e3e3e8;
+  --color-ink-600: #d1d1d6;
+  --color-ink-500: #aeaeb2;
+  --color-ink-400: #6e6e73;
+  --color-ink-300: #4f4f53;
+  --color-ink-200: #3a3a3c;
+  --color-ink-100: #1d1d1f;
+  --color-brand-300: #137347;
+  --color-brand-400: #168050;
+  --color-brand-500: #157a4c;
+  --color-brand-600: #0f5e3a;
+  --color-on-brand: #ffffff;
+  --color-xp-400: #a15c00;
+  --color-xp-500: #d98a0b;
+  --color-boss-400: #5b3fc4;
+  --color-boss-500: #6d4fd6;
+  --color-danger-300: #b42318;
+  --color-danger-400: #c0352b;
+  --color-danger-500: #e5484d;
+  --color-info-400: #0a66c2;
+}
 html, body, #root {
   height: 100%;
 }
 body {
   @apply bg-ink-900 text-ink-100 font-sans antialiased;
   font-feature-settings: 'cv11', 'ss01';
+  letter-spacing: -0.006em;
 }
 ::selection {
   @apply bg-brand-500/30;
@@ -72,7 +102,8 @@ body {
   @apply outline-2 outline-offset-2 outline-brand-400;
 }
 
-/* Long-form reading (lessons) */
+/* Long-form reading (lessons). In a layer so utilities (text size, margins) can override it. */
+@layer components {
 .prose-sq {
   @apply text-[15.5px] leading-7 text-ink-200;
 }
@@ -80,8 +111,8 @@ body {
 .prose-sq strong { @apply text-ink-100 font-semibold; }
 .prose-sq ul { @apply my-3 list-disc pl-6 space-y-1; }
 .prose-sq ol { @apply my-3 list-decimal pl-6 space-y-1; }
-.prose-sq code { @apply font-mono text-[0.88em] bg-ink-700/70 rounded px-1.5 py-0.5 text-brand-300; }
-.prose-sq pre { @apply bg-ink-950 border border-ink-700 rounded-lg p-4 overflow-x-auto my-4; }
+.prose-sq code { @apply font-mono text-[0.88em] bg-ink-800 rounded px-1.5 py-0.5 text-ink-100; }
+.prose-sq pre { @apply bg-ink-850 rounded-xl p-4 overflow-x-auto my-4; }
 .prose-sq pre code { @apply bg-transparent p-0 text-ink-200; }
 .prose-sq h1, .prose-sq h2, .prose-sq h3 { @apply text-ink-100 font-semibold mt-6 mb-2; }
 .prose-sq h2 { @apply text-lg; }
@@ -90,3 +121,5 @@ body {
 .prose-sq table { @apply my-4 w-full text-sm border-collapse; }
 .prose-sq th, .prose-sq td { @apply border border-ink-700 px-3 py-1.5 text-left; }
 .prose-sq .katex-display { @apply my-4 overflow-x-auto overflow-y-hidden py-1; }
+.prose-sq .katex { font-size: 1.12em; }
+}

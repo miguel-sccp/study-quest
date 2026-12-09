@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, BookOpen, FileText, Lightbulb, AlertTriangle, Sparkles, Swords, X, Zap, TrendingUp } from 'lucide-react';
+import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp } from 'lucide-react';
 import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
-import { Markdown } from '../ui/Markdown';
+import katex from 'katex';
+import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
 import { GenerateLessonButton } from '../ui/GenerateContent';
 
@@ -107,59 +108,38 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
     );
 
   // Reading phase
-  return (
-    <Shell onExit={exit} title={lesson.title} subtitle={`${view.tree.track.title} · ${unit.title}`}>
-      <div className="mx-auto max-w-3xl px-6 pb-32 pt-6">
-        {boss ? (
-          <Card className="mt-8 border-boss-500/40 bg-gradient-to-b from-boss-500/10 to-transparent py-10 text-center">
-            <Swords className="mx-auto mb-3 size-12 text-boss-400" />
-            <h1 className="text-2xl font-bold">Desafio final</h1>
-            <p className="mx-auto mt-2 max-w-md text-sm text-ink-300">
-              Questões misturadas de toda a unidade, sem indicar o assunto de cada uma. Acerte pelo menos {Math.round(BOSS_PASS_SCORE * 100)}% para vencer e liberar a próxima unidade.
-            </p>
-            {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">Esta unidade ainda não tem questões. Gere exercícios com IA ou estude as lições.</p>}
-          </Card>
-        ) : (
-          <>
-            <h1 className="mb-1 text-2xl font-bold tracking-tight">{lesson.title}</h1>
-            <div className="mb-6 flex items-center gap-2 text-sm text-ink-400">
-              <BookOpen className="size-4" /> {lesson.estMinutes} min
-              {lesson.status === 'needs_content' && <Badge tone="info">texto do material</Badge>}
-              {lesson.origin === 'ai' && <Badge tone="boss">explicações geradas por IA</Badge>}
-            </div>
-            {lesson.status === 'needs_content' && (
-              <div className="mb-6 flex items-center gap-3 rounded-xl border border-boss-500/30 bg-boss-500/10 px-4 py-3 text-sm">
-                <Sparkles className="size-4 shrink-0 text-boss-400" />
-                <span className="flex-1 text-ink-200">Esta lição mostra o texto do seu material. Gere explicações didáticas, exemplos e exercícios a partir dele.</span>
-                <GenerateLessonButton lessonId={lesson.id} />
-              </div>
-            )}
-            <div className="space-y-5">
-              {lesson.sections.map((s, i) => <SectionCard key={i} s={s} />)}
-              {lesson.sections.length === 0 && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
-            </div>
-          </>
-        )}
-      </div>
-      <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/95 px-6 py-4 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <span className="text-sm text-ink-400">{pool.length ? (() => { const n = Math.min(boss ? 10 : 8, pool.length); return `${n} ${n === 1 ? 'questão' : 'questões'} a seguir`; })() : boss ? '' : 'Sem exercícios nesta lição'}</span>
-          {pool.length > 0 ? (
-            <Button size="lg" variant={boss ? 'boss' : 'primary'} onClick={() => setPhase('quiz')}>{boss ? 'Enfrentar o desafio' : 'Praticar'}</Button>
-          ) : !boss ? (
-            <Button size="lg" onClick={() => finish(null)}>Concluir leitura</Button>
-          ) : null}
+  if (boss)
+    return (
+      <Shell onExit={exit} title={lesson.title} subtitle={`${view.tree.track.title} · ${unit.title}`}>
+        <div className="mx-auto max-w-xl px-6 py-16 text-center">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-boss-500/12 text-boss-400"><Swords className="size-8" /></span>
+          <h1 className="mt-6 text-[32px] font-bold tracking-tight">Desafio da unidade</h1>
+          <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">
+            Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {Math.round(BOSS_PASS_SCORE * 100)}% para vencer e liberar a próxima unidade.
+          </p>
+          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">Esta unidade ainda não tem questões. Gere exercícios com IA ou estude as lições.</p>}
+          {pool.length > 0 && <Button size="lg" variant="boss" className="mt-8" onClick={() => setPhase('quiz')}>Enfrentar o desafio</Button>}
         </div>
-      </div>
-    </Shell>
+      </Shell>
+    );
+
+  return (
+    <StepReader
+      lesson={lesson}
+      subtitle={`${view.tree.track.title} · ${unit.title}`}
+      onExit={exit}
+      questions={pool.length ? Math.min(8, pool.length) : 0}
+      onPractice={() => setPhase('quiz')}
+      onFinishReading={() => finish(null)}
+    />
   );
 }
 
 function Shell({ children, onExit, title, subtitle }: { children: React.ReactNode; onExit: () => void; title: string; subtitle?: string }) {
   return (
     <div className="min-h-full">
-      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700/70 bg-ink-900/90 px-6 py-3 backdrop-blur">
-        <button aria-label="Sair da lição" onClick={onExit} className="text-ink-400 hover:text-ink-100"><X className="size-5" /></button>
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-6 py-3 backdrop-blur-xl">
+        <button aria-label="Sair da lição" onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{title}</div>
           {subtitle && <div className="truncate text-xs text-ink-400">{subtitle}</div>}
@@ -170,29 +150,226 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
   );
 }
 
-const SECTION_STYLE: Record<LessonSection['kind'], { label: string; icon?: React.ReactNode; cls: string }> = {
-  intro: { label: 'Introdução', cls: 'border-ink-700' },
-  explanation: { label: 'Explicação', cls: 'border-ink-700' },
-  example: { label: 'Exemplo', icon: <Lightbulb className="size-4 text-brand-400" />, cls: 'border-brand-500/30 bg-brand-500/5' },
-  analogy: { label: 'Analogia', icon: <Sparkles className="size-4 text-info-400" />, cls: 'border-info-400/30 bg-info-400/5' },
-  curiosity: { label: 'Curiosidade', icon: <Sparkles className="size-4 text-boss-400" />, cls: 'border-boss-500/30 bg-boss-500/5' },
-  tip: { label: 'Dica de memorização', icon: <Lightbulb className="size-4 text-xp-400" />, cls: 'border-xp-500/30 bg-xp-500/5' },
-  common_mistake: { label: 'Erro comum', icon: <AlertTriangle className="size-4 text-danger-400" />, cls: 'border-danger-500/30 bg-danger-500/5' },
-  summary: { label: 'Resumo', cls: 'border-ink-600 bg-ink-800/40' },
-  source_text: { label: 'Texto do material', icon: <FileText className="size-4 text-ink-400" />, cls: 'border-ink-700 bg-ink-900/40' },
+/** The lesson shown one step (section) at a time, with quick checks and step-by-step examples. */
+function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishReading }: {
+  lesson: Lesson; subtitle: string; onExit: () => void; questions: number; onPractice: () => void; onFinishReading: () => void;
+}) {
+  const steps = lesson.sections;
+  const [i, setI] = useState(0);
+  // A lesson that is only the material's text reads as one page; generated lessons go step by step.
+  const plain = lesson.status === 'needs_content';
+  const [all, setAll] = useState(plain);
+  const total = Math.max(1, steps.length);
+  const last = all || i >= steps.length - 1;
+  const step = steps[i];
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (all || (e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]')) return;
+      if (e.key === 'ArrowRight' && !last) setI((x) => x + 1);
+      if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
+    };
+    addEventListener('keydown', h);
+    return () => removeEventListener('keydown', h);
+  }, [all, last]);
+  useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [i]);
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="sticky top-0 z-10 border-b border-ink-700 bg-ink-900/85 backdrop-blur-xl">
+        <div className="flex items-center gap-4 px-6 py-3">
+          <button aria-label="Sair da lição" onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold">{lesson.title}</div>
+            <div className="truncate text-xs text-ink-400">{subtitle}</div>
+          </div>
+          {steps.length > 1 && !plain && (
+            <button onClick={() => setAll((x) => !x)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-300 hover:bg-ink-800 hover:text-ink-100">
+              {all ? 'Ver em passos' : 'Ver lição inteira'}
+            </button>
+          )}
+        </div>
+        {!all && steps.length > 1 && (
+          <div className="flex gap-1 px-6 pb-3" aria-label={`Passo ${i + 1} de ${total}`}>
+            {steps.map((_, k) => (
+              <button key={k} aria-label={`Ir para o passo ${k + 1}`} onClick={() => setI(k)} className="group h-3 flex-1 py-1">
+                <span className={cx('block h-1 rounded-full transition-colors', k <= i ? 'bg-brand-500' : 'bg-ink-700 group-hover:bg-ink-600')} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mx-auto w-full max-w-2xl flex-1 px-6 pb-36 pt-10">
+        {lesson.status === 'needs_content' && (
+          <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl bg-ink-850 px-5 py-4">
+            <span className="min-w-60 flex-1 text-[14px] text-ink-300">Esta lição mostra só o texto do seu material. Gere uma lição interativa com explicações, fórmulas, exemplos passo a passo e exercícios.</span>
+            <GenerateLessonButton lessonId={lesson.id} />
+          </div>
+        )}
+        {steps.length === 0 && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
+        {all ? (
+          <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} />)}</div>
+        ) : step ? (
+          <div key={i} className="animate-fade-up">
+            <StepView s={step} />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+          {!all && i > 0 ? (
+            <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> Voltar</Button>
+          ) : (
+            <span className="text-[13px] text-ink-400">{lesson.estMinutes} min{!all && steps.length > 1 ? ` · ${steps.length} passos` : ''}</span>
+          )}
+          {!all && steps.length > 1 && <span className="hidden text-[13px] tabular-nums text-ink-400 sm:block">{i + 1} de {total}</span>}
+          {!last ? (
+            <Button size="lg" onClick={() => setI(i + 1)}>Continuar <ChevronRight className="size-4" /></Button>
+          ) : questions > 0 ? (
+            <Button size="lg" onClick={onPractice}>Praticar · {questions} {questions === 1 ? 'questão' : 'questões'}</Button>
+          ) : (
+            <Button size="lg" onClick={onFinishReading}>Concluir leitura</Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<LessonSection['kind'], string> = {
+  intro: 'Introdução',
+  explanation: 'Explicação',
+  example: 'Exemplo',
+  analogy: 'Analogia',
+  curiosity: 'Curiosidade',
+  tip: 'Dica para lembrar',
+  common_mistake: 'Erro comum',
+  summary: 'Resumo',
+  source_text: 'Texto do material',
+  formula: 'Fórmula',
+  worked_example: 'Exemplo resolvido',
+  check: 'Pergunta rápida',
 };
 
-function SectionCard({ s }: { s: LessonSection }) {
-  const st = SECTION_STYLE[s.kind] ?? SECTION_STYLE.explanation;
+const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
+  example: 'text-brand-400',
+  worked_example: 'text-brand-400',
+  formula: 'text-info-400',
+  check: 'text-boss-400',
+  tip: 'text-xp-400',
+  common_mistake: 'text-danger-400',
+  analogy: 'text-info-400',
+  curiosity: 'text-boss-400',
+};
+
+function StepView({ s }: { s: LessonSection }) {
+  const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
-    <section className={cx('rounded-2xl border p-5', st.cls)}>
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400">
-        {st.icon} {s.title ?? st.label}
-        {s.external && <Badge tone="info" className="normal-case tracking-normal">complemento externo ao material</Badge>}
+    <section>
+      <div className={cx('flex items-center gap-2 text-[13px] font-semibold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
+        {KIND_LABEL[s.kind] ?? 'Explicação'}
+        {s.external && <span className="font-normal text-ink-400">· complemento, não está no material</span>}
       </div>
-      <Markdown>{s.body}</Markdown>
-      {s.sourceRefs?.[0]?.page && s.kind !== 'source_text' && <div className="mt-3 text-xs text-ink-400">Fonte: material, p. {s.sourceRefs[0].page}</div>}
+      {s.kind === 'check' && s.check ? (
+        <QuickCheck check={s.check} />
+      ) : (
+        <>
+          <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ?? KIND_LABEL[s.kind]}</h2>
+          {s.kind === 'formula' && s.formula && <FormulaCard formula={s.formula} variables={s.variables ?? []} />}
+          {s.body && <Markdown className="mt-4 text-[17px] leading-8">{s.body}</Markdown>}
+          {s.kind === 'worked_example' && s.steps && <WorkedSteps steps={s.steps} />}
+        </>
+      )}
+      {s.sourceRefs?.[0]?.page && s.kind !== 'source_text' && <div className="mt-6 text-[13px] text-ink-400">Fonte: material, p. {s.sourceRefs[0].page}</div>}
     </section>
+  );
+}
+
+/** KaTeX with HTML commands disabled (trust: false), so the output is safe to inject. */
+function tex(src: string, display: boolean) {
+  return katex.renderToString(src, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false });
+}
+
+function FormulaCard({ formula, variables }: { formula: string; variables: { symbol: string; meaning: string }[] }) {
+  const [on, setOn] = useState<number | null>(null);
+  return (
+    <div className="mt-5 overflow-hidden rounded-2xl bg-ink-850">
+      <div className="overflow-x-auto px-6 py-9 text-center text-[30px] text-ink-100" dangerouslySetInnerHTML={{ __html: tex(formula, true) }} />
+      {variables.length > 0 && (
+        <ul className="divide-y divide-ink-700 border-t border-ink-700">
+          {variables.map((v, k) => (
+            <li key={k}>
+              <button type="button" onMouseEnter={() => setOn(k)} onMouseLeave={() => setOn(null)} onFocus={() => setOn(k)} onBlur={() => setOn(null)}
+                className={cx('flex w-full items-center gap-5 px-6 py-3 text-left transition-colors', on === k && 'bg-ink-800')}>
+                <span className="w-16 shrink-0 text-center text-[19px] text-info-400" dangerouslySetInnerHTML={{ __html: tex(v.symbol, false) }} />
+                <span className="text-[15px] text-ink-200">{v.meaning}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function WorkedSteps({ steps }: { steps: string[] }) {
+  const [shown, setShown] = useState(0);
+  return (
+    <div className="mt-6">
+      {shown === 0 && <p className="mb-3 text-[15px] text-ink-400">Tente resolver antes de ver a resolução.</p>}
+      <ol className="space-y-3">
+        {steps.slice(0, shown).map((st, k) => (
+          <li key={k} className="animate-fade-up flex items-start gap-4 rounded-2xl bg-ink-850 px-5 py-4">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500/12 text-[13px] font-semibold text-brand-400">{k + 1}</span>
+            <div className="min-w-0 flex-1 pt-0.5 text-[16px] leading-6 text-ink-100"><InlineMd inherit>{st}</InlineMd></div>
+          </li>
+        ))}
+      </ol>
+      {shown < steps.length && (
+        <div className="mt-4 flex gap-2">
+          <Button variant="secondary" onClick={() => setShown(shown + 1)}>{shown === 0 ? 'Ver o primeiro passo' : 'Próximo passo'}</Button>
+          {steps.length - shown > 1 && <Button variant="ghost" onClick={() => setShown(steps.length)}>Mostrar tudo</Button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const right = picked === check.correct;
+  return (
+    <div>
+      <div className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-100"><InlineMd inherit>{check.prompt}</InlineMd></div>
+      <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Opções">
+        {check.options.map((o, k) => {
+          const state = picked === null ? 'idle' : k === check.correct ? 'right' : k === picked ? 'wrong' : 'dim';
+          return (
+            <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => setPicked(k)}
+              className={cx('flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] leading-6 text-ink-100 transition-colors',
+                state === 'idle' && 'border-ink-700 hover:border-ink-500 hover:bg-ink-850',
+                state === 'right' && 'border-brand-500 bg-brand-500/10',
+                state === 'wrong' && 'animate-shake border-danger-500 bg-danger-500/10',
+                state === 'dim' && 'border-ink-700 opacity-50')}>
+              <span className={cx('grid size-7 shrink-0 place-items-center rounded-full border text-[13px] font-semibold',
+                state === 'right' ? 'border-brand-500 bg-brand-500 text-on-brand' : state === 'wrong' ? 'border-danger-500 bg-danger-500 text-white' : 'border-ink-600 text-ink-300')}>
+                {state === 'right' ? <Check className="size-4" /> : String.fromCharCode(65 + k)}
+              </span>
+              <span className="min-w-0 flex-1"><InlineMd inherit>{o}</InlineMd></span>
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null && (
+        <div className="animate-fade-up mt-5 rounded-2xl bg-ink-850 px-5 py-4">
+          <div className={cx('font-semibold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? 'Isso mesmo!' : 'Não exatamente.'}</div>
+          {check.explanation && <div className="mt-1 text-[15px] leading-6 text-ink-300"><InlineMd inherit>{check.explanation}</InlineMd></div>}
+          {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => setPicked(null)}>Tentar de novo</button>}
+        </div>
+      )}
+    </div>
   );
 }
 
