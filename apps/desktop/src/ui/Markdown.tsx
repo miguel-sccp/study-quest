@@ -27,6 +27,6 @@ export function Markdown({ children, className }: { children: string; className?
 }
 
 /** Inline variant (no paragraph margins) for question options and short texts. */
-export function InlineMd({ children }: { children: string }) {
-  return <Markdown className="[&_p]:my-0 leading-6">{children}</Markdown>;
+export function InlineMd({ children, inherit }: { children: string; inherit?: boolean }) {
+  return <Markdown className={cx('[&_p]:my-0', inherit ? '[color:inherit] [font-size:inherit] [line-height:inherit]' : 'leading-6')}>{children}</Markdown>;
 }

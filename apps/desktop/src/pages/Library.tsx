@@ -66,7 +66,7 @@ export function Library() {
                 </div>
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Trilhas</div>
+                    <div className="mb-2 text-sm font-semibold text-ink-200">Trilhas</div>
                     {tracks.length === 0 && <p className="text-sm text-ink-400">Nenhuma trilha.</p>}
                     <ul className="space-y-1.5">
                       {tracks.map((t) => (
@@ -79,7 +79,7 @@ export function Library() {
                     </ul>
                   </div>
                   <div>
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Materiais</div>
+                    <div className="mb-2 text-sm font-semibold text-ink-200">Materiais</div>
                     {materials.length === 0 && <p className="text-sm text-ink-400">Nenhum material.</p>}
                     <ul className="space-y-1.5">
                       {materials.map((m) => (

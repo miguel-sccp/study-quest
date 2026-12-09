@@ -1,9 +1,10 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Flame, Home, RotateCcw, Settings, Trophy, Upload, GraduationCap } from 'lucide-react';
+import { BookOpen, CalendarCheck, Home, Moon, Plus, RotateCcw, Settings, Sun, Trophy } from 'lucide-react';
+import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
-import { cx, Progress } from './ui/kit';
+import { cx, Logo, Progress } from './ui/kit';
 import { UpdateBanner } from './ui/Updater';
 import { Dashboard } from './pages/Dashboard';
 import { Library } from './pages/Library';
@@ -63,38 +64,42 @@ function Sidebar() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-ink-700/70 bg-ink-950/60 px-3 py-4">
-      <div className="mb-6 flex items-center gap-2.5 px-2">
-        <div className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-ink-950 shadow-[0_2px_0_0_var(--color-brand-600)]">
-          <GraduationCap className="size-5" strokeWidth={2.4} />
-        </div>
-        <div>
-          <div className="text-[15px] font-bold leading-tight tracking-tight">Study Quest</div>
-          <div className="text-[11px] text-ink-400">{profile.name ? `Olá, ${profile.name}` : 'Seu estudo, seu ritmo'}</div>
-        </div>
+    <aside className="flex w-60 shrink-0 flex-col border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
+      <div className="mb-6 flex items-center gap-2.5 px-3">
+        <Logo />
+        <span className="text-[16px] font-semibold tracking-tight">Study Quest</span>
       </div>
-      <NavLink to="/importar" className="mb-4 flex items-center justify-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/10 py-2.5 text-sm font-semibold text-brand-300 hover:bg-brand-500/20">
-        <Upload className="size-4" /> Importar material
-      </NavLink>
       <nav className="flex flex-col gap-0.5">
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors', isActive ? 'bg-ink-700/80 text-ink-100' : 'text-ink-300 hover:bg-ink-800 hover:text-ink-100')}>
-            <n.icon className="size-[18px]" /> {n.label}
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors', isActive ? 'bg-ink-700/80 font-semibold text-ink-100' : 'text-ink-200 hover:bg-ink-800')}>
+            <n.icon className="size-[18px]" strokeWidth={1.8} /> {n.label}
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto space-y-3 rounded-2xl border border-ink-700/70 bg-ink-850 p-3.5">
-        <div className="flex items-center justify-between text-sm">
+      <NavLink to="/importar" className="mt-4 flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
+        <Plus className="size-[18px]" strokeWidth={2} /> Importar material
+      </NavLink>
+      <div className="mt-auto border-t border-ink-700 px-3 pt-4">
+        <div className="flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
-          <span className="flex items-center gap-1 font-semibold text-xp-400" title="Sequência de dias com a meta cumprida">
-            <Flame className={cx('size-4', s?.streak ? 'fill-xp-500/40' : 'opacity-50')} /> {s?.streak ?? 0}
-          </span>
+          <span className="text-ink-400" title="Sequência de dias com a meta cumprida">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
         </div>
-        <Progress value={s?.level.progress ?? 0} color="xp" />
-        <div className="text-[11px] text-ink-400">
-          {s ? `${s.xpTotal - s.level.current} / ${s.level.next - s.level.current} XP para o nível ${s.level.level + 1}` : '…'}
+        <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
+        <div className="mt-2 text-xs text-ink-400">
+          {s ? `${s.xpTotal - s.level.current} de ${s.level.next - s.level.current} XP para o nível ${s.level.level + 1}` : ' '}
         </div>
+        <ThemeToggle />
       </div>
     </aside>
+  );
+}
+
+function ThemeToggle() {
+  const { resolved, setChoice } = useTheme();
+  const dark = resolved === 'dark';
+  return (
+    <button type="button" onClick={() => setChoice(dark ? 'light' : 'dark')} className="mt-4 flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
+      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? 'Usar tema claro' : 'Usar tema escuro'}
+    </button>
   );
 }

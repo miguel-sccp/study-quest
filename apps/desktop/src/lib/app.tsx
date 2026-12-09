@@ -40,7 +40,10 @@ function openServices() {
   opening ??= (async () => {
     const { driver, flush, notice } = await openDriver();
     const repo = await Repo.open(driver);
-    return { services: { repo, study: new StudyService(repo), driver, flush }, notice };
+    const services = { repo, study: new StudyService(repo), driver, flush };
+    // Dev server only (stripped from builds): lets screenshot scripts seed sample content.
+    if (import.meta.env.DEV) (window as unknown as { __sq?: AppServices }).__sq = services;
+    return { services, notice };
   })();
   opening.catch(() => { opening = null; });
   return opening;

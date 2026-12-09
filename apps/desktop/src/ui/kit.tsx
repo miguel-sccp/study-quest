@@ -7,11 +7,11 @@ export function cx(...xs: (string | false | null | undefined)[]) {
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'boss';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-500 text-ink-950 hover:bg-brand-400 shadow-[0_2px_0_0_var(--color-brand-600)] active:translate-y-px active:shadow-none',
-  secondary: 'bg-ink-700 text-ink-100 hover:bg-ink-600 border border-ink-600',
-  ghost: 'text-ink-200 hover:bg-ink-700/60',
-  danger: 'bg-danger-500/15 text-danger-400 hover:bg-danger-500/25 border border-danger-500/30',
-  boss: 'bg-boss-500 text-white hover:bg-boss-400 shadow-[0_2px_0_0_#6b4fd0] active:translate-y-px active:shadow-none',
+  primary: 'bg-brand-500 text-on-brand hover:bg-brand-600 active:scale-[0.98]',
+  secondary: 'bg-ink-800 text-ink-100 hover:bg-ink-700 active:scale-[0.98]',
+  ghost: 'text-ink-200 hover:bg-ink-800',
+  danger: 'bg-danger-500/12 text-danger-400 hover:bg-danger-500/20',
+  boss: 'bg-boss-500 text-white hover:bg-boss-400 active:scale-[0.98]',
 };
 
 export function Button({ variant = 'primary', size = 'md', loading, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; loading?: boolean }) {
@@ -20,8 +20,8 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background,transform,box-shadow] duration-100 disabled:cursor-not-allowed disabled:opacity-45',
-        size === 'sm' && 'h-8 px-3 text-sm',
+        'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold transition-[background,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45',
+        size === 'sm' && 'h-8 px-3.5 text-[13px]',
         size === 'md' && 'h-10 px-4 text-sm',
         size === 'lg' && 'h-12 px-6 text-base',
         VARIANTS[variant],
@@ -36,7 +36,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx('rounded-2xl border border-ink-700/80 bg-ink-850 p-5', className)}>
+    <div {...rest} className={cx('rounded-2xl bg-ink-850 p-5', className)}>
       {children}
     </div>
   );
@@ -45,22 +45,22 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cx('mb-3 flex items-center justify-between gap-3', className)}>
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-400">{children}</h2>
+      <h2 className="text-[17px] font-semibold tracking-tight text-ink-100">{children}</h2>
       {action}
     </div>
   );
 }
 
 export function Progress({ value, className, color = 'brand' }: { value: number; className?: string; color?: 'brand' | 'xp' | 'boss' | 'danger' }) {
-  const c = { brand: 'bg-brand-400', xp: 'bg-xp-400', boss: 'bg-boss-400', danger: 'bg-danger-400' }[color];
+  const c = { brand: 'bg-brand-500', xp: 'bg-xp-500', boss: 'bg-boss-500', danger: 'bg-danger-500' }[color];
   return (
-    <div className={cx('h-2 w-full overflow-hidden rounded-full bg-ink-700', className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-ink-700', className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className={cx('h-full rounded-full transition-[width] duration-500 ease-out', c)} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
     </div>
   );
 }
 
-export function Ring({ value, size = 56, stroke = 6, color = 'var(--color-brand-400)', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+export function Ring({ value, size = 56, stroke = 6, color = 'var(--color-brand-500)', children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -76,14 +76,14 @@ export function Ring({ value, size = 56, stroke = 6, color = 'var(--color-brand-
 
 export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'xp' | 'boss' | 'danger' | 'info'; className?: string }) {
   const t = {
-    neutral: 'bg-ink-700 text-ink-200',
-    brand: 'bg-brand-500/15 text-brand-300',
+    neutral: 'bg-ink-800 text-ink-300',
+    brand: 'bg-brand-500/12 text-brand-300',
     xp: 'bg-xp-500/15 text-xp-400',
     boss: 'bg-boss-500/15 text-boss-400',
     danger: 'bg-danger-500/15 text-danger-400',
     info: 'bg-info-400/15 text-info-400',
   }[tone];
-  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold', t, className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', t, className)}>{children}</span>;
 }
 
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
@@ -95,20 +95,20 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" className={cx('animate-pop max-h-[90vh] w-full overflow-hidden rounded-2xl border border-ink-600 bg-ink-850 shadow-2xl flex flex-col', wide ? 'max-w-3xl' : 'max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-ink-700 px-5 py-4">
-          <h3 className="font-semibold">{title}</h3>
-          <button aria-label="Fechar" onClick={onClose} className="rounded-lg p-1 text-ink-400 hover:bg-ink-700 hover:text-ink-100"><X className="size-4" /></button>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" className={cx('animate-pop max-h-[90vh] w-full overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col', wide ? 'max-w-3xl' : 'max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 pb-2 pt-4">
+          <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
+          <button aria-label="Fechar" onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-ink-700 px-5 py-3">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 px-5 pb-5 pt-3">{footer}</div>}
       </div>
     </div>
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none';
+const inputCls = 'w-full rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/20';
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, 'h-10', props.className)} />;
 }
@@ -144,9 +144,9 @@ export function Field({ label, hint, children, className, group }: { label: Reac
 
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink-600 px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-2xl bg-ink-850 px-6 py-14 text-center">
       {icon && <div className="mb-3 text-ink-400">{icon}</div>}
-      <h3 className="font-semibold text-ink-100">{title}</h3>
+      <h3 className="text-lg font-semibold tracking-tight text-ink-100">{title}</h3>
       {children && <div className="mt-1 max-w-md text-sm text-ink-400">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -181,12 +181,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed right-5 top-5 z-[60] flex flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-xl',
-            t.tone === 'danger' ? 'border-danger-500/40 bg-ink-800 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/40 bg-ink-800 text-xp-400' : t.tone === 'info' ? 'border-info-400/40 bg-ink-800 text-info-400' : 'border-brand-500/40 bg-ink-800 text-brand-300')}>
+          <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
+            t.tone === 'danger' ? 'border-danger-500/30 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/30 text-xp-400' : t.tone === 'info' ? 'border-info-400/30 text-info-400' : 'border-brand-500/30 text-brand-300')}>
             {t.text}
           </div>
         ))}
       </div>
     </ToastCtx.Provider>
+  );
+}
+
+/** App mark: a rising path inside a rounded square (progress, step by step). */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true" className="shrink-0">
+      <rect width="28" height="28" rx="8" fill="var(--color-brand-500)" />
+      <path d="M7.5 18.5l4.5-4.5 3.2 3.2 5.3-6.4" stroke="var(--color-on-brand)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

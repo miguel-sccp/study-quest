@@ -7,6 +7,8 @@ import type { AiRequest } from './types';
 // ── Lesson generation ────────────────────────────────────────────────────────
 
 export interface LessonGenContext {
+  /** Track the lesson belongs to (new concepts are saved under it). */
+  trackId: ID;
   trackTitle: string;
   unitTitle: string;
   lesson: Lesson;
@@ -20,7 +22,7 @@ export interface LessonGenContext {
   level?: 'beginner' | 'basic' | 'intermediate' | 'advanced';
 }
 
-const SECTION_KINDS = ['intro', 'explanation', 'example', 'analogy', 'curiosity', 'tip', 'common_mistake', 'summary'] as const;
+const SECTION_KINDS = ['intro', 'explanation', 'example', 'analogy', 'curiosity', 'tip', 'common_mistake', 'summary', 'formula', 'worked_example', 'check'] as const;
 const CONCEPT_KINDS = ['concept', 'definition', 'formula', 'procedure', 'fact'] as const;
 const QUESTION_TYPES = ['multiple_choice', 'true_false', 'fill_blank', 'short_answer', 'numeric', 'ordering', 'matching', 'find_error', 'essay'] as const;
 
@@ -33,7 +35,10 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
   const compact = !!opts.compact;
   const level = { beginner: 'iniciante', basic: 'com noções básicas', intermediate: 'intermediário', advanced: 'avançado' }[ctx.level ?? 'basic'];
   const system = [
-    'Você é um professor que prepara lições curtas, claras e corretas em português do Brasil para um estudante ' + level + '.',
+    'Você é um professor que prepara lições curtas, claras, corretas e interativas em português do Brasil para um estudante ' + level + '.',
+    'A lição é mostrada em passos, um de cada vez: cada seção é um passo curto (no máximo 3 parágrafos curtos), com uma ideia só. Fale direto com o estudante, com exemplos concretos.',
+    'Depois de cada ideia importante, coloque uma seção "check" (pergunta rápida) para o estudante conferir se entendeu antes de seguir.',
+    'Toda fórmula do material vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
     'Use SOMENTE as informações do MATERIAL fornecido. Se acrescentar algo que não está no material (exemplo do cotidiano, curiosidade, analogia), marque a seção com "external": true.',
     'Nunca invente dados, datas, fórmulas ou números que não estejam no material. Se o material for insuficiente para algo, não gere esse item.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX).',
@@ -50,15 +55,20 @@ ${ctx.sourceText.slice(0, compact ? MAX_SOURCE_CHARS_LOCAL : MAX_SOURCE_CHARS)}
 
 Gere um JSON com este formato:
 {
-  "sections": [ { "kind": "intro|explanation|example|analogy|curiosity|tip|common_mistake|summary", "title": "...", "body": "markdown", "external": false, "page": 3 } ],
+  "sections": [ { "kind": "intro|explanation|example|analogy|curiosity|tip|common_mistake|summary|formula|worked_example|check", "title": "...", "body": "markdown", "external": false, "page": 3, ...campos do tipo } ],
   "concepts": [ { "name": "termo", "definition": "definição curta segundo o material", "kind": "concept|definition|formula|procedure|fact", "page": 3 } ],
   "questions": [ { "type": "...", "concept": "nome de um conceito acima", "variant": "rótulo da ideia avaliada", "difficulty": 1-5, "prompt": "enunciado", "context": "texto de apoio (opcional)", "explanation": "por que a resposta é essa (raciocínio)", "hints": ["dica 1", "dica 2"], "page": 3, ...campos do tipo } ]
 }
 
+Campos extras das seções:
+- formula: "formula": "LaTeX sem $ (ex.: v = \\frac{\\Delta s}{\\Delta t})", "variables": [{"symbol": "v", "meaning": "velocidade média, em m/s"}], "body": "quando e por que usar"
+- worked_example: "body": "enunciado do problema", "steps": ["passo 1 com a conta", "passo 2", "resposta final"] (2 a 6 passos)
+- check: "check": {"prompt": "pergunta curta", "options": ["...", "...", "..."], "correct": índice a partir de 0, "explanation": "por que"}, "body": "" (pode ficar vazio)
+
 ${compact
-    ? `Seções: 1 intro, 1 ou 2 explanation, 1 example; termine com summary. Seja direto.
+    ? `Seções: 1 intro, 1 ou 2 explanation, 1 check, formula se o material tiver fórmula, 1 worked_example ou example; termine com summary. Seja direto.
 Questões: de 4 a 6, variando os tipos (prefira multiple_choice, true_false e fill_blank).`
-    : `Seções: 1 intro, 1 a 3 explanation, 1 ou 2 example, e se fizer sentido analogy, curiosity, tip (memorização), common_mistake; termine com summary.
+    : `Seções: 1 intro; 1 a 3 explanation, cada uma seguida de 1 check; formula para cada fórmula do material, seguida de worked_example; 1 ou 2 example; se fizer sentido analogy, curiosity, tip (memorização), common_mistake; termine com summary.
 Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 questões que avaliem a mesma ideia de formas diferentes (mesmo "variant").`}
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
@@ -70,7 +80,7 @@ Campos por tipo:
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
 - find_error: "steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"
 - essay: "modelAnswer": "resposta modelo", "rubric": ["critério 1", "critério 2"]`;
-  return { system, messages: [{ role: 'user', content: user }], maxTokens: compact ? 3000 : 6000, temperature: 0.4, json: true };
+  return { system, messages: [{ role: 'user', content: user }], maxTokens: compact ? 3500 : 7000, temperature: 0.4, json: true };
 }
 
 export interface GeneratedLesson {
@@ -105,6 +115,40 @@ export function cleanMd(s: string): string {
     .replace(/\[([^\]]+)\]\((?:https?|javascript|data):[^)]*\)/gi, '$1');
 }
 
+/** LaTeX for a formula card: drops `$` delimiters the model may add anyway. */
+const latex = (v: unknown): string => str(v, 300).replace(/^\$+|\$+$/g, '').trim();
+
+/**
+ * Extra fields of the interactive section kinds. Returns undefined for plain kinds and null when an
+ * interactive section is unusable (it is then dropped).
+ */
+function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonSection> | null | undefined {
+  if (kind === 'formula') {
+    const formula = latex(s['formula']);
+    if (!formula) return null;
+    const variables = (Array.isArray(s['variables']) ? s['variables'] : [])
+      .filter(isObj)
+      .map((v) => ({ symbol: latex(v['symbol']).slice(0, 40), meaning: str(v['meaning'], 200) }))
+      .filter((v) => v.symbol && v.meaning)
+      .slice(0, 8);
+    return { formula, variables };
+  }
+  if (kind === 'worked_example') {
+    const steps = strs(s['steps'], 1200).slice(0, 8);
+    return steps.length >= 2 ? { steps } : null;
+  }
+  if (kind === 'check') {
+    const c = isObj(s['check']) ? s['check'] : s;
+    const prompt = str(c['prompt'], 600);
+    const options = strs(c['options'], 300).slice(0, 5);
+    const correct = int(Array.isArray(c['correct']) ? c['correct'][0] : c['correct']);
+    if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
+    const explanation = str(c['explanation'], 800) || undefined;
+    return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
+  }
+  return undefined;
+}
+
 export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): GeneratedLesson {
   if (!isObj(raw)) throw new Error('A resposta não é um objeto JSON.');
   const pages = new Set(ctx.pages);
@@ -119,9 +163,11 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     if (!isObj(s)) continue;
     const kind = s['kind'] as LessonSection['kind'];
     const body = str(s['body'], 6000);
-    if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number]) || body.length < 10) continue;
+    if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number])) continue;
+    const extra = interactiveFields(kind, s);
+    if (extra === null || (!extra && body.length < 10)) continue;
     const external = s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length;
-    sections.push({ kind, title: str(s['title'], 120) || undefined, body, external, sourceRefs: ref(s['page']) });
+    sections.push({ kind, title: str(s['title'], 120) || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
   }
   if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new Error('A lição gerada não tem explicação.');
 
@@ -139,7 +185,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     if (!concept) {
       const kind = CONCEPT_KINDS.includes(c['kind'] as (typeof CONCEPT_KINDS)[number]) ? (c['kind'] as Concept['kind']) : 'concept';
       const unitId = ctx.lesson.unitId;
-      const trackId = ctx.existingConcepts[0]?.trackId ?? '';
+      const trackId = ctx.trackId;
       concept = { id: newId('cpt_'), trackId, unitId, name, definition, kind, sourceRefs: ref(c['page']) };
       byName.set(key, concept);
       newConcepts.push(concept);
