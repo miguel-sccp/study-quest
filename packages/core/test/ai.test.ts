@@ -9,6 +9,7 @@ import {
   extractJson,
   grade,
   isLocalAiKind,
+  LessonQualityError,
   parseGeneratedLesson,
   type AiTarget,
   type AiTransport,
@@ -17,6 +18,15 @@ import {
 import { memoryRepo, sampleTree } from './helpers';
 
 const base = { lessonId: 'l1', unitId: 'u1', conceptIds: ['c1'], sourceRefs: [] };
+
+/** Explicação de verdade (passa no mínimo de qualidade) para testes que olham outra coisa. */
+const LONG = 'A respiração celular acontece em etapas. Primeiro a glicose é quebrada no citoplasma, liberando um pouco de energia. Depois, dentro da mitocôndria, o ciclo de Krebs e a cadeia respiratória usam o oxigênio para produzir muito ATP. Por isso células que gastam muita energia, como as do músculo e do coração, têm muitas mitocôndrias. Um exemplo: quando você corre, as fibras musculares aumentam a respiração e pedem mais oxigênio, e é por isso que a respiração acelera. Sem oxigênio, a célula produz pouco ATP e acumula ácido lático, que causa a sensação de cansaço. Para lembrar: a mitocôndria é a usina da célula porque transforma a energia guardada nos alimentos em ATP, a moeda de energia que a célula gasta para se mover, crescer, fabricar proteínas e transportar substâncias. Quanto mais trabalho a célula faz, mais ATP precisa, e mais mitocôndrias ela tende a ter. Treinar exercícios aeróbicos, por exemplo, aumenta o número de mitocôndrias nos músculos.';
+const EXTRA_QS = [
+  { type: 'true_false', prompt: 'Células musculares têm muitas mitocôndrias.', answer: true },
+  { type: 'true_false', prompt: 'A cadeia respiratória dispensa oxigênio.', answer: false },
+];
+/** Acrescenta ao fim uma explicação longa e 2 questões. */
+const rich = <T extends { sections?: unknown[]; questions?: unknown[] }>(raw: T): T => ({ ...raw, sections: [...(raw.sections ?? []), { kind: 'explanation', body: LONG }], questions: [...(raw.questions ?? []), ...EXTRA_QS] });
 
 describe('buildQuestion (validation of generated questions)', () => {
   it('builds every type and the declared answer is graded correct', () => {
@@ -72,7 +82,7 @@ describe('parseGeneratedLesson', () => {
 
   it('parses interactive sections (formula, worked example, quick check) and drops broken ones', () => {
     const g = parseGeneratedLesson(
-      {
+      rich({
         sections: [
           { kind: 'intro', body: 'Vamos medir a velocidade média de um objeto.' },
           { kind: 'formula', title: 'Velocidade média', formula: '$v = \\frac{\\Delta s}{\\Delta t}$', variables: [{ symbol: 'v', meaning: 'velocidade média' }, { symbol: '', meaning: 'x' }], body: '' },
@@ -83,10 +93,10 @@ describe('parseGeneratedLesson', () => {
           { kind: 'check', body: '', check: { prompt: 'Resposta fora da lista?', options: ['a', 'b'], correct: 5 } },
         ],
         questions: [{ type: 'true_false', concept: 'Mitocôndria', prompt: 'A velocidade média é distância sobre tempo.', answer: true }],
-      },
+      }),
       ctx(),
     );
-    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'formula', 'worked_example', 'check']);
+    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'formula', 'worked_example', 'check', 'explanation']);
     expect(g.sections[1]!.formula).toBe('v = \\frac{\\Delta s}{\\Delta t}');
     expect(g.sections[1]!.variables).toEqual([{ symbol: 'v', meaning: 'velocidade média' }]);
     expect(g.sections[2]!.steps).toHaveLength(2);
@@ -94,7 +104,7 @@ describe('parseGeneratedLesson', () => {
   });
 
   it('keeps valid items, reuses concepts, drops bad page refs and reports rejected questions', () => {
-    const reply = '```json\n' + JSON.stringify({
+    const reply = '```json\n' + JSON.stringify(rich({
       sections: [
         { kind: 'intro', title: 'Introdução', body: 'A mitocôndria é a usina da célula.', page: 2 },
         { kind: 'explanation', body: 'Ela realiza a respiração celular e produz ATP.', page: 99 },
@@ -106,14 +116,14 @@ describe('parseGeneratedLesson', () => {
         { type: 'true_false', concept: 'ATP', prompt: 'ATP armazena energia.', answer: true, page: 2 },
         { type: 'multiple_choice', prompt: 'Qual?', options: ['A'], correct: [0] },
       ],
-    }) + '\n```';
+    })) + '\n```';
     const g = parseGeneratedLesson(extractJson(reply), ctx());
-    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'explanation', 'curiosity']);
+    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'explanation', 'curiosity', 'explanation']);
     expect(g.sections[1]!.sourceRefs).toEqual([]);
     expect(g.sections[2]!.external).toBe(true);
     expect(g.newConcepts.map((c) => c.name)).toEqual(['ATP']);
     expect(g.conceptIds).toContain('c1');
-    expect(g.questions).toHaveLength(1);
+    expect(g.questions).toHaveLength(3);
     expect(g.questions[0]!.conceptIds).toEqual([g.newConcepts[0]!.id]);
     expect(g.questions[0]!.sourceRefs[0]!.page).toBe(2);
     expect(g.rejected).toHaveLength(1);
@@ -124,13 +134,40 @@ describe('parseGeneratedLesson', () => {
 
   it('saves new concepts under the lesson track even when the unit has no concepts yet', () => {
     const c = { ...ctx(), existingConcepts: [], lesson: { ...ctx().lesson, conceptIds: [] } };
-    const g = parseGeneratedLesson({
+    const g = parseGeneratedLesson(rich({
       sections: [{ kind: 'explanation', body: 'A mitocôndria produz ATP para a célula.' }],
       concepts: [{ name: 'ATP', definition: 'Molécula de energia' }],
       questions: [{ type: 'true_false', concept: 'ATP', prompt: 'ATP armazena energia.', answer: true }],
-    }, c);
+    }), c);
     expect(g.newConcepts[0]!.trackId).toBe('t');
     expect(g.newConcepts[0]!.unitId).toBe('u1');
+  });
+
+  it('recusa lição vazia, genérica ou repetida e diz o que faltou', () => {
+    const weak = {
+      sections: [
+        { kind: 'intro', body: 'Nesta lição vamos aprender sobre a mitocôndria.' },
+        { kind: 'explanation', body: '...' },
+        { kind: 'explanation', body: 'A mitocôndria produz energia para a célula.' },
+        { kind: 'explanation', body: 'A mitocôndria produz energia para a célula.' },
+        { kind: 'summary', body: 'markdown' },
+      ],
+      questions: [{ type: 'true_false', prompt: 'A mitocôndria produz energia.', answer: true }],
+    };
+    let err: unknown;
+    try { parseGeneratedLesson(weak, ctx()); } catch (e) { err = e; }
+    expect(err).toBeInstanceOf(LessonQualityError);
+    expect((err as LessonQualityError).problems.join(' ')).toMatch(/pouco conteúdo/);
+    expect((err as LessonQualityError).problems.join(' ')).toMatch(/poucas questões/);
+    // Com conteúdo de verdade passa, e o texto genérico e o repetido somem.
+    const g = parseGeneratedLesson(rich(weak), ctx());
+    expect(g.sections.map((s) => s.kind)).toEqual(['explanation', 'explanation']);
+  });
+
+  it('o novo pedido conta à IA o que faltou na tentativa anterior', () => {
+    const req = buildLessonRequest(ctx(), { retryProblems: ['pouco conteúdo'] });
+    expect(req.messages[0]!.content).toContain('recusada por estes problemas: pouco conteúdo');
+    expect(req.system).toContain('QUALIDADE OBRIGATÓRIA');
   });
 
   it('fails when nothing usable came back', () => {

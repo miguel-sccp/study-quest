@@ -33,7 +33,7 @@ export const MAX_SOURCE_CHARS = 14_000;
 /** Models on the student's own computer write a few tokens per second: ask for a shorter lesson. */
 export const MAX_SOURCE_CHARS_LOCAL = 8_000;
 
-export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: boolean } = {}): AiRequest {
+export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: boolean; retryProblems?: string[] } = {}): AiRequest {
   const compact = !!opts.compact;
   const level = { beginner: 'iniciante', basic: 'com noções básicas', intermediate: 'intermediário', advanced: 'avançado' }[ctx.level ?? 'basic'];
   const system = [
@@ -50,7 +50,11 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
           'Toda fórmula do material vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
           'Use SOMENTE as informações do MATERIAL fornecido. Se acrescentar algo que não está no material (exemplo do cotidiano, curiosidade, analogia), marque a seção com "external": true.',
           'Nunca invente dados, datas, fórmulas ou números que não estejam no material. Se o material for insuficiente para algo, não gere esse item.',
+          'Se o MATERIAL estiver ilegível, cortado ou com pouco texto, NÃO devolva uma lição vazia: ensine o assunto do título da lição com conteúdo correto de livro didático e marque essas seções com "external": true.',
         ]),
+    'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
+    'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
+    'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
@@ -94,7 +98,10 @@ Campos por tipo:
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
 - find_error: "steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"
 - essay: "modelAnswer": "resposta modelo", "rubric": ["critério 1", "critério 2"]`;
-  return { system, messages: [{ role: 'user', content: user }], maxTokens: compact ? 3500 : 7000, temperature: 0.4, json: true };
+  const retry = opts.retryProblems?.length
+    ? `\n\nATENÇÃO: a tentativa anterior foi recusada por estes problemas: ${opts.retryProblems.join('; ')}. Gere a lição completa de novo, corrigindo isso.`
+    : '';
+  return { system, messages: [{ role: 'user', content: user + retry }], maxTokens: compact ? 3500 : 7000, temperature: retry ? 0.3 : 0.4, json: true };
 }
 
 export interface GeneratedLesson {
@@ -163,7 +170,54 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
   return undefined;
 }
 
-export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): GeneratedLesson {
+// ── Qualidade mínima da lição ────────────────────────────────────────────────
+// Às vezes a IA devolve um JSON válido mas sem conteúdo (seções de uma frase, texto genérico,
+// repetido ou de exemplo). Essas lições são recusadas e geradas de novo.
+
+/** A lição veio fraca: `problems` vai para o novo pedido, para a IA corrigir. */
+export class LessonQualityError extends Error {
+  constructor(readonly problems: string[]) {
+    super('A lição gerada veio incompleta: ' + problems.join('; ') + '.');
+  }
+}
+
+const PLACEHOLDER = /^(?:\.{2,}|…|markdown|texto|conteúdo|body|n\/?a|-+|tbd|todo|lorem ipsum.*)$/i;
+const GENERIC = /^(?:nesta (?:lição|seção)|neste (?:tópico|passo)|vamos (?:aprender|estudar|ver)|agora vamos)[^.!?]{0,80}[.!?:]?$/i;
+const TEACHING: LessonSection['kind'][] = ['intro', 'explanation', 'example', 'analogy', 'worked_example', 'formula', 'summary', 'common_mistake', 'tip'];
+
+const words = (s: string) => s.replace(/\$[^$]*\$/g, ' x ').split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length;
+const sectionText = (s: LessonSection) => [s.body, ...(s.steps ?? []), ...(s.variables ?? []).map((v) => v.meaning)].join(' ');
+
+/** Remove seções de enfeite: texto de exemplo, frase genérica sem conteúdo e seções repetidas. */
+export function dropWeakSections(sections: LessonSection[]): void {
+  const seen = new Set<string>();
+  const keep = sections.filter((s) => {
+    const body = s.body.trim();
+    const interactive = s.kind === 'check' || s.kind === 'formula' || s.kind === 'worked_example';
+    if (!interactive && (PLACEHOLDER.test(body) || GENERIC.test(body) || words(body) < 4)) return false;
+    const key = normalizeText(body).slice(0, 160);
+    if (key.length > 20 && seen.has(key)) return false;
+    if (key.length > 20) seen.add(key);
+    return true;
+  });
+  sections.splice(0, sections.length, ...keep);
+}
+
+/** O mínimo que uma lição precisa ter para valer a pena estudar. Lista vazia = ok. */
+export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean } = {}): string[] {
+  const p: string[] = [];
+  const teaching = sections.filter((s) => TEACHING.includes(s.kind));
+  const total = teaching.reduce((n, s) => n + words(sectionText(s)), 0);
+  const longest = Math.max(0, ...sections.filter((s) => s.kind === 'explanation' || s.kind === 'intro').map((s) => words(s.body)));
+  const minTotal = opts.compact ? 90 : 150;
+  if (total < minTotal) p.push(`pouco conteúdo (${total} palavras explicando; o mínimo é ${minTotal})`);
+  if (longest < (opts.compact ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
+  if (teaching.length < 2) p.push('poucas seções de ensino (precisa de introdução, explicação e resumo)');
+  if (questions.length < (opts.compact ? 2 : 3)) p.push(`poucas questões válidas (${questions.length})`);
+  return p;
+}
+
+export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: { compact?: boolean } = {}): GeneratedLesson {
   if (!isObj(raw)) throw new Error('A resposta não é um objeto JSON.');
   const pages = new Set(ctx.pages);
   const ref = (p: unknown, excerpt?: string): SourceRef[] => {
@@ -183,7 +237,8 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     const external = !ctx.topic && (s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length);
     sections.push({ kind, title: str(s['title'], 120) || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
   }
-  if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new Error('A lição gerada não tem explicação.');
+  dropWeakSections(sections);
+  if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new LessonQualityError(['a lição não tem explicação']);
 
   // Concepts: reuse existing ones by normalized name.
   const byName = new Map(ctx.existingConcepts.map((c) => [normalizeText(c.name), c]));
@@ -222,6 +277,8 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     }
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
+  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
+  if (problems.length) throw new LessonQualityError(problems);
   return { sections, newConcepts, conceptIds: [...conceptIds], questions, rejected };
 }
 
