@@ -54,7 +54,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDREREM2QzgwMDEwODM1QTYKUldTbU5RZ0JnR3pjVFVSaHdCejhNcXBINWUzZ1N1UXJsMm9WTUFDNkN5RkFyZERQOEt1RXN4ZTEK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNGQUM5NkM1QURFNTg3MTYKUldRV2grV3R4WmFzUHkxYXE4QUUwRUhhZ2NtejNVV3d1bitGUk5JdFBVenpZLzNLb1JnUlVHVUQK",
       "endpoints": [
         "https://github.com/miguel-sccp/study-quest-releases/releases/latest/download/latest.json"
       ],
