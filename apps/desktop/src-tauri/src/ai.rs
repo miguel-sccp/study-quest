@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 
-const SERVICE: &str = "study-quest";
+use crate::secrets::{self, SecretErr};
+
 
 #[derive(Serialize, Deserialize)]
 struct StoredSecret {
@@ -85,11 +86,11 @@ pub struct SecretStatus {
     base_url: Option<String>,
 }
 
-fn entry(provider_id: &str) -> Result<keyring::Entry, AiErr> {
+fn entry(provider_id: &str) -> Result<String, AiErr> {
     if provider_id.is_empty() || provider_id.len() > 80 || !provider_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
         return Err(err("bad_request", "Identificador de provedor inválido."));
     }
-    keyring::Entry::new(SERVICE, &format!("ai:{provider_id}")).map_err(|e| err("not_available", format!("Cofre de senhas do sistema indisponível: {e}")))
+    Ok(format!("ai:{provider_id}"))
 }
 
 /// Only HTTPS endpoints, or plain HTTP on this machine (local model servers).
@@ -123,14 +124,17 @@ pub fn secret_set(provider_id: &str, kind: &str, api_key: &str, base_url: Option
         _ => return Err(err("bad_request", "Tipo de provedor desconhecido.")),
     };
     let data = serde_json::to_string(&StoredSecret { api_key: key.to_string(), base_url }).map_err(|e| err("bad_request", e.to_string()))?;
-    entry(provider_id)?.set_password(&data).map_err(|e| err("not_available", format!("Não foi possível guardar a chave no cofre do sistema: {e}")))
+    secrets::set(&entry(provider_id)?, &data).map_err(|e| match e {
+        SecretErr::Other(e) => err("not_available", format!("Não foi possível guardar a chave no cofre do sistema: {e}")),
+        SecretErr::NoEntry => err("not_available", "Não foi possível guardar a chave."),
+    })
 }
 
 fn load(provider_id: &str) -> Result<StoredSecret, AiErr> {
-    match entry(provider_id)?.get_password() {
+    match secrets::get(&entry(provider_id)?) {
         Ok(s) => serde_json::from_str(&s).map_err(|_| err("no_key", "Chave armazenada em formato inesperado; cadastre-a novamente.")),
-        Err(keyring::Error::NoEntry) => Err(err("no_key", "Nenhuma chave cadastrada para este provedor.")),
-        Err(e) => Err(err("not_available", format!("Cofre de senhas do sistema indisponível: {e}"))),
+        Err(SecretErr::NoEntry) => Err(err("no_key", "Nenhuma chave cadastrada para este provedor.")),
+        Err(SecretErr::Other(e)) => Err(err("not_available", format!("Cofre de senhas do sistema indisponível: {e}"))),
     }
 }
 
@@ -143,9 +147,9 @@ pub fn secret_status(provider_id: &str) -> Result<SecretStatus, AiErr> {
 }
 
 pub fn secret_delete(provider_id: &str) -> Result<(), AiErr> {
-    match entry(provider_id)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(err("not_available", e.to_string())),
+    match secrets::delete(&entry(provider_id)?) {
+        Ok(()) | Err(SecretErr::NoEntry) => Ok(()),
+        Err(SecretErr::Other(e)) => Err(err("not_available", e)),
     }
 }
 

@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Home, Moon, Plus, RotateCcw, Settings, Sun, Trophy } from 'lucide-react';
+import { BookOpen, CalendarCheck, Home, Menu, Moon, Plus, RotateCcw, Settings, Sun, Trophy, Users } from 'lucide-react';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -17,10 +17,12 @@ import { ExamsPage } from './pages/ExamsPage';
 import { MockExamPage } from './pages/MockExamPage';
 import { Onboarding } from './pages/Onboarding';
 import { AchievementsPage } from './pages/AchievementsPage';
+import { ClassesPage } from './pages/ClassesPage';
 
 const NAV = [
   { to: '/', label: 'Início', icon: Home, end: true },
   { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
+  { to: '/turmas', label: 'Turmas', icon: Users },
   { to: '/revisar', label: 'Revisar', icon: RotateCcw },
   { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
   { to: '/conquistas', label: 'Conquistas', icon: Trophy },
@@ -34,9 +36,10 @@ export function App() {
   if (loading) return null;
   if (!profile.onboarded) return <Onboarding />;
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col md:flex-row">
       {!focus && <Sidebar />}
-      <main className="min-w-0 flex-1 overflow-y-auto">
+      {!focus && <MobileTopBar />}
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
@@ -50,8 +53,11 @@ export function App() {
           <Route path="/simulado/:id" element={<MockExamPage />} />
           <Route path="/conquistas" element={<AchievementsPage />} />
           <Route path="/configuracoes" element={<SettingsPage />} />
+          <Route path="/turmas" element={<ClassesPage />} />
+          <Route path="/mais" element={<MorePage />} />
         </Routes>
       </main>
+      {!focus && <MobileTabBar />}
     </div>
   );
 }
@@ -62,7 +68,7 @@ function Sidebar() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
+    <aside className="hidden w-60 shrink-0 flex-col md:flex border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
       <div className="mb-6 flex items-center gap-2.5 px-3">
         <Logo />
         <span className="text-[16px] font-semibold tracking-tight">Study Quest</span>
@@ -99,5 +105,77 @@ function ThemeToggle() {
     <button type="button" onClick={() => setChoice(dark ? 'light' : 'dark')} className="mt-4 flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
       {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? 'Usar tema claro' : 'Usar tema escuro'}
     </button>
+  );
+}
+
+// ── Celular: barra de cima e abas embaixo (telas estreitas) ─────────────────
+const TABS = [
+  { to: '/', label: 'Início', icon: Home, end: true },
+  { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
+  { to: '/turmas', label: 'Turmas', icon: Users },
+  { to: '/revisar', label: 'Revisar', icon: RotateCcw },
+  { to: '/mais', label: 'Mais', icon: Menu },
+];
+
+function MobileTopBar() {
+  return (
+    <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
+      <Logo size={24} />
+      <span className="flex-1 text-[15px] font-semibold tracking-tight">Study Quest</span>
+      <ThemeIcon />
+    </div>
+  );
+}
+
+function MobileTabBar() {
+  return (
+    <nav className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] md:hidden">
+      {TABS.map((n) => (
+        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px]', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
+          <n.icon className="size-5" strokeWidth={1.8} /> {n.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function ThemeIcon() {
+  const { resolved, setChoice } = useTheme();
+  const dark = resolved === 'dark';
+  return (
+    <button type="button" aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'} onClick={() => setChoice(dark ? 'light' : 'dark')} className="rounded-full p-2 text-ink-300 hover:bg-ink-800">
+      {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  );
+}
+
+function MorePage() {
+  const { study } = useApp();
+  const { profile } = useProfile();
+  const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
+  const s = stats.data;
+  const items = [
+    { to: '/importar', label: 'Importar material', icon: Plus },
+    { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
+    { to: '/conquistas', label: 'Conquistas', icon: Trophy },
+    { to: '/configuracoes', label: 'Configurações', icon: Settings },
+  ];
+  return (
+    <div className="mx-auto max-w-md space-y-4 px-4 py-6">
+      <div className="rounded-2xl bg-ink-850 p-4">
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
+          <span className="text-ink-400">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+        </div>
+        <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
+      </div>
+      <nav className="overflow-hidden rounded-2xl bg-ink-850">
+        {items.map((n) => (
+          <NavLink key={n.to} to={n.to} className="flex h-12 items-center gap-3 border-b border-ink-700 px-4 text-[15px] last:border-0 hover:bg-ink-800">
+            <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> {n.label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
   );
 }

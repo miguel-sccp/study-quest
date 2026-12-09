@@ -162,7 +162,7 @@ function MockReport({ data }: { data: Data }) {
   const weak = [...byUnit.entries()].filter(([, u]) => u.score / u.total < cfg.targetPct / 100).sort((a, b) => a[1].score / a[1].total - b[1].score / b[1].total);
   const answers = data.rec.answers as Record<string, Answer | null>;
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <Link to="/provas" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> Provas e simulados</Link>
       <Card className={cx('mb-6 flex flex-wrap items-center gap-6', hit ? 'border-brand-500/40' : 'border-danger-500/40')}>
         <div className={cx('text-5xl font-bold', hit ? 'text-brand-300' : 'text-danger-400')}>{pct}%</div>
