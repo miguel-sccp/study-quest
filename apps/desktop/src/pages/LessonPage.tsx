@@ -11,7 +11,7 @@ import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
-import { GenerateLessonButton } from '../ui/GenerateContent';
+import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
 
 export function LessonPage() {
   const { id } = useParams();
@@ -125,6 +125,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
 
   return (
     <StepReader
+      key={lesson.status}
       lesson={lesson}
       subtitle={`${view.tree.track.title} · ${unit.title}`}
       onExit={exit}
@@ -158,6 +159,8 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
   const [i, setI] = useState(0);
   // A lesson that is only the material's text reads as one page; generated lessons go step by step.
   const plain = lesson.status === 'needs_content';
+  // Lição de matéria e tema que a IA ainda não escreveu.
+  const toPrepare = plain && lesson.origin === 'ai';
   const [all, setAll] = useState(plain);
   const total = Math.max(1, steps.length);
   const last = all || i >= steps.length - 1;
@@ -201,14 +204,15 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
       </div>
 
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-36 pt-6 sm:px-6 sm:pt-10">
-        {lesson.status === 'needs_content' && (
+        {toPrepare && <PrepareTopicLesson lesson={lesson} />}
+        {lesson.status === 'needs_content' && !toPrepare && (
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl bg-ink-850 px-5 py-4">
             <span className="min-w-60 flex-1 text-[14px] text-ink-300">Esta lição mostra só o texto do seu material. Gere uma lição interativa com explicações, fórmulas, exemplos passo a passo e exercícios.</span>
             <GenerateLessonButton lessonId={lesson.id} />
           </div>
         )}
-        {steps.length === 0 && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
-        {all ? (
+        {steps.length === 0 && !toPrepare && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
+        {toPrepare ? null : all ? (
           <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} />)}</div>
         ) : step ? (
           <div key={i} className="animate-fade-up">
@@ -217,7 +221,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         ) : null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">
+      {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           {!all && i > 0 ? (
             <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> Voltar</Button>
@@ -233,7 +237,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             <Button size="lg" onClick={onFinishReading}>Concluir leitura</Button>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -19,3 +19,4 @@ export * from './services/study';
 export * from './ai/types';
 export * from './ai/router';
 export * from './ai/generate';
+export * from './ai/topic';

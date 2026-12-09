@@ -21,6 +21,13 @@ import {
   type LessonGenContext,
   type Question,
   type Repo,
+  TOPIC_GOAL_TITLE,
+  buildTopicOutlineRequest,
+  parseTopicOutline,
+  type TopicInput,
+  type TopicOutline,
+  topicFocusFromDescription,
+  topicLevelFromDescription,
 } from '@sq/core';
 import { isTauri } from '../platform/env';
 import { builtinChat } from './builtin-ai';
@@ -165,7 +172,26 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
     if (from != null && to != null) for (let p = from; p <= to; p++) pages.add(p);
     parts.push(from != null ? `[p. ${from}] ${s.body}` : s.body);
   }
-  if (!parts.join('').trim()) throw new Error('Esta lição não tem texto do material para servir de base.');
+  if (!parts.join('').trim()) {
+    // Trilha de matéria e tema (sem material): a IA ensina a partir do objetivo da lição.
+    if (tree && !tree.track.materialId) {
+      const subject = (await repo.listSubjects()).find((x) => x.id === tree.track.subjectId);
+      const goal = lesson.sections.find((s) => s.title === TOPIC_GOAL_TITLE)?.body ?? '';
+      return {
+        trackId: unit.trackId,
+        trackTitle: tree.track.title,
+        unitTitle: unit.title,
+        lesson,
+        sourceText: '',
+        materialId: null,
+        pages: [],
+        existingConcepts: tree.concepts.filter((c) => c.unitId === unit.id),
+        level: topicLevelFromDescription(tree.track.description),
+        topic: { subject: subject?.name ?? '', goal, focus: topicFocusFromDescription(tree.track.description) },
+      };
+    }
+    throw new Error('Esta lição não tem texto do material para servir de base.');
+  }
   return {
     trackId: unit.trackId,
     trackTitle: tree?.track.title ?? '',
@@ -194,4 +220,11 @@ export async function generateLesson(repo: Repo, router: AiRouter, ctx: LessonGe
 export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): Promise<string> {
   const r = await router.chat('tutor', buildTutorRequest(opts));
   return r.text.replace(/<\/?[a-z][^>]*>/gi, '');
+}
+
+/** Estudar por matéria e tema: a IA monta o sumário (unidades e lições); as lições são geradas ao abrir. */
+export async function outlineTopic(router: AiRouter, input: TopicInput): Promise<{ outline: TopicOutline; providerName: string }> {
+  const req = buildTopicOutlineRequest(input);
+  const res = await router.chat('outline', req, { parse: (r) => parseTopicOutline(extractJson(r.text), input) });
+  return { outline: res.value, providerName: res.providerName };
 }

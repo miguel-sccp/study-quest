@@ -361,7 +361,7 @@ function PublishModal({ open, onClose, c, onDone }: { open: boolean; onClose: ()
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button disabled={!trackId} loading={go.isPending} onClick={() => go.mutate()}>Publicar</Button></>}
     >
       {options.isLoading ? <Spinner /> : options.data?.length === 0 ? (
-        <p className="text-sm text-ink-300">Você ainda não tem trilhas. <Link className="text-brand-400" to="/importar" onClick={onClose}>Importe um material</Link> primeiro.</p>
+        <p className="text-sm text-ink-300">Você ainda não tem trilhas. <Link className="text-brand-400" to="/estudar" onClick={onClose}>Escolha um tema</Link> ou <Link className="text-brand-400" to="/importar" onClick={onClose}>importe um material</Link> primeiro.</p>
       ) : (
         <Field label="Trilha" hint="Vão o texto, as lições e as questões. O material original (PDF) e o seu progresso não são enviados.">
           <Select value={trackId} onChange={(e) => setTrackId(e.target.value)}>

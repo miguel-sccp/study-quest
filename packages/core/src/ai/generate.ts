@@ -20,6 +20,8 @@ export interface LessonGenContext {
   /** Concepts already known for the unit (reused by name instead of duplicated). */
   existingConcepts: Concept[];
   level?: 'beginner' | 'basic' | 'intermediate' | 'advanced';
+  /** Trilha montada a partir de matéria e tema, sem material: a IA ensina com o próprio conhecimento. */
+  topic?: { subject: string; goal: string; focus?: string };
 }
 
 const SECTION_KINDS = ['intro', 'explanation', 'example', 'analogy', 'curiosity', 'tip', 'common_mistake', 'summary', 'formula', 'worked_example', 'check'] as const;
@@ -38,20 +40,32 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'Você é um professor que prepara lições curtas, claras, corretas e interativas em português do Brasil para um estudante ' + level + '.',
     'A lição é mostrada em passos, um de cada vez: cada seção é um passo curto (no máximo 3 parágrafos curtos), com uma ideia só. Fale direto com o estudante, com exemplos concretos.',
     'Depois de cada ideia importante, coloque uma seção "check" (pergunta rápida) para o estudante conferir se entendeu antes de seguir.',
-    'Toda fórmula do material vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
-    'Use SOMENTE as informações do MATERIAL fornecido. Se acrescentar algo que não está no material (exemplo do cotidiano, curiosidade, analogia), marque a seção com "external": true.',
-    'Nunca invente dados, datas, fórmulas ou números que não estejam no material. Se o material for insuficiente para algo, não gere esse item.',
+    ...(ctx.topic
+      ? [
+          'Toda fórmula importante do tema vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
+          'Não há material do estudante: ensine com conteúdo correto e consolidado, como nos bons livros didáticos (BNCC, ENEM e vestibulares quando fizer sentido). Fique no objetivo da lição.',
+          'Nunca invente dados, datas, nomes ou números de que não tenha certeza. Confira cada conta antes de escrever. Não use "external" nem "page".',
+        ]
+      : [
+          'Toda fórmula do material vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
+          'Use SOMENTE as informações do MATERIAL fornecido. Se acrescentar algo que não está no material (exemplo do cotidiano, curiosidade, analogia), marque a seção com "external": true.',
+          'Nunca invente dados, datas, fórmulas ou números que não estejam no material. Se o material for insuficiente para algo, não gere esse item.',
+        ]),
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
   const user = `TRILHA: ${ctx.trackTitle}
 UNIDADE: ${ctx.unitTitle}
 LIÇÃO: ${ctx.lesson.title}
-
+${ctx.topic
+    ? `MATÉRIA: ${ctx.topic.subject}
+OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}
+(Sem material do estudante: explique o tema do zero.)`
+    : `
 MATERIAL (marcadores [p. N] indicam a página):
 """
 ${ctx.sourceText.slice(0, compact ? MAX_SOURCE_CHARS_LOCAL : MAX_SOURCE_CHARS)}
-"""
+"""`}
 
 Gere um JSON com este formato:
 {
@@ -166,7 +180,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number])) continue;
     const extra = interactiveFields(kind, s);
     if (extra === null || (!extra && body.length < 10)) continue;
-    const external = s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length;
+    const external = !ctx.topic && (s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length);
     sections.push({ kind, title: str(s['title'], 120) || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
   }
   if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new Error('A lição gerada não tem explicação.');
