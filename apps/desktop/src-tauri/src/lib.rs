@@ -1,5 +1,6 @@
 mod ai;
 mod db;
+mod mobile_update;
 mod secrets;
 
 use serde_json::{Map, Value};
@@ -74,9 +75,16 @@ async fn ai_list_models(query: ai::ModelQuery) -> Result<Vec<String>, ai::AiErr>
     ai::list_models(query).await
 }
 
+/// Android: newer APK published? (see mobile_update.rs)
+#[tauri::command]
+async fn mobile_update_check(app: tauri::AppHandle) -> Result<Option<mobile_update::Manifest>, String> {
+    let current = app.package_info().version.to_string();
+    mobile_update::check(&current).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
     // Atualização automática só no desktop (no Android o APK é instalado à mão).
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
@@ -95,6 +103,7 @@ pub fn run() {
             db_info,
             db_backup_now,
             save_export,
+            mobile_update_check,
             ai_secret_set,
             ai_secret_status,
             ai_secret_delete,
