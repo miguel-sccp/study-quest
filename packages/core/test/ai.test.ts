@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUILTIN_AI_ID,
   AiError,
   AiRouter,
   applyGeneratedLesson,
@@ -151,6 +152,7 @@ describe('parseGeneratedLesson', () => {
 describe('AiRouter', () => {
   async function setup() {
     const { repo } = await memoryRepo();
+    await repo.deleteAiProvider(BUILTIN_AI_ID);
     await sampleTree(repo);
     const now = new Date().toISOString();
     await repo.saveAiProvider({ id: 'p1', kind: 'openai', name: 'Primário', model: 'm1', baseUrl: null, params: { priceInPerM: 1, priceOutPerM: 2 }, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: now });
@@ -199,6 +201,7 @@ describe('AiRouter', () => {
 
   it('passes a local server address to the transport and costs nothing', async () => {
     const { repo } = await memoryRepo();
+    await repo.deleteAiProvider(BUILTIN_AI_ID);
     const now = new Date().toISOString();
     // Even a price left in params is ignored: a model running on the student's computer is free.
     await repo.saveAiProvider({ id: 'loc', kind: 'ollama', name: 'Ollama', model: 'llama3.2', baseUrl: 'http://localhost:11434/v1', params: { priceInPerM: 5 }, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: now });
@@ -215,6 +218,24 @@ describe('AiRouter', () => {
 
   it('errors clearly without providers', async () => {
     const { repo } = await memoryRepo();
+    await repo.deleteAiProvider(BUILTIN_AI_ID);
     await expect(new AiRouter(repo, async () => ({ text: '', tokensIn: 0, tokensOut: 0, model: '' })).chat('t', { messages: [], maxTokens: 1 })).rejects.toMatchObject({ code: 'no_provider' });
+  });
+});
+
+describe('IA do Study Quest (pronta)', () => {
+  it('vem ligada e em primeiro lugar, sem chave', async () => {
+    const { repo } = await memoryRepo();
+    const list = await new AiRouter(repo, async () => { throw new Error('x'); }).activeProviders();
+    expect(list[0]).toMatchObject({ id: BUILTIN_AI_ID, kind: 'studyquest', enabled: true });
+  });
+
+  it('continua existindo ao restaurar um backup antigo', async () => {
+    const { repo } = await memoryRepo();
+    const backup = await repo.exportBackup();
+    backup.version = 2;
+    backup.tables['ai_provider'] = [];
+    await repo.importBackup(backup);
+    expect((await repo.listAiProviders()).map((p) => p.id)).toContain(BUILTIN_AI_ID);
   });
 });
