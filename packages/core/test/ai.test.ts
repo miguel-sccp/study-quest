@@ -118,6 +118,10 @@ describe('parseGeneratedLesson', () => {
     const c = ctx();
     c.sourceText = 'x'.repeat(50_000);
     expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(17_000);
+    const compact = buildLessonRequest(c, { compact: true });
+    expect(compact.messages[0]!.content.length).toBeLessThan(10_000);
+    expect(compact.maxTokens).toBe(3000);
+    expect(compact.messages[0]!.content).toContain('de 4 a 6');
   });
 });
 
