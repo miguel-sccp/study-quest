@@ -26,8 +26,11 @@ const QUESTION_TYPES = ['multiple_choice', 'true_false', 'fill_blank', 'short_an
 
 /** Material text sent to the AI is capped; the lesson already corresponds to a few pages. */
 export const MAX_SOURCE_CHARS = 14_000;
+/** Models on the student's own computer write a few tokens per second: ask for a shorter lesson. */
+export const MAX_SOURCE_CHARS_LOCAL = 8_000;
 
-export function buildLessonRequest(ctx: LessonGenContext): AiRequest {
+export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: boolean } = {}): AiRequest {
+  const compact = !!opts.compact;
   const level = { beginner: 'iniciante', basic: 'com noções básicas', intermediate: 'intermediário', advanced: 'avançado' }[ctx.level ?? 'basic'];
   const system = [
     'Você é um professor que prepara lições curtas, claras e corretas em português do Brasil para um estudante ' + level + '.',
@@ -42,7 +45,7 @@ LIÇÃO: ${ctx.lesson.title}
 
 MATERIAL (marcadores [p. N] indicam a página):
 """
-${ctx.sourceText.slice(0, MAX_SOURCE_CHARS)}
+${ctx.sourceText.slice(0, compact ? MAX_SOURCE_CHARS_LOCAL : MAX_SOURCE_CHARS)}
 """
 
 Gere um JSON com este formato:
@@ -52,8 +55,11 @@ Gere um JSON com este formato:
   "questions": [ { "type": "...", "concept": "nome de um conceito acima", "variant": "rótulo da ideia avaliada", "difficulty": 1-5, "prompt": "enunciado", "context": "texto de apoio (opcional)", "explanation": "por que a resposta é essa (raciocínio)", "hints": ["dica 1", "dica 2"], "page": 3, ...campos do tipo } ]
 }
 
-Seções: 1 intro, 1 a 3 explanation, 1 ou 2 example, e se fizer sentido analogy, curiosity, tip (memorização), common_mistake; termine com summary.
-Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 questões que avaliem a mesma ideia de formas diferentes (mesmo "variant").
+${compact
+    ? `Seções: 1 intro, 1 ou 2 explanation, 1 example; termine com summary. Seja direto.
+Questões: de 4 a 6, variando os tipos (prefira multiple_choice, true_false e fill_blank).`
+    : `Seções: 1 intro, 1 a 3 explanation, 1 ou 2 example, e se fizer sentido analogy, curiosity, tip (memorização), common_mistake; termine com summary.
+Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 questões que avaliem a mesma ideia de formas diferentes (mesmo "variant").`}
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
@@ -64,7 +70,7 @@ Campos por tipo:
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
 - find_error: "steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"
 - essay: "modelAnswer": "resposta modelo", "rubric": ["critério 1", "critério 2"]`;
-  return { system, messages: [{ role: 'user', content: user }], maxTokens: 6000, temperature: 0.4, json: true };
+  return { system, messages: [{ role: 'user', content: user }], maxTokens: compact ? 3000 : 6000, temperature: 0.4, json: true };
 }
 
 export interface GeneratedLesson {
