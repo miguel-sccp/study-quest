@@ -91,7 +91,8 @@ describe('recommendedModel', () => {
     const { recommendedModel } = await import('./ai');
     expect(recommendedModel('groq', ['llama-3.1-8b-instant', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'])).toBe('openai/gpt-oss-120b');
     expect(recommendedModel('groq', ['llama-3.1-8b-instant', 'qwen/qwen3.8-27b'])).toBe('qwen/qwen3.8-27b');
-    expect(recommendedModel('ollama', ['llama3.1:8b', 'qwen2.5:14b', 'gemma3:4b'])).toBe('qwen2.5:14b');
+    expect(recommendedModel('ollama', ['llama3.1:8b', 'qwen2.5:14b', 'gemma3:4b'])).toBe('llama3.1:8b');
+    expect(recommendedModel('ollama', ['qwen2.5:14b', 'gemma3:27b'])).toBe('qwen2.5:14b');
     expect(recommendedModel('gemini', ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.0-pro'])).toBe('gemini-3.0-pro');
     expect(recommendedModel('anthropic', ['claude-haiku-5-5', 'claude-sonnet-4-5', 'claude-sonnet-5-5'])).toBe('claude-sonnet-5-5');
     expect(recommendedModel('openai', [])).toBeNull();

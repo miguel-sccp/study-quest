@@ -174,7 +174,7 @@ fn classify(status: u16) -> &'static str {
 fn ollama_ctx(req: &Request) -> u32 {
     let chars: usize = req.system.as_deref().map_or(0, str::len) + req.messages.iter().map(|m| m.content.len()).sum::<usize>();
     let need = (chars / 3) as u32 + req.max_tokens + 512;
-    need.div_ceil(2048).saturating_mul(2048).clamp(8192, 32768)
+    need.div_ceil(2048).saturating_mul(2048).clamp(4096, 32768)
 }
 
 /// Ollama's own API lives at the server root; the saved address may end in the OpenAI-style `/v1`.
@@ -219,6 +219,8 @@ fn build_body(kind: &str, model: &str, req: &Request) -> Value {
                 "model": model,
                 "messages": msgs,
                 "stream": false,
+                // Keep the model in memory between lessons: loading it again takes a while on most PCs.
+                "keep_alive": "30m",
                 "options": { "temperature": temperature, "num_predict": req.max_tokens, "num_ctx": ollama_ctx(req) },
             });
             if req.json {
@@ -559,7 +561,7 @@ mod tests {
         assert!(is_local("ollama") && is_local("lmstudio") && !is_local("groq"));
         let b = build_body("ollama", "m", &Request { json: true, ..sample_req() });
         assert_eq!((b["format"].as_str(), b["stream"].as_bool()), (Some("json"), Some(false)));
-        assert_eq!(b["options"]["num_ctx"], 8192);
+        assert_eq!(b["options"]["num_ctx"], 4096);
         let long = Request { messages: vec![Message { role: "user".into(), content: "x".repeat(14_000) }], max_tokens: 6000, ..sample_req() };
         assert_eq!(ollama_ctx(&long), 12288);
         assert_eq!(ollama_host("http://localhost:11434/v1/"), "http://localhost:11434");

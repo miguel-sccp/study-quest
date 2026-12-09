@@ -49,7 +49,7 @@ export class AiRouter {
   async chat<T = string>(
     task: string,
     req: AiRequest,
-    opts: { parse?: (r: AiResponse) => T; providers?: AiProviderRecord[] } = {},
+    opts: { parse?: (r: AiResponse) => T; providers?: AiProviderRecord[]; requestFor?: (p: AiProviderRecord) => AiRequest } = {},
   ): Promise<AiCallResult & { value: T; attempts: AiAttempt[] }> {
     const providers = opts.providers ?? (await this.activeProviders());
     if (!providers.length) throw new AiError('no_provider', AI_ERROR_TEXT.no_provider);
@@ -65,7 +65,7 @@ export class AiRouter {
       }
       let res: AiResponse | null = null;
       try {
-        res = await this.transport({ providerId: p.id, kind: p.kind as AiProviderKind, model: p.model, baseUrl: p.baseUrl }, req);
+        res = await this.transport({ providerId: p.id, kind: p.kind as AiProviderKind, model: p.model, baseUrl: p.baseUrl }, opts.requestFor ? opts.requestFor(p) : req);
         const value = opts.parse ? opts.parse(res) : (res.text as T);
         const costUsd = estimateCost(p, res.tokensIn, res.tokensOut);
         await this.repo.logAiUsage({ providerId: p.id, task, model: res.model || p.model, tokensIn: res.tokensIn, tokensOut: res.tokensOut, costUsd, ok: true, errorCode: null });
