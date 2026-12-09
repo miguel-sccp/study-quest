@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+*.log
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+apps/desktop/src-tauri/gen/
+*.sqlite
+*.db
+.env
+.env.*
+apps/desktop/public/vendor/
