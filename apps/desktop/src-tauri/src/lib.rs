@@ -76,9 +76,11 @@ async fn ai_list_models(query: ai::ModelQuery) -> Result<Vec<String>, ai::AiErr>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
+    let builder = tauri::Builder::default();
+    // Atualização automática só no desktop (no Android o APK é instalado à mão).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
+    builder
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             secrets::init(dir.clone());
