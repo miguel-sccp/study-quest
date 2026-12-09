@@ -1,5 +1,9 @@
 /** Provider-agnostic AI types. Keys never appear here: transports resolve them natively. */
-export type AiProviderKind = 'openai' | 'anthropic' | 'gemini' | 'groq' | 'ollama' | 'lmstudio';
+export type AiProviderKind = 'studyquest' | 'openai' | 'anthropic' | 'gemini' | 'groq' | 'ollama' | 'lmstudio';
+
+/** The ready-to-use AI served by the Study Quest server: no key, needs the student's account, daily quota. */
+export const BUILTIN_AI_ID = 'aip_studyquest';
+export const BUILTIN_AI_KIND: AiProviderKind = 'studyquest';
 
 /** Model servers running on the student's own computer: no key required and no cost. */
 export const LOCAL_AI_KINDS: readonly AiProviderKind[] = ['ollama', 'lmstudio'];
@@ -37,7 +41,9 @@ export type AiErrorCode =
   | 'timeout'
   | 'bad_request'
   | 'invalid_response'
-  | 'budget';
+  | 'budget'
+  | 'login'
+  | 'quota';
 
 export class AiError extends Error {
   constructor(
@@ -74,4 +80,6 @@ export const AI_ERROR_TEXT: Record<AiErrorCode, string> = {
   bad_request: 'O provedor recusou a solicitação (verifique o nome do modelo).',
   invalid_response: 'A resposta da IA veio em formato inválido.',
   budget: 'Limite mensal de gastos com IA atingido.',
+  login: 'Entre na sua conta (menu Turmas) para usar a IA do Study Quest.',
+  quota: 'Você chegou ao limite de uso de hoje da IA do Study Quest. Amanhã libera de novo.',
 };
