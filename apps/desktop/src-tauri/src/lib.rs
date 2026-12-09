@@ -76,6 +76,8 @@ async fn ai_list_models(query: ai::ModelQuery) -> Result<Vec<String>, ai::AiErr>
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let db = db::Db::open(&dir).map_err(|e| format!("Não foi possível abrir o banco de dados em {}: {e}", dir.display()))?;
