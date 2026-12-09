@@ -22,6 +22,18 @@ jobs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+      # Fail in seconds (not after a 7-minute build) when the token cannot publish.
+      - name: Conferir token de publicação
+        env:
+          RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          token=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          echo "::add-mask::$token"
+          perm=$(curl -s -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" https://api.github.com/repos/miguel-sccp/study-quest-releases | jq -r '.permissions.push // "sem acesso"')
+          if [ "$perm" != "true" ]; then
+            echo "::error::O segredo RELEASES_TOKEN não consegue publicar em miguel-sccp/study-quest-releases ($perm). Gere um token novo com acesso a esse repositório e permissão Contents: Read and write."
+            exit 1
+          fi
       - id: v
         # major.minor from tauri.conf.json, patch = this workflow's run number (always increasing).
         run: |
@@ -58,18 +70,23 @@ jobs:
           cd apps/desktop/src-tauri
           jq --arg v "${{ needs.version.outputs.version }}" '.version = $v' tauri.conf.json > t.json && mv t.json tauri.conf.json
       # A key saved from PowerShell can carry a UTF-8 BOM or line breaks, which the signer rejects.
-      - name: Chave de assinatura
+      - name: Chave de assinatura e token
         shell: bash
         env:
           RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
+          token=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          if [ -z "$token" ]; then echo "::error::Segredo RELEASES_TOKEN vazio"; exit 1; fi
+          echo "::add-mask::$token"
+          echo "RELEASES_TOKEN_CLEAN=$token" >> "$GITHUB_ENV"
           key=$(printf '%s' "$RAW_KEY" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
           if [ -z "$key" ]; then echo "::error::Segredo TAURI_SIGNING_PRIVATE_KEY vazio"; exit 1; fi
           echo "::add-mask::$key"
           echo "TAURI_SIGNING_PRIVATE_KEY=$key" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GITHUB_TOKEN: ${{ env.RELEASES_TOKEN_CLEAN }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: apps/desktop
