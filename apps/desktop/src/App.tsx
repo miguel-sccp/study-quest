@@ -5,6 +5,7 @@ import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
 import { cx, Logo, Progress } from './ui/kit';
+import { UpdateBanner } from './ui/Updater';
 import { Dashboard } from './pages/Dashboard';
 import { Library } from './pages/Library';
 import { ImportWizard } from './pages/ImportWizard';
@@ -40,6 +41,7 @@ export function App() {
       {!focus && <Sidebar />}
       {!focus && <MobileTopBar />}
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {!focus && <UpdateBanner />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
