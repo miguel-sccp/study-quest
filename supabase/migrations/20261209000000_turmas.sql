@@ -164,3 +164,10 @@ create policy "dono remove trilha" on public.class_tracks
   for delete to authenticated using (public.is_class_owner(class_id));
 
 revoke all on public.profiles, public.classes, public.class_members, public.class_tracks from anon;
+
+-- Projetos novos do Supabase não dão acesso às tabelas automaticamente: as regras acima (RLS)
+-- decidem QUAIS linhas cada pessoa vê; estes GRANTs liberam O QUE o usuário logado pode fazer.
+grant select, update on public.profiles to authenticated;
+grant select, update, delete on public.classes to authenticated;
+grant select, delete on public.class_members to authenticated;
+grant select, insert, update, delete on public.class_tracks to authenticated;
