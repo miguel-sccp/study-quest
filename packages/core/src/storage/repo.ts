@@ -20,6 +20,7 @@ import type {
 import { newId, nowIso } from '../util/id';
 import type { Row, SqlDriver, SqlValue, Statement } from './db';
 import { migrate } from './db';
+import { BUILTIN_AI_INSERT } from './schema';
 
 /** A full track as created by the structuring step (import or AI generation). */
 export interface TrackTree {
@@ -570,6 +571,8 @@ export class Repo {
         });
       }
     }
+    // Backups from before the ready AI existed must not remove it.
+    if ((b.version ?? 0) < 3) stmts.push({ sql: BUILTIN_AI_INSERT });
     await this.db.batch(stmts);
   }
 
