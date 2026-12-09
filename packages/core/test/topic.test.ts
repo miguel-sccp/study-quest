@@ -57,8 +57,17 @@ describe('estudar por matéria e tema', () => {
     expect(req.messages[0]!.content).toContain('OBJETIVO DA LIÇÃO: Reconhecer');
     expect(req.messages[0]!.content).not.toContain('MATERIAL (marcadores');
     const g = parseGeneratedLesson({
-      sections: [{ kind: 'intro', body: 'Vamos conhecer a equação do segundo grau.', external: true }, { kind: 'curiosity', body: 'Os babilônios já resolviam equações assim.' }],
-      questions: [{ type: 'true_false', prompt: 'Em 2x² + 3x + 1 = 0, a = 2.', answer: true }],
+      sections: [
+        { kind: 'intro', body: 'Vamos conhecer a equação do segundo grau e para que ela serve.', external: true },
+        { kind: 'explanation', body: 'Uma equação do 2º grau tem a forma $ax^2 + bx + c = 0$, com $a$ diferente de zero. O número $a$ acompanha o $x^2$, o $b$ acompanha o $x$ e o $c$ fica sozinho. Ela aparece quando calculamos áreas: por exemplo, um terreno quadrado de lado $x$ com 3 metros a mais de um lado tem área $x(x+3)$. Se essa área for 10, chegamos a $x^2 + 3x - 10 = 0$. Resolver a equação é achar os valores de $x$ que deixam a igualdade verdadeira. Aqui, $x = 2$ funciona, porque $4 + 6 - 10 = 0$. Saber identificar a, b e c é o primeiro passo para usar a fórmula de Bhaskara depois, então vale treinar com calma.', external: true },
+        { kind: 'curiosity', body: 'Os babilônios já resolviam equações assim.' },
+        { kind: 'summary', body: '- A forma geral é $ax^2 + bx + c = 0$, com $a$ diferente de zero.\n- $a$, $b$ e $c$ são os coeficientes.\n- Resolver é achar os valores de $x$ que tornam a igualdade verdadeira.\n- Equações do 2º grau aparecem em problemas de área e de movimento.' },
+      ],
+      questions: [
+        { type: 'true_false', prompt: 'Em 2x² + 3x + 1 = 0, a = 2.', answer: true },
+        { type: 'true_false', prompt: 'Em x² − 4 = 0, b = 0.', answer: true },
+        { type: 'true_false', prompt: 'Em 5x + 1 = 0 temos uma equação do 2º grau.', answer: false },
+      ],
     }, ctx);
     expect(g.sections.every((s) => !s.external)).toBe(true);
   });

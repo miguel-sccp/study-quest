@@ -205,16 +205,38 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
 }
 
 export async function generateLesson(repo: Repo, router: AiRouter, ctx: LessonGenContext): Promise<{ lesson: Lesson; generated: GeneratedLesson; providerName: string; costUsd: number }> {
-  const full = buildLessonRequest(ctx);
-  const compact = buildLessonRequest(ctx, { compact: true });
-  const res = await router.chat('lesson', full, {
-    parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx),
-    requestFor: (p) => (isLocalAiKind(p.kind) ? compact : full),
-  });
+  const attempt = (retryProblems?: string[]) => {
+    const full = buildLessonRequest(ctx, { retryProblems });
+    const compact = buildLessonRequest(ctx, { compact: true, retryProblems });
+    // requestFor roda logo antes de cada provedor: guarda se o pedido foi o curto (IA no computador).
+    let isCompact = false;
+    return router.chat('lesson', full, {
+      parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx, { compact: isCompact }),
+      requestFor: (p) => ((isCompact = isLocalAiKind(p.kind)) ? compact : full),
+    });
+  };
+  let res;
+  try {
+    res = await attempt();
+  } catch (e) {
+    // Lição vazia, sem sentido ou cortada: tenta mais uma vez (só uma, para não gastar a cota),
+    // dizendo à IA o que faltou.
+    if (!(e instanceof AiError) || e.code !== 'invalid_response') throw e;
+    res = await attempt(problemsFrom(e));
+  }
   const g = res.value;
   const lesson = applyGeneratedLesson(ctx.lesson, g);
   await repo.saveGeneratedUnitContent(ctx.lesson.unitId, { lessons: [lesson], concepts: g.newConcepts, questions: g.questions });
   return { lesson, generated: g, providerName: res.providerName, costUsd: res.costUsd };
+}
+
+/** O que deu errado na tentativa anterior, em frases curtas para o novo pedido. */
+function problemsFrom(e: AiError): string[] {
+  const attempts = (e as AiError & { attempts?: { message: string }[] }).attempts ?? [{ message: e.message }];
+  const out = attempts
+    .map((a) => a.message.replace(AI_ERROR_TEXT.invalid_response, '').replace(/^\s*A lição gerada veio incompleta:\s*/, '').replace(/\.$/, '').trim())
+    .filter(Boolean);
+  return out.length ? [...new Set(out)].slice(0, 3) : ['a resposta não era uma lição completa em JSON válido'];
 }
 
 export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): Promise<string> {
