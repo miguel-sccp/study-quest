@@ -216,7 +216,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
       )}
       {plan.suggestions.length > 0 && (
         <div className="mt-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Para cumprir a meta original</div>
+          <div className="mb-2 text-sm font-semibold text-ink-200">Para cumprir a meta original</div>
           <div className="space-y-1.5">
             {plan.suggestions.map((s, i) => (
               <button key={i} onClick={() => onSuggestion(s)} className="w-full rounded-lg border border-ink-600 px-3 py-2 text-left text-sm hover:border-brand-500 hover:bg-brand-500/5">{s.message}</button>
@@ -226,7 +226,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
       )}
       {plan.weeks.length > 0 && (
         <div className="mt-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Metas semanais</div>
+          <div className="mb-2 text-sm font-semibold text-ink-200">Metas semanais</div>
           <ul className="space-y-1.5 text-sm">
             {plan.weeks.map((w, i) => (
               <li key={w.weekStart} className="flex justify-between gap-2 text-ink-300">
@@ -339,7 +339,7 @@ function PlanView({ trackId, onEdit }: { trackId: string; onEdit: () => void }) 
         </div>
         <div>
           <SectionTitle>Atrasadas</SectionTitle>
-          {past.length === 0 ? <p className="text-sm text-ink-400">Nenhuma atividade atrasada. 🎯</p> : (
+          {past.length === 0 ? <p className="text-sm text-ink-400">Nenhuma atividade atrasada.</p> : (
             <div className="space-y-3">
               {past.map((d) => (
                 <Card key={d.date} className="p-4">
@@ -367,7 +367,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wider text-ink-400">{label}</dt>
+      <dt className="text-xs text-ink-400">{label}</dt>
       <dd className="font-semibold">{value}</dd>
     </div>
   );
@@ -375,7 +375,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card className="p-4">
-      <div className="text-[11px] uppercase tracking-wider text-ink-400">{label}</div>
+      <div className="text-xs text-ink-400">{label}</div>
       <div className="mt-1 text-lg font-bold">{value}</div>
       {sub && <div className="text-[11px] text-ink-400">{sub}</div>}
     </Card>
