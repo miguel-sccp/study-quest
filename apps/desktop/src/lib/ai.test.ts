@@ -23,10 +23,12 @@ async function setup() {
   return repo;
 }
 
+const LONG = 'Todos os seres vivos são formados por células, desde uma bactéria, que tem uma célula só, até o corpo humano, que tem trilhões delas. Dizer que a célula é a unidade estrutural significa que ela é o tijolo que forma tecidos e órgãos. Dizer que é a unidade funcional significa que é nela que acontecem as funções da vida: obter energia, crescer, responder a estímulos e se reproduzir. Um exemplo: quando você se corta, células da pele se dividem para fechar a ferida. Nenhuma parte menor que a célula, sozinha, consegue fazer tudo isso. Por isso a célula é a base da biologia e aparece em quase todos os outros assuntos, como genética, fisiologia e evolução. Entender a célula ajuda a entender o funcionamento de todo o corpo e de qualquer ser vivo.';
 const reply = JSON.stringify({
   sections: [
     { kind: 'intro', body: 'Vamos conhecer a célula, base de todos os seres vivos.', page: 2 },
     { kind: 'explanation', body: 'A célula é a menor unidade estrutural e funcional.', page: 3 },
+    { kind: 'explanation', body: LONG, page: 3 },
     { kind: 'summary', body: 'Toda forma de vida conhecida é feita de células.' },
   ],
   concepts: [{ name: 'célula', definition: 'menor unidade dos seres vivos' }],
@@ -34,6 +36,7 @@ const reply = JSON.stringify({
     { type: 'true_false', concept: 'Célula', variant: 'definicao', prompt: 'A célula é a menor unidade dos seres vivos.', answer: true, explanation: 'Segundo o material.', page: 2 },
     { type: 'multiple_choice', concept: 'Célula', variant: 'definicao', prompt: 'O que é a célula?', options: ['Um órgão', 'A menor unidade dos seres vivos', 'Um tecido'], correct: [1], page: 9 },
     { type: 'numeric', prompt: 'Quanto é 2+2?', answer: 'quatro' },
+    { type: 'true_false', prompt: 'Todo ser vivo é formado por células.', answer: true, page: 2 },
   ],
 });
 
@@ -54,10 +57,10 @@ describe('lesson generation flow', () => {
 
     const lesson = (await repo.getLesson('l1'))!;
     expect(lesson.status).toBe('ready');
-    expect(lesson.sections.map((s) => s.kind)).toEqual(['intro', 'explanation', 'summary', 'source_text']);
+    expect(lesson.sections.map((s) => s.kind)).toEqual(['intro', 'explanation', 'explanation', 'summary', 'source_text']);
     expect(lesson.sections[1]!.sourceRefs![0]!.page).toBe(3);
     const qs = await repo.getQuestionsForLesson('l1');
-    expect(qs).toHaveLength(2);
+    expect(qs).toHaveLength(3);
     // Existing concept reused (no duplicate), page 9 is outside the lesson and is dropped.
     expect(qs.every((q) => q.conceptIds[0] === 'c1')).toBe(true);
     expect(qs.find((q) => q.type === 'multiple_choice')!.sourceRefs).toEqual([]);
@@ -65,12 +68,30 @@ describe('lesson generation flow', () => {
     expect((await repo.aiSpendSince('2000-01-01')).calls).toBe(1);
   });
 
-  it('keeps the lesson untouched when the reply is unusable', async () => {
+  it('keeps the lesson untouched when the reply is unusable (after one retry)', async () => {
     const repo = await setup();
-    const transport: AiTransport = async () => ({ text: 'Não consigo ajudar com isso.', tokensIn: 5, tokensOut: 5, model: 'm' });
+    let calls = 0;
+    const transport: AiTransport = async () => { calls++; return { text: 'Não consigo ajudar com isso.', tokensIn: 5, tokensOut: 5, model: 'm' }; };
     const ctx = await lessonGenContext(repo, 'l1');
     await expect(generateLesson(repo, new AiRouter(repo, transport), ctx)).rejects.toMatchObject({ code: 'invalid_response' });
     expect((await repo.getLesson('l1'))!.status).toBe('needs_content');
+    // O builtin (IA do Study Quest) e o provedor de teste: 2 por tentativa, 1 nova tentativa só.
+    expect(calls).toBe(4);
+  });
+
+  it('lição fraca: pede de novo dizendo o que faltou e salva a boa', async () => {
+    const repo = await setup();
+    const weak = JSON.stringify({ sections: [{ kind: 'intro', body: 'Nesta lição vamos aprender sobre a célula.' }, { kind: 'explanation', body: 'A célula é importante.' }], questions: [{ type: 'true_false', prompt: 'A célula é importante.', answer: true }] });
+    const sent: string[] = [];
+    const transport: AiTransport = async (_t, req) => {
+      sent.push(req.messages[0]!.content);
+      return { text: sent.length <= 2 ? weak : reply, tokensIn: 5, tokensOut: 5, model: 'm' };
+    };
+    const ctx = await lessonGenContext(repo, 'l1');
+    await generateLesson(repo, new AiRouter(repo, transport), ctx);
+    expect(sent.at(-1)).toContain('recusada por estes problemas');
+    expect(sent.at(-1)).toContain('pouco conteúdo');
+    expect((await repo.getLesson('l1'))!.status).toBe('ready');
   });
 
   it('tutor prompt carries the question, the answer and the expected answer', () => {
