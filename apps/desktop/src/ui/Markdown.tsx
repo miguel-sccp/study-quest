@@ -1,0 +1,32 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import { cx } from './kit';
+
+/**
+ * Safe markdown + math renderer. Raw HTML is never rendered (react-markdown escapes it),
+ * links never navigate the app and images from documents are not loaded.
+ */
+export function Markdown({ children, className }: { children: string; className?: string }) {
+  return (
+    <div className={cx('prose-sq', className)}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: 'ignore', trust: false }]]}
+        skipHtml
+        components={{
+          a: ({ children }) => <span className="text-info-400 underline decoration-dotted">{children}</span>,
+          img: ({ alt }) => <span className="text-ink-400">[imagem{alt ? `: ${alt}` : ''}]</span>,
+        }}
+      >
+        {children}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+/** Inline variant (no paragraph margins) for question options and short texts. */
+export function InlineMd({ children }: { children: string }) {
+  return <Markdown className="[&_p]:my-0 leading-6">{children}</Markdown>;
+}
