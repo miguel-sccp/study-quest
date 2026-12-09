@@ -7,6 +7,8 @@ import type { AiRequest } from './types';
 // ── Lesson generation ────────────────────────────────────────────────────────
 
 export interface LessonGenContext {
+  /** Track the lesson belongs to (new concepts are saved under it). */
+  trackId: ID;
   trackTitle: string;
   unitTitle: string;
   lesson: Lesson;
@@ -133,7 +135,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext): Gener
     if (!concept) {
       const kind = CONCEPT_KINDS.includes(c['kind'] as (typeof CONCEPT_KINDS)[number]) ? (c['kind'] as Concept['kind']) : 'concept';
       const unitId = ctx.lesson.unitId;
-      const trackId = ctx.existingConcepts[0]?.trackId ?? '';
+      const trackId = ctx.trackId;
       concept = { id: newId('cpt_'), trackId, unitId, name, definition, kind, sourceRefs: ref(c['page']) };
       byName.set(key, concept);
       newConcepts.push(concept);
