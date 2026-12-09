@@ -114,7 +114,7 @@ export function QuizRunner({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-4 px-6 pt-6">
+      <div className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
         {header}
         <Progress value={progress} className="h-3 flex-1" />
         <span className={cx('flex items-center gap-1 text-sm font-semibold text-xp-400 transition-transform', gainedFlash > 0 && 'animate-pop')}>
@@ -123,7 +123,7 @@ export function QuizRunner({
         </span>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
+      <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-4 flex items-center gap-2">
           <Badge tone="neutral">{TYPE_LABEL[q.type]}</Badge>
           {q.origin === 'heuristic' && <Badge tone="info">do material</Badge>}

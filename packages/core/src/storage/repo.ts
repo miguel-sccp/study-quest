@@ -30,6 +30,16 @@ export interface TrackTree {
   questions: Question[];
 }
 
+/** A local track that came from a class (see storage/shared.ts). */
+export interface ClassTrackLink {
+  trackId: ID;
+  remoteId: string;
+  classId: string;
+  className: string;
+  version: number;
+  syncedAt: string;
+}
+
 export interface Exam {
   id: ID;
   name: string;
@@ -184,6 +194,52 @@ export class Repo {
   async replaceTrackTree(t: TrackTree): Promise<void> {
     await this.db.batch([{ sql: 'DELETE FROM track WHERE id = ?', params: [t.track.id] }, ...trackTreeStatements(t)]);
   }
+  /**
+   * Updates a track in place: rows that still exist are updated (keeping the student's progress,
+   * attempts and review schedule), rows that disappeared are removed, new rows are added.
+   */
+  async syncTrackTree(t: TrackTree): Promise<void> {
+    const tr = t.track;
+    const list = (xs: { id: string }[]) => JSON.stringify(xs.map((x) => x.id));
+    const keep = (table: string, where: string, xs: { id: string }[]): Statement => ({
+      sql: `DELETE FROM ${table} WHERE ${where} AND id NOT IN (SELECT value FROM json_each(?))`,
+      params: [tr.id, list(xs)],
+    });
+    await this.db.batch([
+      { sql: 'PRAGMA defer_foreign_keys = ON' },
+      {
+        sql: `INSERT INTO track (id, subject_id, material_id, title, description, status, origin, created_at) VALUES (?,?,?,?,?,?,?,?)
+              ON CONFLICT(id) DO UPDATE SET title = excluded.title, description = excluded.description, origin = excluded.origin`,
+        params: [tr.id, tr.subjectId, tr.materialId, tr.title, tr.description, tr.status, tr.origin, tr.createdAt],
+      },
+      ...t.units.map((u) => unitStmt(u, true)),
+      ...t.concepts.map((c) => conceptUpsertStmt(c)),
+      ...t.lessons.map((l) => lessonStmt(l, true)),
+      ...t.questions.map((q) => questionStmt(q, true)),
+      keep('question', 'unit_id IN (SELECT id FROM unit WHERE track_id = ?)', t.questions),
+      keep('lesson', 'unit_id IN (SELECT id FROM unit WHERE track_id = ?)', t.lessons),
+      keep('concept', 'track_id = ?', t.concepts),
+      keep('unit', 'track_id = ?', t.units),
+    ]);
+  }
+
+  // ── Class tracks (downloaded from a class) ────────────────────────────────
+  async listClassTracks(): Promise<ClassTrackLink[]> {
+    const rows = await this.db.select('SELECT * FROM class_track ORDER BY class_name, synced_at');
+    return rows.map((r) => ({
+      trackId: String(r.track_id), remoteId: String(r.remote_id), classId: String(r.class_id), className: String(r.class_name),
+      version: n(r.version), syncedAt: String(r.synced_at),
+    }));
+  }
+  async saveClassTrack(tree: TrackTree, link: ClassTrackLink): Promise<void> {
+    await this.syncTrackTree(tree);
+    await this.db.execute(
+      `INSERT INTO class_track (track_id, remote_id, class_id, class_name, version, synced_at) VALUES (?,?,?,?,?,?)
+       ON CONFLICT(track_id) DO UPDATE SET class_name = excluded.class_name, version = excluded.version, synced_at = excluded.synced_at`,
+      [link.trackId, link.remoteId, link.classId, link.className, link.version, link.syncedAt],
+    );
+  }
+
   async listTracks(subjectId?: ID): Promise<Track[]> {
     const rows = subjectId
       ? await this.db.select('SELECT * FROM track WHERE subject_id = ? ORDER BY created_at', [subjectId])
@@ -481,7 +537,7 @@ export class Repo {
   static readonly BACKUP_TABLES = [
     'meta', 'profile', 'subject', 'material', 'material_page', 'track', 'unit', 'concept', 'lesson', 'question', 'attempt',
     'concept_state', 'lesson_progress', 'xp_event', 'achievement', 'study_session', 'study_plan', 'plan_item_done', 'exam',
-    'mock_exam', 'ai_provider', 'ai_usage',
+    'mock_exam', 'ai_provider', 'ai_usage', 'class_track',
   ] as const;
 
   /** Portable JSON backup of every table (no API keys: they are not in the database). */
@@ -532,17 +588,31 @@ function trackTreeStatements(t: TrackTree): Statement[] {
       sql: 'INSERT INTO track (id, subject_id, material_id, title, description, status, origin, created_at) VALUES (?,?,?,?,?,?,?,?)',
       params: [tr.id, tr.subjectId, tr.materialId, tr.title, tr.description, tr.status, tr.origin, tr.createdAt],
     },
-    ...t.units.map((u) => ({
-      sql: `INSERT INTO unit (id, track_id, ord, title, summary, difficulty, importance, est_minutes, prerequisite_ids_json, source_refs_json)
-            VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      params: [u.id, u.trackId, u.ord, u.title, u.summary, u.difficulty, u.importance, Math.round(u.estMinutes), j(u.prerequisiteIds), j(u.sourceRefs)],
-    })),
+    ...t.units.map((u) => unitStmt(u, false)),
     ...t.concepts.map((c) => conceptStmt(c, false)),
     ...t.lessons.map((l) => lessonStmt(l, false)),
     ...t.questions.map((q) => questionStmt(q, false)),
   ];
 }
 
+function unitStmt(u: Unit, upsert: boolean): Statement {
+  return {
+    sql: `INSERT INTO unit (id, track_id, ord, title, summary, difficulty, importance, est_minutes, prerequisite_ids_json, source_refs_json)
+          VALUES (?,?,?,?,?,?,?,?,?,?)
+          ${upsert ? `ON CONFLICT(id) DO UPDATE SET ord = excluded.ord, title = excluded.title, summary = excluded.summary, difficulty = excluded.difficulty,
+          importance = excluded.importance, est_minutes = excluded.est_minutes, prerequisite_ids_json = excluded.prerequisite_ids_json,
+          source_refs_json = excluded.source_refs_json` : ''}`,
+    params: [u.id, u.trackId, u.ord, u.title, u.summary, u.difficulty, u.importance, Math.round(u.estMinutes), j(u.prerequisiteIds), j(u.sourceRefs)],
+  };
+}
+function conceptUpsertStmt(c: Concept): Statement {
+  return {
+    sql: `INSERT INTO concept (id, track_id, unit_id, name, definition, kind, source_refs_json) VALUES (?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET unit_id = excluded.unit_id, name = excluded.name, definition = excluded.definition,
+          kind = excluded.kind, source_refs_json = excluded.source_refs_json`,
+    params: [c.id, c.trackId, c.unitId, c.name, c.definition, c.kind, j(c.sourceRefs)],
+  };
+}
 function conceptStmt(c: Concept, upsert: boolean): Statement {
   return {
     sql: `INSERT ${upsert ? 'OR REPLACE ' : ''}INTO concept (id, track_id, unit_id, name, definition, kind, source_refs_json) VALUES (?,?,?,?,?,?,?)`,
@@ -552,7 +622,7 @@ function conceptStmt(c: Concept, upsert: boolean): Statement {
 function lessonStmt(l: Lesson, upsert: boolean): Statement {
   return {
     sql: `INSERT INTO lesson (id, unit_id, ord, kind, title, sections_json, concept_ids_json, est_minutes, status, origin) VALUES (?,?,?,?,?,?,?,?,?,?)
-          ${upsert ? `ON CONFLICT(id) DO UPDATE SET ord = excluded.ord, kind = excluded.kind, title = excluded.title, sections_json = excluded.sections_json,
+          ${upsert ? `ON CONFLICT(id) DO UPDATE SET unit_id = excluded.unit_id, ord = excluded.ord, kind = excluded.kind, title = excluded.title, sections_json = excluded.sections_json,
           concept_ids_json = excluded.concept_ids_json, est_minutes = excluded.est_minutes, status = excluded.status, origin = excluded.origin` : ''}`,
     params: [l.id, l.unitId, l.ord, l.kind, l.title, j(l.sections), j(l.conceptIds), Math.round(l.estMinutes), l.status, l.origin],
   };
@@ -561,7 +631,7 @@ function questionStmt(q: Question, upsert: boolean): Statement {
   const { id, lessonId, unitId, type, difficulty, conceptIds, variantGroup, origin, validated, ...data } = q;
   return {
     sql: `INSERT INTO question (id, lesson_id, unit_id, type, difficulty, concept_ids_json, variant_group, origin, validated, data_json) VALUES (?,?,?,?,?,?,?,?,?,?)
-          ${upsert ? `ON CONFLICT(id) DO UPDATE SET lesson_id = excluded.lesson_id, type = excluded.type, difficulty = excluded.difficulty,
+          ${upsert ? `ON CONFLICT(id) DO UPDATE SET lesson_id = excluded.lesson_id, unit_id = excluded.unit_id, type = excluded.type, difficulty = excluded.difficulty,
           concept_ids_json = excluded.concept_ids_json, variant_group = excluded.variant_group, origin = excluded.origin,
           validated = excluded.validated, data_json = excluded.data_json` : ''}`,
     params: [id, lessonId, unitId, type, difficulty, j(conceptIds), variantGroup, origin, validated ? 1 : 0, j(data)],
