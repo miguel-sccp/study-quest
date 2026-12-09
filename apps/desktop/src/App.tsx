@@ -5,6 +5,7 @@ import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
 import { cx, Logo, Progress } from './ui/kit';
+import { UpdateBanner } from './ui/Updater';
 import { Dashboard } from './pages/Dashboard';
 import { Library } from './pages/Library';
 import { ImportWizard } from './pages/ImportWizard';
@@ -37,6 +38,7 @@ export function App() {
     <div className="flex h-full">
       {!focus && <Sidebar />}
       <main className="min-w-0 flex-1 overflow-y-auto">
+        {!focus && <UpdateBanner />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
