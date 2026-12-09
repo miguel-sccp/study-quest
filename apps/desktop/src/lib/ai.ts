@@ -8,6 +8,7 @@ import {
   buildTutorRequest,
   connectivityRequest,
   extractJson,
+  isLocalAiKind,
   parseGeneratedLesson,
   type AiErrorCode,
   type AiProviderKind,
@@ -101,8 +102,11 @@ export function recommendedModel(kind: AiProviderKind, models: string[]): string
   };
   switch (kind) {
     case 'ollama':
-    case 'lmstudio':
-      return [...models].sort((a, b) => paramsB(b) - paramsB(a))[0]!;
+    case 'lmstudio': {
+      // On a normal PC (CPU or small GPU) models above ~8B take many minutes per lesson.
+      const sized = [...models].sort((a, b) => paramsB(b) - paramsB(a));
+      return sized.find((m) => paramsB(m) > 0 && paramsB(m) <= 8.5) ?? sized.filter((m) => paramsB(m) > 0).at(-1) ?? models[0]!;
+    }
     case 'groq':
       return firstMatch(/^openai\/gpt-oss-120b$/, /kimi-k2/, /^qwen\/qwen3/, /llama-4-maverick/, /gpt-oss-20b/, /70b/) ?? models[0]!;
     case 'anthropic':
@@ -171,7 +175,12 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
 }
 
 export async function generateLesson(repo: Repo, router: AiRouter, ctx: LessonGenContext): Promise<{ lesson: Lesson; generated: GeneratedLesson; providerName: string; costUsd: number }> {
-  const res = await router.chat('lesson', buildLessonRequest(ctx), { parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx) });
+  const full = buildLessonRequest(ctx);
+  const compact = buildLessonRequest(ctx, { compact: true });
+  const res = await router.chat('lesson', full, {
+    parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx),
+    requestFor: (p) => (isLocalAiKind(p.kind) ? compact : full),
+  });
   const g = res.value;
   const lesson = applyGeneratedLesson(ctx.lesson, g);
   await repo.saveGeneratedUnitContent(ctx.lesson.unitId, { lessons: [lesson], concepts: g.newConcepts, questions: g.questions });

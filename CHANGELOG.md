@@ -8,6 +8,7 @@
 ### Corrigido
 - Groq: o modelo padrão (`llama-3.3-70b-versatile`) foi desativado pela Groq; o padrão passa a ser `openai/gpt-oss-120b`, e um modelo que não existe mais é apontado com a instrução para escolher outro da lista.
 - Ollama: a geração de lições falhava porque o contexto padrão do Ollama (4 mil tokens) cortava o pedido e a resposta. Agora a chamada usa a API nativa do Ollama com contexto dimensionado para o pedido (até 32 mil tokens) e modo JSON; respostas cortadas e falhas de conexão mostram a causa real.
+- Ollama/LM Studio lentos: com modelo local, a lição pedida é mais curta (4 a 6 questões, até 3 mil tokens de resposta), o modelo fica carregado na memória por 30 min entre lições e o recomendado é o maior modelo de até ~8B (os maiores levam muitos minutos por lição num PC comum).
 - Em modo de desenvolvimento, o banco nativo era aberto duas vezes ao mesmo tempo e a primeira migração podia falhar ("table … already exists"); agora é aberto uma única vez.
 
 ## 0.1.0 — 2026-12-08
