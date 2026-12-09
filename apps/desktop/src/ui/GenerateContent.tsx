@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck, Sparkles } from 'lucide-react';
-import { isLocalAiKind } from '@sq/core';
+import { isLocalAiKind, TOPIC_GOAL_TITLE, type Lesson } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, useAi } from '../lib/ai';
 import { Button, Modal, Spinner, useToast } from './kit';
@@ -81,5 +81,60 @@ export function GenerateLessonButton({ lessonId }: { lessonId: string }) {
         )}
       </Modal>
     </>
+  );
+}
+
+/**
+ * Lição de uma trilha de matéria e tema (sem material): ainda não tem conteúdo. Um toque e a IA
+ * escreve a lição a partir do objetivo; o que é enviado aparece logo abaixo do botão.
+ */
+export function PrepareTopicLesson({ lesson }: { lesson: Lesson }) {
+  const { repo } = useApp();
+  const router = useAi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const providers = useQuery({ queryKey: ['ai-active'], enabled: aiSupported, queryFn: () => router.activeProviders() });
+  const goal = lesson.sections.find((s) => s.title === TOPIC_GOAL_TITLE)?.body;
+  const first = providers.data?.[0];
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      const ctx = await lessonGenContext(repo, lesson.id);
+      const r = await generateLesson(repo, router, ctx);
+      toast(`Lição pronta, com ${r.generated.questions.length} exercício(s).`);
+      await qc.invalidateQueries();
+    } catch (e) {
+      setError(aiErrorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="animate-fade-up py-6 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-500/12 text-brand-400"><Sparkles className="size-7" /></span>
+      <h1 className="mt-5 text-[28px] font-bold leading-tight tracking-tight">{lesson.title}</h1>
+      {goal && <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">{goal}</p>}
+      {!aiSupported ? (
+        <p className="mx-auto mt-6 max-w-md text-sm text-ink-400">As lições de tema são preparadas pela IA no aplicativo instalado (Windows ou Android).</p>
+      ) : providers.isLoading ? (
+        <div className="mt-6 flex justify-center"><Spinner /></div>
+      ) : !first ? (
+        <p className="mx-auto mt-6 max-w-md text-sm text-ink-300">Nenhuma IA ativa. <Link className="text-brand-400 underline" to="/configuracoes#ia">Ative a IA do Study Quest</Link> para preparar esta lição.</p>
+      ) : (
+        <>
+          <Button size="lg" className="mt-8" loading={busy} onClick={run}><Sparkles className="size-4" /> {busy ? 'Preparando a lição…' : 'Preparar lição'}</Button>
+          <p className="mx-auto mt-4 flex max-w-md items-start justify-center gap-2 text-left text-xs text-ink-400">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-400" />
+            <span>A IA ({first.name}{isLocalAiKind(first.kind) ? ', no seu computador' : ''}) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.</span>
+          </p>
+        </>
+      )}
+      {error && <p className="mx-auto mt-5 max-w-md whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-left text-sm text-danger-300">{error}</p>}
+    </div>
   );
 }

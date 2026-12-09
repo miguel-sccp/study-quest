@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText, FolderPlus, Pencil, Trash2, Upload } from 'lucide-react';
+import { BookOpen, FileText, FolderPlus, Pencil, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Spinner, useToast } from '../ui/kit';
@@ -44,12 +44,13 @@ export function Library() {
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => setEditing({ name: '' })}><FolderPlus className="size-4" /> Nova disciplina</Button>
-          <Link to="/importar"><Button><Upload className="size-4" /> Importar material</Button></Link>
+          <Link to="/importar"><Button variant="secondary"><Upload className="size-4" /> Importar material</Button></Link>
+          <Link to="/estudar"><Button><Sparkles className="size-4" /> Estudar um tema</Button></Link>
         </div>
       </header>
       {list.length === 0 ? (
-        <Empty icon={<BookOpen className="size-10" />} title="Nenhuma disciplina ainda" action={<Link to="/importar"><Button>Importar material</Button></Link>}>
-          Ao importar um material você escolhe (ou cria) a disciplina a que ele pertence.
+        <Empty icon={<BookOpen className="size-10" />} title="Nenhuma disciplina ainda" action={<div className="flex flex-wrap justify-center gap-2"><Link to="/estudar"><Button>Estudar um tema</Button></Link><Link to="/importar"><Button variant="secondary">Importar material</Button></Link></div>}>
+          Escolha uma matéria e um tema para a IA montar a trilha, ou importe seu próprio material.
         </Empty>
       ) : (
         <div className="space-y-6">
