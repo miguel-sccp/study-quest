@@ -358,5 +358,6 @@ ${opts.followUp ? `\nPERGUNTA DO ESTUDANTE: ${opts.followUp.slice(0, 600)}` : ''
 }
 
 export function connectivityRequest(): AiRequest {
-  return { messages: [{ role: 'user', content: 'Responda apenas com a palavra: ok' }], maxTokens: 10, temperature: 0 };
+  // Reasoning models (gpt-oss, qwen3…) spend tokens thinking before the answer: 10 tokens cut the reply.
+  return { messages: [{ role: 'user', content: 'Responda apenas com a palavra: ok' }], maxTokens: 512, temperature: 0 };
 }
