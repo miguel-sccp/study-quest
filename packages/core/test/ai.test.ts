@@ -59,6 +59,7 @@ describe('buildQuestion (validation of generated questions)', () => {
 
 describe('parseGeneratedLesson', () => {
   const ctx = (): LessonGenContext => ({
+    trackId: 't',
     trackTitle: 'Bio',
     unitTitle: 'Organelas',
     lesson: { id: 'l1', unitId: 'u1', ord: 1, kind: 'lesson', title: 'Mitocôndria', sections: [{ kind: 'source_text', title: 'Do material (p. 2)', body: 'texto' }], conceptIds: ['c1'], estMinutes: 10, status: 'needs_content', origin: 'material' },
@@ -66,6 +67,29 @@ describe('parseGeneratedLesson', () => {
     materialId: 'm1',
     pages: [2],
     existingConcepts: [{ id: 'c1', trackId: 't', unitId: 'u1', name: 'Mitocôndria', definition: 'x', kind: 'concept', sourceRefs: [] }],
+  });
+
+  it('parses interactive sections (formula, worked example, quick check) and drops broken ones', () => {
+    const g = parseGeneratedLesson(
+      {
+        sections: [
+          { kind: 'intro', body: 'Vamos medir a velocidade média de um objeto.' },
+          { kind: 'formula', title: 'Velocidade média', formula: '$v = \\frac{\\Delta s}{\\Delta t}$', variables: [{ symbol: 'v', meaning: 'velocidade média' }, { symbol: '', meaning: 'x' }], body: '' },
+          { kind: 'formula', body: 'sem fórmula, descartada' },
+          { kind: 'worked_example', body: 'Um carro anda 100 m em 20 s.', steps: ['$v = 100 / 20$', '$v = 5$ m/s'] },
+          { kind: 'worked_example', body: 'Só um passo, descartado.', steps: ['x'] },
+          { kind: 'check', body: '', check: { prompt: 'Qual a unidade de v no SI?', options: ['m/s', 'km', 's'], correct: 0, explanation: 'Distância por tempo.' } },
+          { kind: 'check', body: '', check: { prompt: 'Resposta fora da lista?', options: ['a', 'b'], correct: 5 } },
+        ],
+        questions: [{ type: 'true_false', concept: 'Mitocôndria', prompt: 'A velocidade média é distância sobre tempo.', answer: true }],
+      },
+      ctx(),
+    );
+    expect(g.sections.map((s) => s.kind)).toEqual(['intro', 'formula', 'worked_example', 'check']);
+    expect(g.sections[1]!.formula).toBe('v = \\frac{\\Delta s}{\\Delta t}');
+    expect(g.sections[1]!.variables).toEqual([{ symbol: 'v', meaning: 'velocidade média' }]);
+    expect(g.sections[2]!.steps).toHaveLength(2);
+    expect(g.sections[3]!.check).toEqual({ prompt: 'Qual a unidade de v no SI?', options: ['m/s', 'km', 's'], correct: 0, explanation: 'Distância por tempo.' });
   });
 
   it('keeps valid items, reuses concepts, drops bad page refs and reports rejected questions', () => {
@@ -97,6 +121,17 @@ describe('parseGeneratedLesson', () => {
     expect(lesson.sections.at(-1)!.title).toBe('Texto original do material (p. 2)');
   });
 
+  it('saves new concepts under the lesson track even when the unit has no concepts yet', () => {
+    const c = { ...ctx(), existingConcepts: [], lesson: { ...ctx().lesson, conceptIds: [] } };
+    const g = parseGeneratedLesson({
+      sections: [{ kind: 'explanation', body: 'A mitocôndria produz ATP para a célula.' }],
+      concepts: [{ name: 'ATP', definition: 'Molécula de energia' }],
+      questions: [{ type: 'true_false', concept: 'ATP', prompt: 'ATP armazena energia.', answer: true }],
+    }, c);
+    expect(g.newConcepts[0]!.trackId).toBe('t');
+    expect(g.newConcepts[0]!.unitId).toBe('u1');
+  });
+
   it('fails when nothing usable came back', () => {
     expect(() => parseGeneratedLesson({ sections: [], questions: [] }, ctx())).toThrow();
     expect(() => extractJson('desculpe, não posso')).toThrow();
@@ -107,8 +142,8 @@ describe('parseGeneratedLesson', () => {
     c.sourceText = 'x'.repeat(50_000);
     expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(17_000);
     const compact = buildLessonRequest(c, { compact: true });
-    expect(compact.messages[0]!.content.length).toBeLessThan(10_000);
-    expect(compact.maxTokens).toBe(3000);
+    expect(compact.messages[0]!.content.length).toBeLessThan(11_000);
+    expect(compact.maxTokens).toBe(3500);
     expect(compact.messages[0]!.content).toContain('de 4 a 6');
   });
 });

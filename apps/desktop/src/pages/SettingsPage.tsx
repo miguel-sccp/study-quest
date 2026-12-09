@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, HardDrive, ShieldCheck, Upload, User } from 'lucide-react';
+import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { useTheme, type ThemeChoice } from '../lib/theme';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
 import { isTauri } from '../platform/env';
@@ -13,12 +14,39 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-8 py-8">
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
+      <AppearanceSettings />
       <ProfileSettings />
       <AiSettings />
       <BackupSettings />
       <UpdateSettings />
       <PrivacyInfo />
     </div>
+  );
+}
+
+const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
+  { id: 'light', label: 'Claro', icon: Sun },
+  { id: 'dark', label: 'Escuro', icon: Moon },
+  { id: 'system', label: 'Automático', icon: Monitor },
+];
+
+function AppearanceSettings() {
+  const { choice, setChoice } = useTheme();
+  return (
+    <section>
+      <SectionTitle>Aparência</SectionTitle>
+      <Card>
+        <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-3">
+          {THEMES.map((t) => (
+            <button key={t.id} type="button" role="radio" aria-checked={choice === t.id} onClick={() => setChoice(t.id)}
+              className={cx('flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-colors', choice === t.id ? 'border-brand-500 bg-brand-500/8 text-ink-100' : 'border-ink-700 text-ink-300 hover:bg-ink-800')}>
+              <t.icon className="size-5" /> {t.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-ink-400">Automático segue o tema do Windows.</p>
+      </Card>
+    </section>
   );
 }
 
@@ -30,7 +58,7 @@ function ProfileSettings() {
   const [rest, setRest] = useState(profile.restWeekdays);
   return (
     <section>
-      <SectionTitle><span className="flex items-center gap-2"><User className="size-4" /> Perfil e meta diária</span></SectionTitle>
+      <SectionTitle>Perfil e meta diária</SectionTitle>
       <Card className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
@@ -39,7 +67,7 @@ function ProfileSettings() {
         <Field group label="Dias de descanso (não quebram a sequência)">
           <div className="flex gap-1.5">
             {WEEKDAYS.map((d, i) => (
-              <button key={d} type="button" onClick={() => setRest((r) => (r.includes(i) ? r.filter((x) => x !== i) : [...r, i]))} className={cx('h-9 w-11 rounded-lg border text-xs font-semibold', rest.includes(i) ? 'border-ink-400 bg-ink-600 text-ink-100' : 'border-ink-700 text-ink-400')}>{d}</button>
+              <button key={d} type="button" onClick={() => setRest((r) => (r.includes(i) ? r.filter((x) => x !== i) : [...r, i]))} className={cx('h-9 w-11 rounded-full border text-xs font-medium', rest.includes(i) ? 'border-ink-100 bg-ink-100 text-ink-900' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>{d}</button>
             ))}
           </div>
         </Field>
@@ -100,7 +128,7 @@ function BackupSettings() {
 
   return (
     <section>
-      <SectionTitle><span className="flex items-center gap-2"><HardDrive className="size-4" /> Backup e restauração</span></SectionTitle>
+      <SectionTitle>Backup e restauração</SectionTitle>
       <Card className="space-y-3">
         <p className="text-sm text-ink-300">
           Seus dados ficam salvos {isTauri ? 'em um banco SQLite na pasta de dados do aplicativo, com cópias automáticas diárias' : 'no armazenamento local deste navegador'}.
@@ -156,7 +184,7 @@ function NativeDbInfo() {
 function PrivacyInfo() {
   return (
     <section>
-      <SectionTitle><span className="flex items-center gap-2"><ShieldCheck className="size-4" /> Privacidade</span></SectionTitle>
+      <SectionTitle>Privacidade</SectionTitle>
       <Card className="space-y-2 text-sm text-ink-300">
         <p>• Materiais, progresso e estatísticas ficam apenas neste computador. Não há conta online nem coleta de dados.</p>
         <p>• A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.</p>
