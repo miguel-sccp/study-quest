@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, Swords, Target, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { useProfile } from '../lib/settings';
@@ -38,11 +38,16 @@ export function Dashboard() {
 
       {summaries.length === 0 ? (
         <Empty
-          icon={<Upload className="size-8" />}
-          title="Comece importando um material"
-          action={<Link to="/importar"><Button size="lg">Importar apostila, PDF ou slides</Button></Link>}
+          icon={<Sparkles className="size-8" />}
+          title="O que você quer estudar?"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link to="/estudar"><Button size="lg">Escolher matéria e tema</Button></Link>
+              <Link to="/importar"><Button size="lg" variant="secondary">Importar apostila ou PDF</Button></Link>
+            </div>
+          }
         >
-          O Study Quest lê seu material (PDF, Word, PowerPoint, anotações ou fotos), identifica os assuntos e monta uma trilha de estudo com lições, exercícios e revisões.
+          Escolha uma matéria e um tema e a IA monta uma trilha com lições, exercícios e revisões. Se preferir, importe seu material (PDF, Word, PowerPoint ou fotos) ou entre numa turma.
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
