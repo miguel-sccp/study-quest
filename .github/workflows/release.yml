@@ -57,10 +57,19 @@ jobs:
         run: |
           cd apps/desktop/src-tauri
           jq --arg v "${{ needs.version.outputs.version }}" '.version = $v' tauri.conf.json > t.json && mv t.json tauri.conf.json
+      # A key saved from PowerShell can carry a UTF-8 BOM or line breaks, which the signer rejects.
+      - name: Chave de assinatura
+        shell: bash
+        env:
+          RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          key=$(printf '%s' "$RAW_KEY" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          if [ -z "$key" ]; then echo "::error::Segredo TAURI_SIGNING_PRIVATE_KEY vazio"; exit 1; fi
+          echo "::add-mask::$key"
+          echo "TAURI_SIGNING_PRIVATE_KEY=$key" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: apps/desktop
