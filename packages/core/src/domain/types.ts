@@ -122,10 +122,24 @@ export interface LessonSection {
     | 'tip'
     | 'common_mistake'
     | 'summary'
-    | 'source_text';
+    | 'source_text'
+    /** A formula shown large, with what each symbol means. */
+    | 'formula'
+    /** A solved example revealed one step at a time. */
+    | 'worked_example'
+    /** A quick multiple-choice question in the middle of the lesson (no XP, instant feedback). */
+    | 'check';
   title?: string;
   /** Markdown with `$…$` / `$$…$$` math. Never raw HTML. */
   body: string;
+  /** formula: LaTeX without `$` delimiters. */
+  formula?: string;
+  /** formula: meaning of each symbol (symbol in LaTeX). */
+  variables?: { symbol: string; meaning: string }[];
+  /** worked_example: the solution steps, Markdown each. */
+  steps?: string[];
+  /** check: the quick question. */
+  check?: { prompt: string; options: string[]; correct: number; explanation?: string };
   /** True when the content is not in the material (external complement). */
   external?: boolean;
   sourceRefs?: SourceRef[];

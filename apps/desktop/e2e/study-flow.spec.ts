@@ -61,8 +61,8 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.waitForTimeout(300);
   await page.goto('/');
   await page.reload();
-  await expect(page.getByText('32 / 100 XP para o nível 2')).toBeVisible();
-  await expect(page.getByText('1/9 etapas')).toBeVisible();
+  await expect(page.getByText('32 de 100 XP para o nível 2')).toBeVisible();
+  await expect(page.getByText(/1 de 9 etapas/)).toBeVisible();
 
   await page.goto('#/conquistas');
   await expect(page.getByText(/^Conquistada em/)).toHaveCount(1);

@@ -2,10 +2,14 @@
 
 ## Não lançado
 ### Adicionado
+- Visual novo, limpo: tema claro e escuro (Configurações → Aparência, ou o atalho no menu; "Automático" segue o Windows), cores neutras com um verde só, títulos grandes, listas agrupadas no lugar de cartões cheios de ícones. Início e tela da trilha redesenhados (a trilha virou uma lista de etapas por unidade).
+- Lição interativa: a lição gerada pela IA aparece um passo por vez, com barra de progresso, "Ver lição inteira", setas do teclado, e três tipos novos de passo: cartão de fórmula (fórmula grande e o significado de cada símbolo), exemplo resolvido revelado passo a passo, e pergunta rápida com resposta na hora.
+- A IA passa a pedir lições nesse formato: uma ideia por passo, uma pergunta rápida depois de cada ideia importante, e cada fórmula do material com seu cartão e um exemplo com números.
 - Provedores de IA Groq (chave gratuita, endereço fixo), Ollama e LM Studio (locais, chave opcional, sem custo e sem enviar o material para a internet).
 - Lista de modelos buscada direto do provedor ao cadastrar/editar, com o mais forte marcado como ★ recomendado; ainda é possível digitar qualquer outro.
 
 ### Corrigido
+- Fórmulas nas lições saíam tortas (subscritos e frações desalinhados) porque o estilo do KaTeX era de uma versão diferente da usada para desenhar a matemática.
 - Groq: o modelo padrão (`llama-3.3-70b-versatile`) foi desativado pela Groq; o padrão passa a ser `openai/gpt-oss-120b`, e um modelo que não existe mais é apontado com a instrução para escolher outro da lista.
 - Ollama: a geração de lições falhava porque o contexto padrão do Ollama (4 mil tokens) cortava o pedido e a resposta. Agora a chamada usa a API nativa do Ollama com contexto dimensionado para o pedido (até 32 mil tokens) e modo JSON; respostas cortadas e falhas de conexão mostram a causa real.
 - Ollama/LM Studio lentos: com modelo local, a lição pedida é mais curta (4 a 6 questões, até 3 mil tokens de resposta), o modelo fica carregado na memória por 30 min entre lições e o recomendado é o maior modelo de até ~8B (os maiores levam muitos minutos por lição num PC comum).

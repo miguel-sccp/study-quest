@@ -47,8 +47,8 @@ export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputPr
           <Markdown>{q.context}</Markdown>
         </div>
       )}
-      {q.type !== 'fill_blank' && <Markdown className="text-[17px] leading-8 text-ink-100">{q.prompt}</Markdown>}
-      {q.type === 'fill_blank' && q.prompt && <div className="text-sm font-medium text-ink-300">{q.prompt}</div>}
+      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{q.prompt}</Markdown>}
+      {q.type === 'fill_blank' && q.prompt && <div className="text-[15px] text-ink-400">{q.prompt}</div>}
       <Body key={q.id} q={q} locked={locked} onChange={onChange} onSubmit={onSubmit} />
     </div>
   );
