@@ -14,6 +14,35 @@ export interface PremiumStatus { plan: PremiumPlan | null; until: string | null;
 /** Pedidos de IA por dia em cada plano (iguais aos padrões da função "ia" no servidor). */
 export const DAILY_LIMIT: Record<'free' | PremiumPlan, number> = { free: 20, premium: 200, professor: 400 };
 
+// Último plano visto, guardado no aparelho para o Premium valer também sem internet (até a data paga).
+const CACHE_KEY = 'sq-premium';
+const EVENT = 'sq-premium-change';
+export function onPremiumChange(cb: () => void): () => void {
+  window.addEventListener(EVENT, cb);
+  return () => window.removeEventListener(EVENT, cb);
+}
+function saveCache(s: PremiumStatus) {
+  try {
+    const before = localStorage.getItem(CACHE_KEY);
+    const now = JSON.stringify({ plan: s.plan, until: s.until });
+    localStorage.setItem(CACHE_KEY, now);
+    if (before !== now) window.dispatchEvent(new Event(EVENT));
+  } catch {
+    /* storage unavailable */
+  }
+}
+/** Plano em vigor agora, sem rede: o que o servidor disse por último, se ainda não venceu. */
+export function currentPlan(): PremiumPlan | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as { plan: PremiumPlan | null; until: string | null } | null;
+    if (c?.plan && c.until && Date.parse(c.until) > Date.now()) return c.plan;
+  } catch {
+    /* storage unavailable */
+  }
+  return null;
+}
+export const isPremiumNow = () => currentPlan() !== null;
+
 export function usePremium() {
   const { session } = useSession();
   return useQuery({
@@ -27,9 +56,14 @@ export function usePremium() {
         throw cloudError(error);
       }
       const row = data as { plan: PremiumPlan; until: string } | null;
-      if (!row) return { plan: null, until: null, expired: false };
+      if (!row) {
+        saveCache({ plan: null, until: null, expired: false });
+        return { plan: null, until: null, expired: false };
+      }
       const active = Date.parse(row.until) > Date.now();
-      return { plan: active ? row.plan : null, until: row.until, expired: !active };
+      const status = { plan: active ? row.plan : null, until: row.until, expired: !active };
+      saveCache(status);
+      return status;
     },
   });
 }
@@ -50,6 +84,7 @@ export async function redeemPremiumCode(code: string): Promise<{ plan: PremiumPl
   }
   const row = (data as { plan: PremiumPlan; until: string }[] | null)?.[0];
   if (!row) throw new Error('Não foi possível ativar o código.');
+  saveCache({ plan: row.plan, until: row.until, expired: false });
   return row;
 }
 

@@ -43,7 +43,8 @@ export type AiErrorCode =
   | 'invalid_response'
   | 'budget'
   | 'login'
-  | 'quota';
+  | 'quota'
+  | 'premium';
 
 export class AiError extends Error {
   constructor(
@@ -82,4 +83,5 @@ export const AI_ERROR_TEXT: Record<AiErrorCode, string> = {
   budget: 'Limite mensal de gastos com IA atingido.',
   login: 'Entre na sua conta (menu Turmas) para usar a IA do Study Quest.',
   quota: 'Você chegou ao limite de uso de hoje da IA do Study Quest. Amanhã libera de novo.',
+  premium: 'Usar sua própria IA (chave de API, Ollama, LM Studio) é um recurso do Premium. Ative a IA do Study Quest ou assine o Premium em Configurações.',
 };
