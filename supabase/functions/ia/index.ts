@@ -6,8 +6,11 @@
 //   GROQ_API_KEY       obrigatório
 //   SQ_MODEL           opcional (padrão openai/gpt-oss-120b)
 //   SQ_FALLBACK_MODEL  opcional, usado quando o principal está no limite (padrão openai/gpt-oss-20b)
-//   SQ_DAILY_REQUESTS  opcional, pedidos por pessoa por dia (padrão 40)
-//   SQ_DAILY_TOKENS    opcional, tokens por pessoa por dia (padrão 80000)
+//   SQ_DAILY_REQUESTS  opcional, pedidos por dia no plano grátis (padrão 20)
+//   SQ_DAILY_TOKENS    opcional, tokens por dia no plano grátis (padrão 60000)
+//   SQ_PREMIUM_REQUESTS / SQ_PREMIUM_TOKENS      plano Premium (padrão 200 / 400000)
+//   SQ_PROFESSOR_REQUESTS / SQ_PROFESSOR_TOKENS  plano Professor (padrão 400 / 800000)
+//   SQ_PREMIUM_URL     opcional, site de venda mostrado quando o grátis acaba (padrão: o site do Premium)
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -15,8 +18,14 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const MODEL = Deno.env.get('SQ_MODEL') || 'openai/gpt-oss-120b';
 const FALLBACK = Deno.env.get('SQ_FALLBACK_MODEL') || 'openai/gpt-oss-20b';
-const MAX_REQ = Number(Deno.env.get('SQ_DAILY_REQUESTS') || 40);
-const MAX_TOK = Number(Deno.env.get('SQ_DAILY_TOKENS') || 80000);
+const env = (k: string, d: number) => Number(Deno.env.get(k) || d);
+const LIMITS = {
+  free: { req: env('SQ_DAILY_REQUESTS', 20), tok: env('SQ_DAILY_TOKENS', 60000) },
+  premium: { req: env('SQ_PREMIUM_REQUESTS', 200), tok: env('SQ_PREMIUM_TOKENS', 400000) },
+  professor: { req: env('SQ_PROFESSOR_REQUESTS', 400), tok: env('SQ_PROFESSOR_TOKENS', 800000) },
+};
+type Plan = keyof typeof LIMITS;
+const PREMIUM_URL = Deno.env.get('SQ_PREMIUM_URL') || 'https://claude.ai/artifact/Q3zue1uCxXZMMEtKQd99VS';
 const MAX_CHARS = 60_000;
 const MAX_OUT = 8_000;
 
@@ -104,6 +113,10 @@ Deno.serve(async (request) => {
   if (typeof parsed === 'string') return fail(400, 'bad_request', parsed);
   const req = parsed;
 
+  // Plano da pessoa (Premium vem da Kiwify ou de um código). Se a tabela ainda não existe, vale o grátis.
+  const plan: Plan = await rpc('premium_plan_for', { p_user: userId }).then((p) => (p === 'premium' || p === 'professor' ? p : 'free')).catch(() => 'free');
+  const { req: MAX_REQ, tok: MAX_TOK } = LIMITS[plan];
+
   let quota: { ok: boolean; requests: number; tokens: number } | undefined;
   try {
     [quota] = await rpc('ai_reserve', { p_user: userId, p_max_requests: MAX_REQ, p_max_tokens: MAX_TOK });
@@ -111,9 +124,12 @@ Deno.serve(async (request) => {
     console.error(e);
     return fail(503, 'server', 'O servidor da IA do Study Quest ainda não está pronto (falta rodar o SQL da cota).');
   }
-  const usage = { requests: quota?.requests ?? 0, limit: MAX_REQ };
+  const usage = { requests: quota?.requests ?? 0, limit: MAX_REQ, plan };
   if (!quota?.ok) {
-    return fail(429, 'quota', `Você usou a IA do Study Quest ${MAX_REQ} vezes hoje (ou chegou ao limite de texto do dia). Amanhã libera de novo, ou cadastre sua própria IA em Configurações.`, { usage });
+    const more = plan === 'free'
+      ? ` Amanhã libera de novo. Para usar mais, assine o Premium em Configurações → Premium.`
+      : ' Amanhã libera de novo.';
+    return fail(429, 'quota', `Você usou a IA do Study Quest ${MAX_REQ} vezes hoje (ou chegou ao limite de texto do dia).${more}`, { usage, upgradeUrl: PREMIUM_URL || undefined });
   }
 
   let tokens = 0;

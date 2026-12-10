@@ -40,6 +40,8 @@ export class AiRouter {
     private readonly repo: Repo,
     private readonly transport: AiTransport,
     private readonly clock: () => Date = () => new Date(),
+    /** Which providers this person may use now (e.g. own keys only on Premium). Default: all. */
+    private readonly allow: (p: AiProviderRecord) => boolean = () => true,
   ) {}
 
   async activeProviders(): Promise<AiProviderRecord[]> {
@@ -51,8 +53,12 @@ export class AiRouter {
     req: AiRequest,
     opts: { parse?: (r: AiResponse) => T; providers?: AiProviderRecord[]; requestFor?: (p: AiProviderRecord) => AiRequest } = {},
   ): Promise<AiCallResult & { value: T; attempts: AiAttempt[] }> {
-    const providers = opts.providers ?? (await this.activeProviders());
-    if (!providers.length) throw new AiError('no_provider', AI_ERROR_TEXT.no_provider);
+    const active = opts.providers ?? (await this.activeProviders());
+    const providers = active.filter(this.allow);
+    if (!providers.length) {
+      if (active.length) throw new AiError('premium', AI_ERROR_TEXT.premium);
+      throw new AiError('no_provider', AI_ERROR_TEXT.no_provider);
+    }
     const attempts: AiAttempt[] = [];
     const since = monthStartIso(this.clock());
     for (const p of providers) {

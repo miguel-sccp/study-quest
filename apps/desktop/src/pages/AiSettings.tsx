@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, KeyRound, ListRestart, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
+import { ArrowDown, ArrowUp, KeyRound, ListRestart, Lock, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
 import { BUILTIN_AI_KIND, monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
 import { Link } from 'react-router';
 import { useApp } from '../lib/app';
 import { useSession } from '../lib/cloud';
 import { useBuiltinUsageToday } from '../lib/builtin-ai';
+import { openPremiumSite, usePlan } from '../lib/premium';
 import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
@@ -21,6 +22,7 @@ export function AiSettings() {
   const [testing, setTesting] = useState<string | null>(null);
   const { session } = useSession();
   const usageToday = useBuiltinUsageToday();
+  const premium = !!usePlan();
   const providers = useQuery({
     queryKey: ['ai-providers'],
     queryFn: async () => {
@@ -59,7 +61,9 @@ export function AiSettings() {
   return (
     <section id="ia">
       <SectionTitle
-        action={aiSupported ? <Button size="sm" variant="secondary" onClick={() => setEditing('new')}><Plus className="size-4" /> Adicionar provedor</Button> : undefined}
+        action={!aiSupported ? undefined : premium
+          ? <Button size="sm" variant="secondary" onClick={() => setEditing('new')}><Plus className="size-4" /> Adicionar provedor</Button>
+          : <Button size="sm" variant="secondary" onClick={() => void openPremiumSite()} title="Recurso do Premium"><Lock className="size-4" /> Usar minha IA (Premium)</Button>}
       >
         Inteligência artificial (opcional)
       </SectionTitle>
@@ -67,7 +71,7 @@ export function AiSettings() {
         <p className="text-sm text-ink-300">
           A IA gera explicações, exemplos e exercícios a partir do texto das suas lições e explica seus erros. Ela é chamada só quando você pede e o
           conteúdo gerado fica salvo: depois disso, tudo funciona sem internet. A <b className="text-ink-100">IA do Study Quest</b> já vem pronta: basta
-          entrar na sua conta. Se quiser, adicione também a sua própria (Groq, Ollama…): quando a primeira falhar ou atingir o limite, a próxima é usada.
+          entrar na sua conta. No <b className="text-ink-100">Premium</b> você também pode usar a sua própria (Groq, Ollama, LM Studio…), sem o limite diário: quando a primeira falhar ou atingir o limite, a próxima é usada.
         </p>
         {!aiSupported ? (
           <p className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-sm text-ink-300">
@@ -84,6 +88,7 @@ export function AiSettings() {
               const builtin = p.kind === BUILTIN_AI_KIND;
               const local = info?.key === 'optional';
               const url = key.baseUrl ?? (local ? p.baseUrl : null);
+              const locked = !builtin && !premium;
               return (
                 <li key={p.id} className={cx('flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3', p.enabled ? 'border-ink-700 bg-ink-850' : 'border-ink-800 opacity-60')}>
                   <div className="flex flex-col">
@@ -94,14 +99,15 @@ export function AiSettings() {
                     <div className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
                       <Badge>{builtin ? 'pronta, sem chave' : info?.label ?? p.kind}</Badge>
-                      {i === 0 && p.enabled && <Badge tone="brand">principal</Badge>}
+                      {i === 0 && p.enabled && !locked && <Badge tone="brand">principal</Badge>}
+                      {locked && <Badge tone="xp"><Lock className="mr-1 inline size-3" />Premium</Badge>}
                       {!builtin && !key.hasKey && !local && <Badge tone="danger">sem chave</Badge>}
                       {builtin && !session && <Badge tone="danger">entre na conta</Badge>}
                     </div>
                     {builtin ? (
                       <div className="mt-0.5 text-xs text-ink-400">
                         {session
-                          ? `Grátis, com limite diário por pessoa. Hoje: ${usageToday.data ?? 0} pedido(s).`
+                          ? <>Com limite diário por pessoa (maior no <a href="#premium" className="text-brand-400 underline">Premium</a>). Hoje: {usageToday.data ?? 0} pedido(s).</>
                           : <>Para usar, <Link to="/turmas" className="text-brand-400 underline">entre ou crie sua conta em Turmas</Link>. É grátis.</>}
                       </div>
                     ) : (
@@ -115,8 +121,8 @@ export function AiSettings() {
                   <label className="flex items-center gap-1.5 text-xs text-ink-300">
                     <input type="checkbox" checked={p.enabled} onChange={async (e) => { await repo.saveAiProvider({ ...p, enabled: e.target.checked }); refresh(); }} /> ativo
                   </label>
-                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={builtin ? !session : !key.hasKey && !local} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
-                  {!builtin && <button aria-label="Editar provedor" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>}
+                  <Button size="sm" variant="secondary" loading={testing === p.id} disabled={builtin ? !session : locked || (!key.hasKey && !local)} onClick={() => test(p)}><Wifi className="size-3.5" /> Testar</Button>
+                  {!builtin && !locked && <button aria-label="Editar provedor" onClick={() => setEditing(p)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>}
                 </li>
               );
             })}

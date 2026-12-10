@@ -266,6 +266,19 @@ describe('AiRouter', () => {
     await repo.deleteAiProvider(BUILTIN_AI_ID);
     await expect(new AiRouter(repo, async () => ({ text: '', tokensIn: 0, tokensOut: 0, model: '' })).chat('t', { messages: [], maxTokens: 1 })).rejects.toMatchObject({ code: 'no_provider' });
   });
+
+  it('skips providers the person may not use (own AI is Premium) without calling them', async () => {
+    const { repo } = await memoryRepo();
+    await repo.deleteAiProvider(BUILTIN_AI_ID);
+    await repo.saveAiProvider({ id: 'own', kind: 'ollama', name: 'Ollama', model: 'q', baseUrl: 'http://localhost:11434/v1', params: {}, priority: 0, enabled: true, monthlyBudgetUsd: null, createdAt: new Date().toISOString() });
+    let calls = 0;
+    const transport = async () => { calls++; return { text: 'ok', tokensIn: 1, tokensOut: 1, model: 'q' }; };
+    const blocked = new AiRouter(repo, transport, undefined, (p) => p.kind !== 'ollama');
+    await expect(blocked.chat('t', { messages: [], maxTokens: 1 })).rejects.toMatchObject({ code: 'premium' });
+    expect(calls).toBe(0);
+    const allowed = new AiRouter(repo, transport, undefined, () => true);
+    expect((await allowed.chat('t', { messages: [], maxTokens: 1 })).providerId).toBe('own');
+  });
 });
 
 describe('IA do Study Quest (pronta)', () => {

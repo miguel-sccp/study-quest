@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
-import { useTheme, type ThemeChoice } from '../lib/theme';
+import { Check, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
+import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
+import { PremiumSettings } from './PremiumSettings';
 import { UpdateSettings } from '../ui/Updater';
 
 export function SettingsPage() {
@@ -16,6 +18,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
       <AppearanceSettings />
       <ProfileSettings />
+      <PremiumSettings />
       <AiSettings />
       <BackupSettings />
       <UpdateSettings />
@@ -31,7 +34,8 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
 ];
 
 function AppearanceSettings() {
-  const { choice, setChoice } = useTheme();
+  const { choice, setChoice, accent, setAccent } = useTheme();
+  const premium = !!usePlan();
   return (
     <section>
       <SectionTitle>Aparência</SectionTitle>
@@ -45,6 +49,26 @@ function AppearanceSettings() {
           ))}
         </div>
         <p className="mt-3 text-sm text-ink-400">Automático segue o tema do Windows.</p>
+        <div className="mt-5 border-t border-ink-700 pt-4">
+          <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+            Cor de destaque {!premium && <span className="inline-flex items-center gap-1 text-xs text-ink-400"><Lock className="size-3" /> Premium</span>}
+          </div>
+          <div role="radiogroup" aria-label="Cor de destaque" className="flex flex-wrap gap-3">
+            {ACCENTS.map((a) => {
+              const selected = (premium ? accent : 'verde') === a.id;
+              const locked = !premium && a.id !== 'verde';
+              return (
+                <button key={a.id} type="button" role="radio" aria-checked={selected} aria-label={a.label} title={locked ? `${a.label} (Premium)` : a.label}
+                  onClick={() => (locked ? void openPremiumSite() : setAccent(a.id))}
+                  className={cx('grid size-10 place-items-center rounded-full border-2 transition-transform hover:scale-105', selected ? 'border-ink-100' : 'border-transparent', locked && 'opacity-50')}
+                  style={{ background: a.swatch }}>
+                  {selected ? <Check className="size-4 text-white" /> : locked ? <Lock className="size-3.5 text-white" /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {!premium && <p className="mt-2 text-xs text-ink-400">Com o Premium você escolhe a cor do app.</p>}
+        </div>
       </Card>
     </section>
   );
