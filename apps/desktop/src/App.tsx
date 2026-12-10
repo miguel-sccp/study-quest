@@ -132,7 +132,7 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
 function DownloadLink({ className }: { className: string }) {
   return (
     <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className={className}>
-      <Download className="size-4" /> Baixar o app (Windows, Linux e Android)
+      <Download className="size-4" /> Baixar o app (Windows, Mac, Linux, Android)
     </a>
   );
 }
