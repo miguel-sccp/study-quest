@@ -1,0 +1,71 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
+import { isTauri } from '../platform/env';
+
+/**
+ * Plano Premium. A compra é feita no site (checkout da Kiwify) com o mesmo e-mail da conta;
+ * o servidor grava o acesso em premium_access e a função "ia" passa a usar o limite maior.
+ */
+export const PREMIUM_SITE_URL = 'https://claude.ai/artifact/Q3zue1uCxXZMMEtKQd99VS';
+
+export type PremiumPlan = 'premium' | 'professor';
+export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean }
+
+/** Pedidos de IA por dia em cada plano (iguais aos padrões da função "ia" no servidor). */
+export const DAILY_LIMIT: Record<'free' | PremiumPlan, number> = { free: 20, premium: 200, professor: 400 };
+
+export function usePremium() {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['premium', session?.user.id],
+    enabled: cloudConfigured && !!session,
+    queryFn: async (): Promise<PremiumStatus> => {
+      const { data, error } = await cloud().from('premium_access').select('plan, until').maybeSingle();
+      if (error) {
+        // Tabela ainda não criada no servidor: trata como grátis.
+        if (/premium_access|does not exist|schema cache/i.test(error.message)) return { plan: null, until: null, expired: false };
+        throw cloudError(error);
+      }
+      const row = data as { plan: PremiumPlan; until: string } | null;
+      if (!row) return { plan: null, until: null, expired: false };
+      const active = Date.parse(row.until) > Date.now();
+      return { plan: active ? row.plan : null, until: row.until, expired: !active };
+    },
+  });
+}
+
+const CODE_ERRORS: [RegExp, string][] = [
+  [/code_not_found/, 'Código não encontrado. Confira as letras e números.'],
+  [/code_used/, 'Este código já foi usado.'],
+  [/login/, 'Entre na sua conta antes de ativar o código.'],
+];
+
+export async function redeemPremiumCode(code: string): Promise<{ plan: PremiumPlan; until: string }> {
+  const clean = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (clean.length < 6) throw new Error('Digite o código completo.');
+  const { data, error } = await cloud().rpc('redeem_premium_code', { p_code: clean });
+  if (error) {
+    for (const [re, text] of CODE_ERRORS) if (re.test(error.message)) throw new Error(text);
+    throw cloudError(error);
+  }
+  const row = (data as { plan: PremiumPlan; until: string }[] | null)?.[0];
+  if (!row) throw new Error('Não foi possível ativar o código.');
+  return row;
+}
+
+export function useRefreshPremium() {
+  const qc = useQueryClient();
+  return () => Promise.all([qc.invalidateQueries({ queryKey: ['premium'] }), qc.invalidateQueries({ queryKey: ['builtin-ai-usage'] })]);
+}
+
+/** Abre o site de venda no navegador (no app instalado) ou numa aba nova (na web). */
+export async function openPremiumSite(): Promise<void> {
+  if (isTauri) {
+    const { openUrl } = await import('@tauri-apps/plugin-opener');
+    await openUrl(PREMIUM_SITE_URL);
+  } else {
+    window.open(PREMIUM_SITE_URL, '_blank', 'noopener');
+  }
+}
+
+export const planLabel = (p: PremiumPlan | null) => (p === 'professor' ? 'Professor' : p === 'premium' ? 'Premium' : 'Grátis');

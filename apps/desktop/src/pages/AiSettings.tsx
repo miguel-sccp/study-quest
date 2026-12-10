@@ -101,7 +101,7 @@ export function AiSettings() {
                     {builtin ? (
                       <div className="mt-0.5 text-xs text-ink-400">
                         {session
-                          ? `Grátis, com limite diário por pessoa. Hoje: ${usageToday.data ?? 0} pedido(s).`
+                          ? <>Com limite diário por pessoa (maior no <a href="#premium" className="text-brand-400 underline">Premium</a>). Hoje: {usageToday.data ?? 0} pedido(s).</>
                           : <>Para usar, <Link to="/turmas" className="text-brand-400 underline">entre ou crie sua conta em Turmas</Link>. É grátis.</>}
                       </div>
                     ) : (
