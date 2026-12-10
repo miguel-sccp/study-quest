@@ -1,0 +1,58 @@
+name: Site
+
+# Publica o site (página de venda + o app rodando no navegador em /app/) no GitHub Pages do
+# repositório público miguel-sccp/study-quest-releases, branch gh-pages.
+# Endereço: https://miguel-sccp.github.io/study-quest-releases/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build do app para o navegador
+        working-directory: apps/desktop
+        run: |
+          node scripts/copy-assets.mjs
+          # base ./ : o app fica numa subpasta (/study-quest-releases/app/) e acha os próprios arquivos.
+          pnpm exec vite build --base=./ --outDir ../../site-out/app --emptyOutDir
+      - name: Montar o site
+        run: |
+          cp apps/site/index.html site-out/index.html
+          cp apps/desktop/public/icon.svg site-out/icon.svg
+          touch site-out/.nojekyll
+          ls -la site-out site-out/app | head -40
+      - name: Publicar no GitHub Pages
+        env:
+          RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          token=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          if [ -z "$token" ]; then echo "::error::Segredo RELEASES_TOKEN vazio"; exit 1; fi
+          echo "::add-mask::$token"
+          cd site-out
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Site ${GITHUB_SHA::7}"
+          git push -f "https://git:${token}@github.com/miguel-sccp/study-quest-releases.git" gh-pages
+          # Liga o GitHub Pages na primeira vez (só funciona se o token tiver permissão "Pages";
+          # senão, ligue à mão: Settings → Pages → Branch gh-pages).
+          curl -s -o /dev/null -w "Pages: %{http_code}\n" -X POST -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/miguel-sccp/study-quest-releases/pages -d '{"source":{"branch":"gh-pages","path":"/"}}' || true

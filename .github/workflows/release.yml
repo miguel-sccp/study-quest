@@ -49,7 +49,15 @@ jobs:
       # delete it while the other read it (Windows left out of the update file).
       max-parallel: 1
       matrix:
-        os: [windows-latest, ubuntu-22.04]
+        # macOS: um único app "universal" (Intel e Apple Silicon). Sem assinatura da Apple por enquanto:
+        # na primeira vez a pessoa abre com clique direito → Abrir.
+        include:
+          - os: windows-latest
+            args: ''
+          - os: ubuntu-22.04
+            args: ''
+          - os: macos-latest
+            args: --target universal-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +71,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
@@ -105,10 +115,13 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
+          args: ${{ matrix.args }}
 
   android:
     name: Publicar (Android)
     needs: [version, publish]
+    # Se só o Mac falhar, o APK sai mesmo assim (a release já foi criada pelo Windows/Linux).
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-24.04
     env:
       NDK_VERSION: 27.2.12479018
