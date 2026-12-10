@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, XCircle } from 'lucide-react';
+import { ENEM_AREAS, type EnemArea } from '@sq/core';
+import { useApp } from '../lib/app';
+import { aiErrorText, aiSupported, useAi } from '../lib/ai';
+import { createEnemMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
+import { openPremiumSite } from '../lib/premium';
+import { Markdown } from '../ui/Markdown';
+import { Badge, Button, Card, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
+
+const PER_AREA = 5;
+const LETTERS = 'ABCDE';
+const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+const mins = (ms: number) => `${Math.floor(ms / 60000)} min`;
+const label = (a: EnemArea) => ENEM_AREAS.find((x) => x.id === a)!.label;
+
+export function EnemPage() {
+  const { repo } = useApp();
+  const mocks = useEnemMocks(repo);
+  const [current, setCurrent] = useState<EnemMockRecord | null>(null);
+  if (mocks.isLoading) return <div className="p-8"><Spinner /></div>;
+  if (current && !current.finishedAt) return <EnemRunner mock={current} onDone={setCurrent} />;
+  if (current) return <EnemResult mock={current} onBack={() => setCurrent(null)} />;
+  return <EnemHome mocks={mocks.data ?? []} onOpen={setCurrent} />;
+}
+
+function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: EnemMockRecord) => void }) {
+  const { repo } = useApp();
+  const router = useAi();
+  const toast = useToast();
+  const refresh = useRefreshEnem();
+  const gate = useWeeklyGate(mocks.map((m) => m.createdAt));
+  const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
+  const [step, setStep] = useState(0);
+  const create = useMutation({
+    mutationFn: () => createEnemMock(repo, router, areas, PER_AREA, setStep),
+    onSuccess: async (m) => { await refresh(); onOpen(m); },
+    onError: (e) => toast(aiErrorText(e), 'danger'),
+  });
+  const toggle = (a: EnemArea) => setAreas((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]));
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
+      <header>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">Simulado ENEM</h1>
+          {gate.premium ? <Badge tone="brand">Premium: ilimitado</Badge> : <Badge>Grátis: {FREE_PER_WEEK} simulado por semana · {gate.used >= FREE_PER_WEEK ? 'já usado' : 'disponível'}</Badge>}
+        </div>
+        <p className="text-sm text-ink-400">Questões inéditas no estilo do ENEM, criadas pela IA: {PER_AREA} por área, com alternativas de A a E, tempo e correção comentada.</p>
+      </header>
+      <Card className="space-y-4">
+        <div className="text-sm font-medium">Áreas do simulado</div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ENEM_AREAS.map((a) => (
+            <label key={a.id} className={cx('flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3', areas.includes(a.id) ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700')}>
+              <input type="checkbox" className="mt-1" checked={areas.includes(a.id)} onChange={() => toggle(a.id)} />
+              <span><span className="block font-medium">{a.label}</span><span className="block text-xs text-ink-400">{a.subjects}</span></span>
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {gate.allowed ? (
+            <Button loading={create.isPending} disabled={!aiSupported || !areas.length} onClick={() => create.mutate()}>
+              <ClipboardList className="size-4" /> Gerar simulado · {areas.length * PER_AREA} questões
+            </Button>
+          ) : (
+            <Button onClick={() => void openPremiumSite()}><Crown className="size-4" /> Torne-se Premium para fazer mais</Button>
+          )}
+          {!gate.allowed && <span className="inline-flex items-center gap-1 text-sm text-ink-400"><Lock className="size-3.5" /> Você já fez o simulado grátis desta semana.</span>}
+          {create.isPending && <span className="text-sm text-ink-400">Criando {label(areas[Math.min(step, areas.length - 1)]!)} ({Math.min(step + 1, areas.length)} de {areas.length})…</span>}
+          {!aiSupported && <span className="text-sm text-ink-400">O simulado usa a IA, disponível no app instalado.</span>}
+        </div>
+      </Card>
+      {mocks.length > 0 && (
+        <section>
+          <SectionTitle>Seus simulados</SectionTitle>
+          <div className="space-y-2">
+            {mocks.map((m) => {
+              const ok = m.questions.filter((q, i) => m.answers[i] === q.correct).length;
+              return (
+                <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
+                  <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : 'Continuar'}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{m.areas.map(label).join(', ')}</span>
+                  <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMockRecord) => void }) {
+  const { repo } = useApp();
+  const refresh = useRefreshEnem();
+  const [answers, setAnswers] = useState(mock.answers);
+  const [i, setI] = useState(Math.max(0, answers.findIndex((a) => a == null)));
+  const started = useRef(Date.now());
+  const q = mock.questions[i]!;
+  const answered = answers.filter((a) => a != null).length;
+
+  // Guarda as respostas a cada mudança (dá para fechar e continuar depois).
+  useEffect(() => { void saveEnemMock(repo, { ...mock, answers }); }, [answers]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [i]);
+
+  async function finish() {
+    const done = { ...mock, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
+    await saveEnemMock(repo, done);
+    await refresh();
+    onDone(done);
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
+      <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
+        <span>{label(q.area)} · {q.topic}</span>
+        <span className="tabular-nums">{i + 1} de {mock.questions.length}</span>
+      </div>
+      <Progress value={answered / mock.questions.length} className="mb-6" />
+      <Markdown className="text-[16px]">{q.text}</Markdown>
+      <div className="mt-6 space-y-2" role="radiogroup" aria-label="Alternativas">
+        {q.options.map((o, k) => (
+          <button key={k} role="radio" aria-checked={answers[i] === k} onClick={() => setAnswers((a) => a.map((x, j) => (j === i ? k : x)))}
+            className={cx('flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left', answers[i] === k ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 hover:border-ink-600')}>
+            <span className={cx('grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold', answers[i] === k ? 'bg-brand-500 text-on-brand' : 'bg-ink-800')}>{LETTERS[k]}</span>
+            <Markdown className="min-w-0 flex-1 text-[15px]">{o}</Markdown>
+          </button>
+        ))}
+      </div>
+      <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 py-4 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <Button variant="secondary" disabled={i === 0} onClick={() => setI(i - 1)}><ArrowLeft className="size-4" /> Anterior</Button>
+          <span className="hidden text-sm text-ink-400 sm:block">{answered} respondidas</span>
+          {i < mock.questions.length - 1 ? (
+            <Button onClick={() => setI(i + 1)}>Próxima <ArrowRight className="size-4" /></Button>
+          ) : (
+            <Button onClick={() => void finish()}><Flag className="size-4" /> Finalizar</Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void }) {
+  const ok = mock.questions.map((q, i) => mock.answers[i] === q.correct);
+  const total = ok.filter(Boolean).length;
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <Button variant="secondary" size="sm" onClick={onBack}><ArrowLeft className="size-4" /> Simulados</Button>
+      <Card>
+        <div className="text-sm text-ink-400">{fmt(mock.createdAt)} · {mins(mock.timeMs)}</div>
+        <div className="mt-1 text-5xl font-bold tabular-nums tracking-tight">{total}<span className="text-xl font-medium text-ink-400"> de {mock.questions.length} acertos</span></div>
+        <div className="mt-5 space-y-3">
+          {mock.areas.map((a) => {
+            const idx = mock.questions.map((q, i) => (q.area === a ? i : -1)).filter((i) => i >= 0);
+            const c = idx.filter((i) => ok[i]).length;
+            return (
+              <div key={a}>
+                <div className="flex justify-between text-sm"><span>{label(a)}</span><span className="tabular-nums text-ink-300">{c} de {idx.length}</span></div>
+                <Progress value={idx.length ? c / idx.length : 0} className="mt-1" color={c / Math.max(1, idx.length) < 0.6 ? 'danger' : 'brand'} />
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-xs text-ink-400">Questões criadas pela IA no estilo do ENEM. A nota oficial usa outro cálculo (TRI), então conte os acertos como treino.</p>
+      </Card>
+      <SectionTitle>Correção</SectionTitle>
+      <div className="space-y-4">
+        {mock.questions.map((q, i) => (
+          <Card key={i} className="space-y-3">
+            <div className="flex items-center gap-2 text-sm">
+              {ok[i] ? <CheckCircle2 className="size-4 text-brand-500" /> : <XCircle className="size-4 text-danger-400" />}
+              <span className="font-semibold">Questão {i + 1}</span><span className="text-ink-400">· {label(q.area)} · {q.topic}</span>
+            </div>
+            <Markdown className="text-[15px]">{q.text}</Markdown>
+            <div className="text-sm">
+              <div>Resposta certa: <b>{LETTERS[q.correct]}</b>) {q.options[q.correct]}</div>
+              {!ok[i] && <div className="text-ink-400">Sua resposta: {mock.answers[i] == null ? 'em branco' : `${LETTERS[mock.answers[i]!]}) ${q.options[mock.answers[i]!]}`}</div>}
+            </div>
+            {q.explanation && <Markdown className="rounded-xl bg-ink-850 px-4 py-3 text-sm">{q.explanation}</Markdown>}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp } from 'lucide-react';
+import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp, Lock, Square, Volume2 } from 'lucide-react';
 import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
@@ -11,7 +11,32 @@ import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
+import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
+import { openPremiumSite, usePlan } from '../lib/premium';
 import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
+
+
+/** "Ouvir": lê o passo atual (ou a lição inteira) em voz alta. Recurso do Premium. */
+function ListenButton({ text, stopKey }: { text: string; stopKey: string }) {
+  const premium = !!usePlan();
+  const speaker = useSpeaker();
+  // Mudou de passo: para a leitura anterior.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => speaker.stop(), [stopKey]);
+  if (!speechSupported) return null;
+  if (!premium) {
+    return (
+      <button onClick={() => void openPremiumSite()} title="Ouvir a lição (Premium)" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-400 hover:bg-ink-800">
+        <Lock className="size-3.5" /> Ouvir
+      </button>
+    );
+  }
+  return (
+    <button onClick={() => speaker.toggle(text)} aria-pressed={speaker.speaking} className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', speaker.speaking ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
+      {speaker.speaking ? <Square className="size-3.5" /> : <Volume2 className="size-4" />} {speaker.speaking ? 'Parar' : 'Ouvir'}
+    </button>
+  );
+}
 
 export function LessonPage() {
   const { id } = useParams();
@@ -186,6 +211,9 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             <div className="truncate text-sm font-semibold">{lesson.title}</div>
             <div className="truncate text-xs text-ink-400">{subtitle}</div>
           </div>
+          {!toPrepare && steps.length > 0 && (
+            <ListenButton stopKey={`${all}-${i}`} text={(all ? steps : step ? [step] : []).map(sectionText).join('. ')} />
+          )}
           {steps.length > 1 && !plain && (
             <button onClick={() => setAll((x) => !x)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-300 hover:bg-ink-800 hover:text-ink-100">
               {all ? 'Ver em passos' : 'Ver lição inteira'}
