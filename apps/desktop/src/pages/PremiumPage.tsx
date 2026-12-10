@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { BarChart3, Check, Crown, Infinity as InfinityIcon, KeyRound, Lock, Palette, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { BarChart3, Check, ClipboardCheck, Crown, PenLine, Volume2, Infinity as InfinityIcon, KeyRound, Lock, Palette, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { computeInsights, type Insights } from '../lib/insights';
 import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
@@ -11,6 +11,9 @@ const BENEFITS = [
   { icon: Sparkles, title: `IA do Study Quest até ${DAILY_LIMIT.premium} vezes por dia`, text: `No grátis são ${DAILY_LIMIT.free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.` },
   { icon: KeyRound, title: 'Sua própria IA, sem limite', text: 'Use sua chave do Groq ou o Ollama e o LM Studio no computador.' },
   { icon: BarChart3, title: 'Estatísticas avançadas', text: 'Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.' },
+  { icon: PenLine, title: 'Redação ENEM ilimitada', text: 'Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.' },
+  { icon: ClipboardCheck, title: 'Simulados ENEM ilimitados', text: 'Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.' },
+  { icon: Volume2, title: 'Ouvir a lição', text: 'O app lê a lição em voz alta, até sem internet.' },
   { icon: Palette, title: 'Cor do app', text: 'Escolha entre verde, azul, roxo, laranja e rosa.' },
 ];
 
