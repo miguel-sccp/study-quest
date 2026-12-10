@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Quest Premium</title>
+<meta name="claude:search" content="Site de venda do Study Quest, um app de estudos com metas, gamificação e lições geradas por inteligência artificial. Mostra como o app funciona, um botão Torne-se Premium, os planos Grátis, Premium e Professor com botões de assinatura, como ativar o Premium e links de download para Windows e Android. Visual limpo em branco e verde-maçã, com um celular desenhado mostrando uma lição.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product page for students: clear, friendly, confident
+   IDEA the app's own lesson card and progress ring, like an App Store product page
+   PICTURE a phone drawn in HTML showing a real lesson with streak, XP and a quiz
+   COLOUR white ground, apple green #1fa463 field, deep leaf #157a4c, warm gold for XP
+   TYPE Inter 800 for titles, Inter for text
+   LAYOUT laptop: title and CTA left over a green field, phone right; phone: title, phone, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1410);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6560,#a6b2ab);--line:light-dark(#e3e8e5,#24302a);--soft:light-dark(#f3f7f4,#141d18);--g:#1fa463;--gd:light-dark(#157a4c,#5fd394);--gold:#f2a516;--card:light-dark(#ffffff,#18221d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:17px}
+.brand svg{width:30px;height:30px}
+nav .links{display:flex;gap:18px;margin-left:auto;font-size:15px;flex-wrap:wrap}
+nav .links{align-items:center}
+nav .links a{text-decoration:none;color:var(--mute)}
+nav .links a.nav-cta{color:#fff;min-height:40px;padding:0 16px;font-size:15px}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn.pri{background:var(--g);color:#fff}
+.btn.pri:hover{background:#178a52}
+.btn.sec{border-color:var(--line);background:var(--card);color:var(--ink)}
+.btn.sec:hover{border-color:var(--g)}
+.btn[aria-disabled=true]{background:var(--soft);color:var(--mute);border-color:var(--line);cursor:not-allowed}
+.btn:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent);outline-offset:2px}
+.hero{background:linear-gradient(180deg,var(--soft),var(--bg))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-top:clamp(36px,6vw,80px);padding-bottom:clamp(36px,6vw,80px)}
+h1{font-size:clamp(36px,5vw,54px);line-height:1.05;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:800}
+h3{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--mute);max-width:34em;margin:0 0 26px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;color:var(--mute);font-size:15px}
+.facts b{color:var(--ink)}
+.phone{justify-self:center;width:min(320px,100%);aspect-ratio:9/18.5;border-radius:44px;background:#0c0f0e;padding:12px;box-shadow:0 30px 60px -30px rgba(10,60,35,.45),0 0 0 1px #2a2f2d}
+.screen{height:100%;border-radius:33px;background:#f6f8f7;color:#111614;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+.sbar{display:flex;justify-content:space-between;padding:12px 22px 6px;font-weight:600;font-size:12px}
+.top{display:flex;align-items:center;gap:10px;padding:8px 16px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #e3e8e5;border-radius:99px;padding:3px 9px;font-weight:600;font-size:12px;white-space:nowrap}
+.xpbar{height:8px;border-radius:9px;background:#e3e8e5;margin:4px 16px 12px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:var(--g);border-radius:9px;transition:width 1.4s ease}
+.lesson{margin:0 12px;background:#fff;border-radius:18px;padding:14px;border:1px solid #e3e8e5;flex:1;display:flex;flex-direction:column;gap:10px}
+.lesson small{color:#5b6560;font-size:13px}
+.lesson .t{font-weight:700;font-size:16px;line-height:1.25}
+.formula{background:#f0f8f3;border-radius:12px;padding:10px;text-align:center;font:600 16px/1.3 "Cambria Math",Georgia,serif;color:#157a4c}
+.opt{border:1.5px solid #e3e8e5;border-radius:12px;padding:9px 11px;font-weight:500}
+.opt.ok{border-color:var(--g);background:#eaf7ef}
+.tabs{display:flex;justify-content:space-around;padding:10px 0 14px;color:#8a948f;font-size:12px;font-weight:600}
+.tabs span:first-child{color:var(--g)}
+section.band{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+.sub{color:var(--mute);font-size:17px;max-width:40em;margin:0 0 32px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{padding:24px;border-radius:20px;background:var(--soft)}
+.step .n{width:36px;height:36px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:14px}
+.step p{margin:0;color:var(--mute)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+.plan{display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;border:1px solid var(--line);background:var(--card)}
+.plan.hot{border:2px solid var(--g);box-shadow:0 18px 40px -28px rgba(31,164,99,.7)}
+.tag{align-self:flex-start;background:var(--g);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px}
+.price{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.price small{font-size:16px;font-weight:500;color:var(--mute)}
+.alt{color:var(--mute);font-size:15px;margin-top:-6px}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:9px;flex:1}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li svg{flex:none;margin-top:3px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:24px;background:var(--card)}
+.toggle button{border:0;background:none;font:600 15px Inter,sans-serif;padding:9px 18px;border-radius:99px;color:var(--mute);cursor:pointer;min-height:40px}
+.toggle button[aria-pressed=true]{background:var(--g);color:#fff}
+.note{font-size:14px;color:var(--mute);margin-top:18px}
+.activate{background:var(--gd);color:#fff}
+:root[data-theme=dark] .activate{color:#0d1410}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .activate{color:#0d1410}}
+.activate .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.activate p{opacity:.9;font-size:17px}
+.code{background:rgba(255,255,255,.14);border-radius:20px;padding:22px;display:grid;gap:12px}
+.code .row{display:flex;gap:12px;align-items:center;font-size:16px}
+.code .row b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.25);flex:none;font-size:14px}
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dlc{display:flex;gap:18px;align-items:center;padding:22px;border-radius:20px;border:1px solid var(--line);text-decoration:none;background:var(--card)}
+.dlc:hover{border-color:var(--g)}
+.dlc svg{flex:none}
+.dlc span{color:var(--mute);font-size:15px;display:block}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--g);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--mute);margin:10px 0 0;max-width:46em}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+@media(max-width:860px){.plans{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.activate .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{width:min(270px,80%)}nav .links a:not(.btn){display:none}.dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.xpbar i{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#topo" aria-label="Study Quest, início"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Study Quest</a>
+  <div class="links"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#baixar">Baixar</a><a href="#duvidas">Dúvidas</a><a class="btn pri nav-cta" href="#planos">Torne-se Premium</a></div>
+</div></nav>
+
+<header class="hero" id="topo"><div class="wrap">
+  <div>
+    <h1>Estude com metas, ganhe XP e aprenda qualquer tema com IA</h1>
+    <p class="lead">O Study Quest transforma seu material ou qualquer assunto em lições curtas, com fórmulas, exemplos resolvidos e exercícios. Você acompanha a sequência de dias, sobe de nível e sabe exatamente o que estudar hoje.</p>
+    <div class="ctas"><a class="btn pri" href="#planos">Torne-se Premium</a><a class="btn sec" href="#baixar">Baixar grátis</a></div>
+    <div class="facts"><span><b>Windows</b> e <b>Android</b></span><span>Funciona sem internet depois de gerar</span><span>Turmas com código</span></div>
+  </div>
+  <div class="phone" aria-label="Tela do app mostrando uma lição de física">
+    <div class="screen">
+      <div class="sbar"><span>9:41</span><span>●●● 87%</span></div>
+      <div class="top"><span class="chip">12 dias</span><span class="chip" style="color:#b57800">1.240 XP</span><span class="chip" style="margin-left:auto">Nível 7</span></div>
+      <div class="xpbar"><i id="xp"></i></div>
+      <div class="lesson">
+        <small>Física · Lição 3 de 8</small>
+        <div class="t">Velocidade média</div>
+        <div class="formula">v<sub>m</sub> = Δs ÷ Δt</div>
+        <small>Um ônibus anda 120 km em 2 h. Qual a velocidade média?</small>
+        <div class="opt">40 km/h</div>
+        <div class="opt ok">60 km/h · certo</div>
+        <div class="opt">240 km/h</div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Trilhas</span><span>Turmas</span><span>Perfil</span></div>
+    </div>
+  </div>
+</div></header>
+
+<section class="band" id="como"><div class="wrap">
+  <h2>Três jeitos de começar</h2>
+  <p class="sub">Você escolhe de onde vem o conteúdo. O app monta a trilha, divide em lições e cobra revisão nos dias certos.</p>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Importe seu material</h3><p>PDF, texto ou anotações viram lições com explicação, exemplo e perguntas.</p></div>
+    <div class="step"><div class="n">2</div><h3>Estude um tema</h3><p>Digite o assunto, escolha o nível e a IA monta o sumário e cada lição quando você abrir.</p></div>
+    <div class="step"><div class="n">3</div><h3>Entre numa turma</h3><p>Seu professor compartilha um código e você recebe as trilhas dele no app.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="planos" style="background:var(--soft)"><div class="wrap">
+  <h2>Planos</h2>
+  <p class="sub">Comece grátis. Assine quando quiser usar a IA todos os dias sem esbarrar no limite.</p>
+  <div class="toggle" role="group" aria-label="Forma de pagamento">
+    <button type="button" id="bm" aria-pressed="true">Mensal</button>
+    <button type="button" id="ba" aria-pressed="false">Anual (até 33% off)</button>
+  </div>
+  <div class="plans">
+    <div class="plan">
+      <h3>Grátis</h3>
+      <div class="price">R$ 0</div>
+      <ul id="lf"></ul>
+      <a class="btn sec" href="#baixar">Baixar o app</a>
+    </div>
+    <div class="plan hot">
+      <span class="tag">Mais escolhido</span>
+      <h3>Premium</h3>
+      <div class="price" id="pp"></div>
+      <div class="alt" id="pa"></div>
+      <ul id="lp"></ul>
+      <a class="btn pri" id="cp" href="#">Assinar Premium</a>
+    </div>
+    <div class="plan">
+      <h3>Professor</h3>
+      <div class="price" id="pr"></div>
+      <div class="alt" id="ra"></div>
+      <ul id="lr"></ul>
+      <a class="btn sec" id="cr" href="#">Assinar Professor</a>
+    </div>
+  </div>
+  <p class="note">Pagamento por Pix, cartão ou boleto, processado pela Kiwify. Cancele quando quiser: o Premium continua até o fim do período pago.</p>
+</div></section>
+
+<section class="band activate" id="ativar"><div class="wrap">
+  <div>
+    <h2>Como o Premium chega no app</h2>
+    <p>Na compra, use o <b>mesmo e-mail</b> da sua conta do Study Quest. Assim que o pagamento é aprovado, o Premium é liberado sozinho nessa conta, no computador e no celular.</p>
+    <p>Ganhou um código de presente? Abra Configurações → Premium e digite o código.</p>
+  </div>
+  <div class="code" aria-label="Passo a passo">
+    <div class="row"><b>1</b>Crie sua conta no app (menu Turmas)</div>
+    <div class="row"><b>2</b>Assine aqui com o mesmo e-mail</div>
+    <div class="row"><b>3</b>Abra Configurações → Premium → Atualizar</div>
+  </div>
+</div></section>
+
+<section class="band" id="baixar"><div class="wrap">
+  <h2>Baixe o Study Quest</h2>
+  <p class="sub">Grátis. Use o app baixado: é nele que a IA funciona, tudo abre mais rápido e suas lições ficam salvas para estudar sem internet. Ele se atualiza sozinho quando sai uma versão nova.</p>
+  <div class="dl">
+    <a class="dlc" href="https://github.com/miguel-sccp/study-quest-releases/releases/latest"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1fa463" d="M3 5.2 10.4 4v7.3H3zM11.4 3.9 21 2.5v8.8h-9.6zM3 12.3h7.4v7.4L3 18.6zM11.4 12.3H21v9.2l-9.6-1.4z"/></svg><div><h3>Windows</h3><span>Instalador .exe na página de versões</span></div></a>
+    <a class="dlc" href="https://github.com/miguel-sccp/study-quest-releases/releases/latest"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1fa463" d="M6 9h12v8.5a1.5 1.5 0 0 1-1.5 1.5H16v3a1.2 1.2 0 0 1-2.4 0v-3h-3.2v3a1.2 1.2 0 0 1-2.4 0v-3h-.5A1.5 1.5 0 0 1 6 17.5zM3.8 9a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 3.8 9m16.4 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5A1.2 1.2 0 0 1 20.2 9M6 8a6 6 0 0 1 12 0zm3.3-2.2a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2m5.4 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2"/></svg><div><h3>Android</h3><span>Arquivo .apk na página de versões (fora da Play Store)</span></div></a>
+  </div>
+</div></section>
+
+<section class="band" id="duvidas" style="padding-top:0"><div class="wrap">
+  <h2>Dúvidas</h2>
+  <details><summary>Comprei, mas o Premium não apareceu</summary><p>Confira se o e-mail da compra é o mesmo da conta no app. Depois abra Configurações → Premium e toque em Atualizar. Se usou outro e-mail, responda o e-mail de confirmação da Kiwify pedindo a troca.</p></details>
+  <details><summary>Posso cancelar?</summary><p>Sim, a qualquer momento pela área de cliente da Kiwify. Você continua com o Premium até o fim do período já pago.</p></details>
+  <details><summary>Tem reembolso?</summary><p>Sim. Você tem 7 dias de garantia: pediu reembolso nesse prazo, recebe o dinheiro de volta e a conta volta para o plano grátis.</p></details>
+  <details><summary>Preciso da internet para estudar?</summary><p>Só para gerar lições novas com a IA. O que já foi gerado fica salvo no aparelho e funciona offline.</p></details>
+  <details><summary>Posso usar minha própria IA?</summary><p>No Premium, sim. Em Configurações dá para cadastrar uma chave do Groq ou usar o Ollama no computador, sem o limite diário do Study Quest.</p></details>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Study Quest</span><span>Pagamentos processados pela Kiwify</span></div></footer>
+
+<script>
+{
+  // Cole aqui os links de checkout dos produtos criados na Kiwify (pay.kiwify.com.br/...). Vazio = botão "Em breve".
+  const CHECKOUT = { premiumMensal: '', premiumAnual: '', professorMensal: '', professorAnual: '' };
+  const PRICE = { premium: { m: 9.9, a: 79 }, professor: { m: 29, a: 239 } };
+  const FREE = ['Metas, sequência de dias, XP e conquistas', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'IA do Study Quest: até 20 pedidos por dia'];
+  const PREM = ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia, 10 vezes mais', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas: matéria mais fraca, acerto por trilha e tempo por dia', 'Escolha a cor do app: azul, roxo, laranja ou rosa', 'Vale no computador e no celular com a mesma conta'];
+  const PROF = ['Tudo do Premium', 'IA: até 400 pedidos por dia para preparar aulas', 'Crie turmas e publique trilhas para os alunos', 'Alunos da turma não pagam nada'];
+  const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1fa463"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const list = (id, items) => { document.getElementById(id).innerHTML = items.map((t) => '<li>' + tick + '<span>' + t + '</span></li>').join(''); };
+  list('lf', FREE); list('lp', PREM); list('lr', PROF);
+  const $ = (id) => document.getElementById(id);
+  function link(el, url, label) {
+    if (url) { el.href = url; el.removeAttribute('aria-disabled'); el.textContent = label; }
+    else { el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true'); el.textContent = 'Em breve'; }
+  }
+  function show(annual) {
+    $('bm').setAttribute('aria-pressed', String(!annual)); $('ba').setAttribute('aria-pressed', String(annual));
+    for (const [k, p, a, c, label] of [['premium', 'pp', 'pa', 'cp', 'Assinar Premium'], ['professor', 'pr', 'ra', 'cr', 'Assinar Professor']]) {
+      const v = PRICE[k];
+      $(p).innerHTML = annual ? brl(v.a) + ' <small>/ano</small>' : brl(v.m) + ' <small>/mês</small>';
+      $(a).textContent = annual ? 'Sai por ' + brl(Math.round((v.a / 12) * 100) / 100) + ' por mês' : 'ou ' + brl(v.a) + ' por ano';
+      link($(c), CHECKOUT[k + (annual ? 'Anual' : 'Mensal')], label);
+    }
+  }
+  $('bm').addEventListener('click', () => show(false));
+  $('ba').addEventListener('click', () => show(true));
+  show(false);
+  requestAnimationFrame(() => { $('xp').style.width = '68%'; });
+}
+</script>
+</body>
+</html>
