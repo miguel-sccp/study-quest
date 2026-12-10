@@ -1,12 +1,13 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Crown, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, Crown, Download, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
 import { usePlan } from './lib/premium';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
 import { cx, Logo, Progress } from './ui/kit';
 import { UpdateBanner } from './ui/Updater';
+import { DOWNLOAD_URL, isTauri } from './platform/env';
 import { Dashboard } from './pages/Dashboard';
 import { Library } from './pages/Library';
 import { ImportWizard } from './pages/ImportWizard';
@@ -104,6 +105,7 @@ function Sidebar() {
           {s ? `${s.xpTotal - s.level.current} de ${s.level.next - s.level.current} XP para o nível ${s.level.level + 1}` : ' '}
         </div>
         <ThemeToggle />
+        {!isTauri && <DownloadLink className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100" />}
       </div>
     </aside>
   );
@@ -123,6 +125,15 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
     <NavLink to="/premium" className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors', plan ? 'text-xp-500 hover:bg-ink-800' : 'bg-brand-500 text-on-brand hover:bg-brand-600', className)}>
       <Crown className="size-[18px]" strokeWidth={2} /> {plan ? 'Premium ativo' : 'Torne-se Premium'}
     </NavLink>
+  );
+}
+
+/** Only in the web version: the downloaded app runs offline, faster, and with your own AI. */
+function DownloadLink({ className }: { className: string }) {
+  return (
+    <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className={className}>
+      <Download className="size-4" /> Baixar o app (Windows e Android)
+    </a>
   );
 }
 
@@ -206,6 +217,7 @@ function MorePage() {
             <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> {n.label}
           </NavLink>
         ))}
+        {!isTauri && <DownloadLink className="flex h-12 items-center gap-3 px-4 text-[15px] hover:bg-ink-800 [&>svg]:size-5 [&>svg]:text-ink-300" />}
       </nav>
     </div>
   );
