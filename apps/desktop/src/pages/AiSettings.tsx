@@ -77,7 +77,7 @@ export function AiSettings() {
         {!ownAiSupported && (
           <p className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-sm text-ink-300">
             No navegador você usa a <b className="text-ink-100">IA do Study Quest</b>. Para usar a sua própria IA (chave de API, Ollama, LM Studio),
-            baixe o app para Windows ou Android: lá as chaves ficam guardadas com segurança no seu aparelho.
+            baixe o app para Windows, Linux ou Android: lá as chaves ficam guardadas com segurança no seu aparelho.
           </p>
         )}
         {!providers.data?.length ? (
