@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
 import { isTauri } from '../platform/env';
@@ -104,3 +105,10 @@ export async function openPremiumSite(): Promise<void> {
 }
 
 export const planLabel = (p: PremiumPlan | null) => (p === 'professor' ? 'Professor' : p === 'premium' ? 'Premium' : 'Grátis');
+
+/** Plano em vigor para a interface: o do servidor quando já respondeu, senão o guardado no aparelho (funciona offline). */
+export function usePlan(): PremiumPlan | null {
+  const q = usePremium();
+  const cached = useSyncExternalStore(onPremiumChange, currentPlan);
+  return q.data ? q.data.plan : cached;
+}

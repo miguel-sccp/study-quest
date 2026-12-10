@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
-import { openPremiumSite, usePremium } from '../lib/premium';
+import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
 import { isTauri } from '../platform/env';
@@ -35,7 +35,7 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
 
 function AppearanceSettings() {
   const { choice, setChoice, accent, setAccent } = useTheme();
-  const premium = !!usePremium().data?.plan;
+  const premium = !!usePlan();
   return (
     <section>
       <SectionTitle>Aparência</SectionTitle>
