@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Crown, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, ClipboardCheck, Crown, PenLine, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
 import { usePlan } from './lib/premium';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
@@ -22,6 +22,8 @@ import { Onboarding } from './pages/Onboarding';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
+import { EssayPage } from './pages/EssayPage';
+import { EnemPage } from './pages/EnemPage';
 
 const NAV = [
   { to: '/', label: 'Início', icon: Home, end: true },
@@ -29,6 +31,8 @@ const NAV = [
   { to: '/turmas', label: 'Turmas', icon: Users },
   { to: '/revisar', label: 'Revisar', icon: RotateCcw },
   { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
+  { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
+  { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
   { to: '/conquistas', label: 'Conquistas', icon: Trophy },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
@@ -62,6 +66,8 @@ export function App() {
           <Route path="/turmas" element={<ClassesPage />} />
           <Route path="/mais" element={<MorePage />} />
           <Route path="/premium" element={<PremiumPage />} />
+          <Route path="/redacao" element={<EssayPage />} />
+          <Route path="/enem" element={<EnemPage />} />
         </Routes>
       </main>
       {!focus && <MobileTabBar />}
@@ -188,6 +194,8 @@ function MorePage() {
     { to: '/estudar', label: 'Estudar um tema', icon: Sparkles },
     { to: '/importar', label: 'Importar material', icon: Plus },
     { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
+    { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
+    { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
     { to: '/conquistas', label: 'Conquistas', icon: Trophy },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
   ];
