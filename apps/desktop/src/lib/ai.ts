@@ -34,8 +34,13 @@ import { builtinChat } from './builtin-ai';
 import { useApp } from './app';
 import { isPremiumNow } from './premium';
 
-/** AI runs only in the desktop app: keys stay in the OS credential store, calls go out from Rust. */
-export const aiSupported = isTauri;
+/**
+ * The ready-made "IA do Study Quest" runs everywhere (also in the browser): it goes through our server.
+ * Your own AI (API keys, Ollama, LM Studio) runs only in the downloaded app: keys stay in the OS
+ * credential store and calls go out from Rust, never from a web page.
+ */
+export const aiSupported = true;
+export const ownAiSupported = isTauri;
 
 async function tauriInvoke<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core');
@@ -48,15 +53,15 @@ async function tauriInvoke<T>(cmd: string, args: Record<string, unknown>): Promi
 }
 
 const transport: AiTransport = async (target, request) => {
-  if (!aiSupported) throw new AiError('not_available', AI_ERROR_TEXT.not_available);
   if (target.kind === BUILTIN_AI_KIND) return builtinChat(request);
+  if (!ownAiSupported) throw new AiError('not_available', AI_ERROR_TEXT.not_available);
   return tauriInvoke<AiResponse>('ai_chat', { target, request });
 };
 
 export function useAi(): AiRouter {
   const { repo } = useApp();
   // Sua própria IA (chave de API, Ollama, LM Studio) é recurso do Premium; a IA do Study Quest vale para todos.
-  return useMemo(() => new AiRouter(repo, transport, undefined, (p) => p.kind === BUILTIN_AI_KIND || isPremiumNow()), [repo]);
+  return useMemo(() => new AiRouter(repo, transport, undefined, (p) => p.kind === BUILTIN_AI_KIND || (ownAiSupported && isPremiumNow())), [repo]);
 }
 
 export interface ProviderKindInfo {
@@ -138,8 +143,8 @@ export const secrets = {
   set: (providerId: string, kind: AiProviderKind, apiKey: string, baseUrl: string | null) =>
     tauriInvoke<void>('ai_secret_set', { providerId, kind, apiKey, baseUrl }),
   status: (providerId: string) =>
-    aiSupported ? tauriInvoke<{ hasKey: boolean; baseUrl: string | null }>('ai_secret_status', { providerId }) : Promise.resolve({ hasKey: false, baseUrl: null }),
-  remove: (providerId: string) => (aiSupported ? tauriInvoke<void>('ai_secret_delete', { providerId }) : Promise.resolve()),
+    ownAiSupported ? tauriInvoke<{ hasKey: boolean; baseUrl: string | null }>('ai_secret_status', { providerId }) : Promise.resolve({ hasKey: false, baseUrl: null }),
+  remove: (providerId: string) => (ownAiSupported ? tauriInvoke<void>('ai_secret_delete', { providerId }) : Promise.resolve()),
 };
 
 export async function testProvider(router: AiRouter, p: AiProviderRecord): Promise<{ ms: number; model: string }> {

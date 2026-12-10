@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, KeyRound, ListRestart, Lock, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, KeyRound, ListRestart, Lock, Pencil, Plus, Trash2, Wifi } from 'lucide-react';
 import { BUILTIN_AI_KIND, monthStartIso, newId, nowIso, providerPricing, type AiProviderKind, type AiProviderRecord } from '@sq/core';
 import { Link } from 'react-router';
 import { useApp } from '../lib/app';
 import { useSession } from '../lib/cloud';
 import { useBuiltinUsageToday } from '../lib/builtin-ai';
+import { DOWNLOAD_URL } from '../platform/env';
 import { openPremiumSite, usePlan } from '../lib/premium';
-import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
+import { aiErrorText, listModels, ownAiSupported, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
 const SAFE_URL = /^(https:\/\/[^\s@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/][^\s@]*)?)$/;
@@ -61,7 +62,7 @@ export function AiSettings() {
   return (
     <section id="ia">
       <SectionTitle
-        action={!aiSupported ? undefined : premium
+        action={!ownAiSupported ? <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-ink-200 hover:border-brand-500"><Download className="size-4" /> Baixar o app</a> : premium
           ? <Button size="sm" variant="secondary" onClick={() => setEditing('new')}><Plus className="size-4" /> Adicionar provedor</Button>
           : <Button size="sm" variant="secondary" onClick={() => void openPremiumSite()} title="Recurso do Premium"><Lock className="size-4" /> Usar minha IA (Premium)</Button>}
       >
@@ -73,12 +74,13 @@ export function AiSettings() {
           conteúdo gerado fica salvo: depois disso, tudo funciona sem internet. A <b className="text-ink-100">IA do Study Quest</b> já vem pronta: basta
           entrar na sua conta. No <b className="text-ink-100">Premium</b> você também pode usar a sua própria (Groq, Ollama, LM Studio…), sem o limite diário: quando a primeira falhar ou atingir o limite, a próxima é usada.
         </p>
-        {!aiSupported ? (
+        {!ownAiSupported && (
           <p className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-sm text-ink-300">
-            A IA está disponível apenas no aplicativo de desktop, onde as chaves de API ficam guardadas no cofre de senhas do sistema
-            (e nunca no navegador ou nos arquivos de dados).
+            No navegador você usa a <b className="text-ink-100">IA do Study Quest</b>. Para usar a sua própria IA (chave de API, Ollama, LM Studio),
+            baixe o app para Windows ou Android: lá as chaves ficam guardadas com segurança no seu aparelho.
           </p>
-        ) : !providers.data?.length ? (
+        )}
+        {!providers.data?.length ? (
           <p className="text-sm text-ink-400">Nenhum provedor configurado. Você pode cadastrar mais de um: se o primeiro falhar, o próximo é usado automaticamente.</p>
         ) : (
           <ul className="space-y-2">
@@ -128,7 +130,7 @@ export function AiSettings() {
             })}
           </ul>
         )}
-        {aiSupported && total.calls > 0 && <p className="text-xs text-ink-400">Total estimado este mês: {usd(total.cost)} em {total.calls} chamada(s). Os custos são estimativas a partir dos preços que você informou.</p>}
+        {ownAiSupported && total.calls > 0 && <p className="text-xs text-ink-400">Total estimado este mês: {usd(total.cost)} em {total.calls} chamada(s). Os custos são estimativas a partir dos preços que você informou.</p>}
       </Card>
       {editing && <ProviderModal initial={editing === 'new' ? null : editing} count={providers.data?.length ?? 0} onClose={() => { setEditing(null); refresh(); }} />}
     </section>
@@ -186,7 +188,7 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
 
   // Fetch the list as soon as there is a way to reach the provider: local servers and providers with a saved key.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (aiSupported && (local || initial)) void loadModels({ quiet: !local }); }, [kind]);
+  useEffect(() => { if (ownAiSupported && (local || initial)) void loadModels({ quiet: !local }); }, [kind]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -258,7 +260,7 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
             </>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {aiSupported && (
+            {ownAiSupported && (
               <Button size="sm" variant="secondary" loading={modelsBusy} disabled={!local && !initial && apiKey.trim().length < 8} onClick={() => loadModels()}>
                 <ListRestart className="size-3.5" /> {available ? 'Atualizar lista de modelos' : 'Buscar modelos do provedor'}
               </Button>
@@ -281,7 +283,7 @@ function ProviderModal({ initial, count, onClose }: { initial: AiProviderRecord 
         >
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-3 top-3 size-4 text-ink-500" />
-            <Input type="password" autoComplete="off" spellCheck={false} className="pl-9" placeholder={initial ? '••••••••' : meta.keyHint} value={apiKey} onChange={(e) => setApiKey(e.target.value)} onBlur={() => { if (aiSupported && apiKey.trim().length >= 8 && !available) void loadModels(); }} />
+            <Input type="password" autoComplete="off" spellCheck={false} className="pl-9" placeholder={initial ? '••••••••' : meta.keyHint} value={apiKey} onChange={(e) => setApiKey(e.target.value)} onBlur={() => { if (ownAiSupported && apiKey.trim().length >= 8 && !available) void loadModels(); }} />
           </div>
         </Field>
         {local ? (
