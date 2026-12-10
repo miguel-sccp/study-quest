@@ -8,6 +8,7 @@ import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
+import { PremiumSettings } from './PremiumSettings';
 import { UpdateSettings } from '../ui/Updater';
 
 export function SettingsPage() {
@@ -16,6 +17,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
       <AppearanceSettings />
       <ProfileSettings />
+      <PremiumSettings />
       <AiSettings />
       <BackupSettings />
       <UpdateSettings />
