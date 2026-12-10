@@ -30,7 +30,9 @@
       "nsis",
       "msi",
       "deb",
-      "appimage"
+      "appimage",
+      "app",
+      "dmg"
     ],
     "category": "Education",
     "shortDescription": "Trilhas de estudo gamificadas a partir dos seus materiais",
