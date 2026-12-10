@@ -83,6 +83,16 @@
   --color-danger-500: #e5484d;
   --color-info-400: #0a66c2;
 }
+
+/* Cores de destaque do Premium (data-accent em <html>; sem o atributo = verde). */
+:root[data-accent='azul'] { --color-brand-300: #9cc9ff; --color-brand-400: #5aa9ff; --color-brand-500: #3b8eea; --color-brand-600: #2a72c9; --color-on-brand: #04101f; }
+:root[data-theme='light'][data-accent='azul'] { --color-brand-300: #0b4f9c; --color-brand-400: #0d5cb3; --color-brand-500: #0a66c2; --color-brand-600: #084e96; --color-on-brand: #ffffff; }
+:root[data-accent='roxo'] { --color-brand-300: #cdbbff; --color-brand-400: #a98bff; --color-brand-500: #8f6cf0; --color-brand-600: #7451d6; --color-on-brand: #120a26; }
+:root[data-theme='light'][data-accent='roxo'] { --color-brand-300: #4f2fb0; --color-brand-400: #5b3cc4; --color-brand-500: #6a48d8; --color-brand-600: #4c2fa8; --color-on-brand: #ffffff; }
+:root[data-accent='laranja'] { --color-brand-300: #ffc58f; --color-brand-400: #ffa552; --color-brand-500: #f28a2e; --color-brand-600: #d36f15; --color-on-brand: #1f0f00; }
+:root[data-theme='light'][data-accent='laranja'] { --color-brand-300: #9a4a00; --color-brand-400: #b05600; --color-brand-500: #c25e00; --color-brand-600: #8f4400; --color-on-brand: #ffffff; }
+:root[data-accent='rosa'] { --color-brand-300: #ffb3d1; --color-brand-400: #ff7fb0; --color-brand-500: #ef5b98; --color-brand-600: #d03f7d; --color-on-brand: #240814; }
+:root[data-theme='light'][data-accent='rosa'] { --color-brand-300: #9c1d55; --color-brand-400: #b02462; --color-brand-500: #c22a6c; --color-brand-600: #8c1a4e; --color-on-brand: #ffffff; }
 html, body, #root {
   height: 100%;
 }

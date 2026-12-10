@@ -32,6 +32,7 @@ import {
 import { isTauri } from '../platform/env';
 import { builtinChat } from './builtin-ai';
 import { useApp } from './app';
+import { isPremiumNow } from './premium';
 
 /** AI runs only in the desktop app: keys stay in the OS credential store, calls go out from Rust. */
 export const aiSupported = isTauri;
@@ -54,7 +55,8 @@ const transport: AiTransport = async (target, request) => {
 
 export function useAi(): AiRouter {
   const { repo } = useApp();
-  return useMemo(() => new AiRouter(repo, transport), [repo]);
+  // Sua própria IA (chave de API, Ollama, LM Studio) é recurso do Premium; a IA do Study Quest vale para todos.
+  return useMemo(() => new AiRouter(repo, transport, undefined, (p) => p.kind === BUILTIN_AI_KIND || isPremiumNow()), [repo]);
 }
 
 export interface ProviderKindInfo {

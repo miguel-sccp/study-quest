@@ -127,7 +127,7 @@ Deno.serve(async (request) => {
   const usage = { requests: quota?.requests ?? 0, limit: MAX_REQ, plan };
   if (!quota?.ok) {
     const more = plan === 'free'
-      ? ` Amanhã libera de novo. Para usar mais, assine o Premium (Configurações → Premium) ou cadastre sua própria IA em Configurações.`
+      ? ` Amanhã libera de novo. Para usar mais, assine o Premium em Configurações → Premium.`
       : ' Amanhã libera de novo.';
     return fail(429, 'quota', `Você usou a IA do Study Quest ${MAX_REQ} vezes hoje (ou chegou ao limite de texto do dia).${more}`, { usage, upgradeUrl: PREMIUM_URL || undefined });
   }

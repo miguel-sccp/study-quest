@@ -66,12 +66,23 @@ export async function signUp(email: string, password: string, displayName: strin
 export async function signIn(email: string, password: string): Promise<void> {
   await run(cloud().auth.signInWithPassword({ email: email.trim(), password }));
 }
+/** Esquece o Premium guardado no aparelho (ao sair da conta). */
+function forgetPremium() {
+  try {
+    localStorage.removeItem('sq-premium');
+    window.dispatchEvent(new Event('sq-premium-change'));
+  } catch {
+    /* storage unavailable */
+  }
+}
 export async function signOut(): Promise<void> {
   await run(cloud().auth.signOut());
+  forgetPremium();
 }
 export async function deleteAccount(): Promise<void> {
   await run(cloud().rpc('delete_my_account'));
   await cloud().auth.signOut().catch(() => {});
+  forgetPremium();
 }
 export async function myProfile(): Promise<{ id: string; displayName: string }> {
   const { data: u } = await cloud().auth.getUser();
