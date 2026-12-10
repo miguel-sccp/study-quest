@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { useApp } from '../lib/app';
 import { useSession } from '../lib/cloud';
 import { useBuiltinUsageToday } from '../lib/builtin-ai';
-import { openPremiumSite, usePremium } from '../lib/premium';
+import { openPremiumSite, usePlan } from '../lib/premium';
 import { aiErrorText, aiSupported, listModels, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 
@@ -22,7 +22,7 @@ export function AiSettings() {
   const [testing, setTesting] = useState<string | null>(null);
   const { session } = useSession();
   const usageToday = useBuiltinUsageToday();
-  const premium = !!usePremium().data?.plan;
+  const premium = !!usePlan();
   const providers = useQuery({
     queryKey: ['ai-providers'],
     queryFn: async () => {

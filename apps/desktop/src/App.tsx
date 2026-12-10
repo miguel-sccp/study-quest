@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, Crown, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { usePlan } from './lib/premium';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -20,6 +21,7 @@ import { MockExamPage } from './pages/MockExamPage';
 import { Onboarding } from './pages/Onboarding';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
+import { PremiumPage } from './pages/PremiumPage';
 
 const NAV = [
   { to: '/', label: 'Início', icon: Home, end: true },
@@ -59,6 +61,7 @@ export function App() {
           <Route path="/configuracoes" element={<SettingsPage />} />
           <Route path="/turmas" element={<ClassesPage />} />
           <Route path="/mais" element={<MorePage />} />
+          <Route path="/premium" element={<PremiumPage />} />
         </Routes>
       </main>
       {!focus && <MobileTabBar />}
@@ -90,7 +93,8 @@ function Sidebar() {
       <NavLink to="/importar" className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
         <Plus className="size-[18px]" strokeWidth={2} /> Importar material
       </NavLink>
-      <div className="mt-auto border-t border-ink-700 px-3 pt-4">
+      <PremiumButton className="mt-auto mb-4" />
+      <div className="border-t border-ink-700 px-3 pt-4">
         <div className="flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
           <span className="text-ink-400" title="Sequência de dias com a meta cumprida">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
@@ -102,6 +106,23 @@ function Sidebar() {
         <ThemeToggle />
       </div>
     </aside>
+  );
+}
+
+/** "Torne-se Premium" (ou "Premium ativo" para quem já assinou). Abre a página do Premium. */
+function PremiumButton({ className, compact }: { className?: string; compact?: boolean }) {
+  const plan = usePlan();
+  if (compact) {
+    return (
+      <NavLink to="/premium" aria-label={plan ? 'Premium ativo' : 'Torne-se Premium'} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
+        <Crown className="size-4" /> {plan ? 'Premium' : 'Seja Premium'}
+      </NavLink>
+    );
+  }
+  return (
+    <NavLink to="/premium" className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors', plan ? 'text-xp-500 hover:bg-ink-800' : 'bg-brand-500 text-on-brand hover:bg-brand-600', className)}>
+      <Crown className="size-[18px]" strokeWidth={2} /> {plan ? 'Premium ativo' : 'Torne-se Premium'}
+    </NavLink>
   );
 }
 
@@ -129,6 +150,7 @@ function MobileTopBar() {
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
       <Logo size={24} />
       <span className="flex-1 text-[15px] font-semibold tracking-tight">Study Quest</span>
+      <PremiumButton compact />
       <ThemeIcon />
     </div>
   );
@@ -162,6 +184,7 @@ function MorePage() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   const items = [
+    { to: '/premium', label: 'Premium e estatísticas', icon: Crown },
     { to: '/estudar', label: 'Estudar um tema', icon: Sparkles },
     { to: '/importar', label: 'Importar material', icon: Plus },
     { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },

@@ -1,0 +1,202 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { BarChart3, Check, Crown, Infinity as InfinityIcon, KeyRound, Lock, Palette, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { useApp } from '../lib/app';
+import { computeInsights, type Insights } from '../lib/insights';
+import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
+import { useSession } from '../lib/cloud';
+import { Badge, Button, Card, Progress, Spinner, cx } from '../ui/kit';
+
+const BENEFITS = [
+  { icon: Sparkles, title: `IA do Study Quest até ${DAILY_LIMIT.premium} vezes por dia`, text: `No grátis são ${DAILY_LIMIT.free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.` },
+  { icon: KeyRound, title: 'Sua própria IA, sem limite', text: 'Use sua chave do Groq ou o Ollama e o LM Studio no computador.' },
+  { icon: BarChart3, title: 'Estatísticas avançadas', text: 'Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.' },
+  { icon: Palette, title: 'Cor do app', text: 'Escolha entre verde, azul, roxo, laranja e rosa.' },
+];
+
+// Exemplo mostrado borrado atrás do cadeado (quem não é Premium não vê os próprios números).
+const SAMPLE: Insights = {
+  days: Array.from({ length: 30 }, (_, i) => ({ date: `2026-01-${String(i + 1).padStart(2, '0')}`, minutes: [0, 25, 40, 30, 0, 55, 20][i % 7]! })),
+  totalMinutes: 730, activeDays: 22, bestWeekday: 'sexta',
+  tracks: [
+    { trackId: 'a', title: 'Física: cinemática', answered: 48, correct: 26, accuracy: 0.54 },
+    { trackId: 'b', title: 'Química orgânica', answered: 35, correct: 25, accuracy: 0.71 },
+    { trackId: 'c', title: 'História do Brasil', answered: 60, correct: 53, accuracy: 0.88 },
+  ],
+  weakest: { trackId: 'a', title: 'Física: cinemática', answered: 48, correct: 26, accuracy: 0.54 },
+  answered: 143, accuracy: 0.73, accuracyTrend: 6,
+  concepts: { mastered: 18, learning: 9, weak: 5, due: 7 },
+};
+
+const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+export function PremiumPage() {
+  const { repo } = useApp();
+  const { session } = useSession();
+  const premium = usePremium();
+  const plan = usePlan();
+  const insights = useQuery({ queryKey: ['insights'], queryFn: () => computeInsights(repo) });
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
+      <header className={cx('rounded-3xl p-6 sm:p-8', plan ? 'bg-ink-850' : 'bg-brand-500 text-on-brand')}>
+        <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Crown className="size-4" /> Study Quest Premium</div>
+        {plan ? (
+          <>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">Você é {planLabel(plan)}</h1>
+            {premium.data?.until && <p className="mt-1 text-ink-300">Vale até {date(premium.data.until)}. Obrigado por apoiar o Study Quest!</p>}
+          </>
+        ) : (
+          <>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Torne-se Premium</h1>
+            <p className="mt-2 max-w-xl text-[15px] opacity-90">10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de R$ 6,58 por mês no plano anual.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button type="button" onClick={() => void openPremiumSite()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 font-semibold text-ink-950 hover:bg-white/90" style={{ color: '#111' }}>
+                <Crown className="size-4" /> Assinar Premium
+              </button>
+              <Link to="/configuracoes#premium" className="inline-flex h-11 items-center rounded-full border border-white/50 px-5 font-medium hover:bg-white/10">Tenho um código</Link>
+            </div>
+            {!session && <p className="mt-3 text-sm opacity-90">Antes de assinar, crie sua conta em Turmas e use o mesmo e-mail na compra.</p>}
+          </>
+        )}
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        {BENEFITS.map((b) => (
+          <Card key={b.title} className="flex gap-4 p-4">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-500"><b.icon className="size-5" /></div>
+            <div>
+              <div className="flex items-center gap-2 font-semibold">{b.title} {plan && <Check className="size-4 text-brand-500" />}</div>
+              <p className="text-sm text-ink-400">{b.text}</p>
+            </div>
+          </Card>
+        ))}
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="text-xl font-bold tracking-tight">Suas estatísticas</h2>
+          {!plan && <Badge tone="xp"><Lock className="mr-1 inline size-3" />Premium</Badge>}
+        </div>
+        {plan && !insights.data ? <Spinner /> : (
+          <div className="relative">
+            <div className={cx(!plan && 'pointer-events-none select-none blur-[6px]')} aria-hidden={!plan}>
+              <InsightsView d={plan ? insights.data! : SAMPLE} />
+            </div>
+            {!plan && (
+              <div className="absolute inset-0 grid place-items-center p-4">
+                <Card className="max-w-sm p-5 text-center shadow-xl">
+                  <Lock className="mx-auto size-6 text-xp-500" />
+                  <div className="mt-2 font-semibold">Veja onde você mais erra</div>
+                  <p className="mt-1 text-sm text-ink-400">As estatísticas avançadas são do Premium. Elas usam só os dados deste aparelho.</p>
+                  <Button className="mt-4" onClick={() => void openPremiumSite()}><Crown className="size-4" /> Torne-se Premium</Button>
+                </Card>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function InsightsView({ d }: { d: Insights }) {
+  const max = Math.max(30, ...d.days.map((x) => x.minutes));
+  const empty = d.answered === 0 && d.totalMinutes === 0;
+  if (empty) return <Card className="p-6 text-sm text-ink-400">Estude algumas lições e responda perguntas: suas estatísticas aparecem aqui.</Card>;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Estudo em 30 dias" value={`${Math.floor(d.totalMinutes / 60)}h ${d.totalMinutes % 60}min`} />
+        <Stat label="Dias com estudo" value={`${d.activeDays} de 30`} />
+        <Stat label="Acerto geral" value={d.accuracy == null ? '–' : pct(d.accuracy)} extra={d.accuracyTrend == null ? null : <Trend v={d.accuracyTrend} />} />
+        <Stat label="Para revisar hoje" value={String(d.concepts.due)} />
+      </div>
+
+      {d.weakest && (
+        <Card className="flex flex-wrap items-center gap-3 border-danger-500/40 p-4">
+          <TrendingDown className="size-5 text-danger-400" />
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">Ponto fraco: {d.weakest.title}</div>
+            <div className="text-sm text-ink-400">Você acerta {pct(d.weakest.accuracy)} das perguntas ({d.weakest.correct} de {d.weakest.answered}). Comece a revisão por aqui.</div>
+          </div>
+          <Link to={`/trilha/${d.weakest.trackId}`} className="text-sm font-medium text-brand-400 underline">Abrir trilha</Link>
+        </Card>
+      )}
+
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="font-semibold">Minutos por dia</div>
+          {d.bestWeekday && <div className="text-xs text-ink-400">Você rende mais na {d.bestWeekday}</div>}
+        </div>
+        <div className="flex h-32 items-end gap-[3px]" role="img" aria-label="Minutos estudados em cada um dos últimos 30 dias">
+          {d.days.map((x) => (
+            <div key={x.date} title={`${x.date.split('-').reverse().join('/')}: ${x.minutes} min`} className={cx('flex-1 rounded-t-sm', x.minutes ? 'bg-brand-500' : 'bg-ink-700')} style={{ height: `${Math.max(3, (x.minutes / max) * 100)}%` }} />
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-[11px] text-ink-400"><span>há 30 dias</span><span>hoje</span></div>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="p-4">
+          <div className="mb-3 font-semibold">Acerto por trilha</div>
+          {d.tracks.length ? (
+            <ul className="space-y-3">
+              {d.tracks.slice(0, 8).map((t) => (
+                <li key={t.trackId}>
+                  <div className="flex justify-between gap-3 text-sm"><span className="truncate">{t.title}</span><span className="shrink-0 tabular-nums text-ink-300">{pct(t.accuracy)} · {t.answered}</span></div>
+                  <Progress value={t.accuracy} className="mt-1" color={t.accuracy < 0.6 ? 'danger' : t.accuracy < 0.8 ? 'xp' : 'brand'} />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-ink-400">Responda perguntas para ver o acerto.</p>}
+        </Card>
+        <Card className="p-4">
+          <div className="mb-3 font-semibold">Conceitos</div>
+          <ConceptBars c={d.concepts} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, extra }: { label: string; value: string; extra?: React.ReactNode }) {
+  return (
+    <Card className="p-4">
+      <div className="text-xs text-ink-400">{label}</div>
+      <div className="mt-1 flex items-baseline gap-2 text-2xl font-bold tabular-nums tracking-tight">{value}{extra}</div>
+    </Card>
+  );
+}
+
+function Trend({ v }: { v: number }) {
+  if (v === 0) return <span className="text-xs font-medium text-ink-400">estável</span>;
+  const up = v > 0;
+  return (
+    <span className={cx('inline-flex items-center gap-0.5 text-xs font-semibold', up ? 'text-brand-500' : 'text-danger-400')} title="Comparado com a semana anterior">
+      {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{up ? '+' : ''}{v} pts
+    </span>
+  );
+}
+
+function ConceptBars({ c }: { c: Insights['concepts'] }) {
+  const total = c.mastered + c.learning + c.weak;
+  if (!total) return <p className="text-sm text-ink-400">Os conceitos aparecem conforme você estuda.</p>;
+  const rows = [
+    { label: 'Dominados', n: c.mastered, color: 'brand' as const },
+    { label: 'Aprendendo', n: c.learning, color: 'xp' as const },
+    { label: 'Fracos', n: c.weak, color: 'danger' as const },
+  ];
+  return (
+    <ul className="space-y-3">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <div className="flex justify-between text-sm"><span>{r.label}</span><span className="tabular-nums text-ink-300">{r.n}</span></div>
+          <Progress value={r.n / total} className="mt-1" color={r.color} />
+        </li>
+      ))}
+      <li className="flex items-center gap-1.5 pt-1 text-xs text-ink-400"><InfinityIcon className="size-3.5" /> Dominado = 80% ou mais de chance de acertar.</li>
+    </ul>
+  );
+}
