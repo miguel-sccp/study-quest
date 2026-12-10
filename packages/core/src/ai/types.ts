@@ -71,7 +71,7 @@ export type AiTransport = (target: AiTarget, req: AiRequest) => Promise<AiRespon
 
 export const AI_ERROR_TEXT: Record<AiErrorCode, string> = {
   no_provider: 'Nenhum provedor de IA ativo. Configure um em Configurações → Inteligência artificial.',
-  not_available: 'A IA só está disponível no aplicativo de desktop.',
+  not_available: 'Sua própria IA (chave de API, Ollama, LM Studio) só funciona no app baixado. No navegador, use a IA do Study Quest.',
   no_key: 'A chave de API deste provedor não foi encontrada. Cadastre-a novamente.',
   auth: 'O provedor recusou a chave de API (inválida ou sem permissão).',
   rate_limit: 'Limite de uso do provedor atingido. Tente mais tarde.',
