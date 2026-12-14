@@ -1,11 +1,13 @@
 name: Release
 
-# Every change merged into main becomes a new version that installed apps update to by themselves.
+# Each version tag (v*) becomes a new version that installed apps update to by themselves.
 # Installers and latest.json go to the public repository miguel-sccp/study-quest-releases
 # (this repository is private, and the app must download without a password).
+# Economia de cota: só publica quando você cria uma tag de versão (ex.: git tag v0.2.0 && git push --tags)
+# ou roda manualmente. Antes rodava a cada merge, com Windows (2x) e macOS (10x) gastando a cota.
 on:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
