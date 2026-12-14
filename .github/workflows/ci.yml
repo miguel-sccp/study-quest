@@ -1,9 +1,10 @@
 name: CI
 
+# Economia de cota: os testes rodam só nos PRs (o merge na main não repete).
+# Instaladores e APK só quando você roda manualmente (Actions → CI → Run workflow).
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
@@ -51,6 +52,7 @@ jobs:
   bundle:
     name: Instalador (${{ matrix.os }})
     needs: test
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +92,7 @@ jobs:
   android:
     name: App Android (APK)
     needs: test
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     env:
       NDK_VERSION: 27.2.12479018
