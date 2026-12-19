@@ -93,3 +93,40 @@ export function checkoutErrors(f: CheckoutForm, now = new Date()): Partial<Recor
 }
 
 export const cardRequired = needsCard;
+
+/**
+ * Bandeira do cartão pelo começo do número (como os checkouts fazem). Só olha o prefixo, aqui no aparelho.
+ * Elo e Hipercard vêm antes de Visa e Discover porque alguns prefixos deles começam igual.
+ */
+export type CardBrand = 'elo' | 'hipercard' | 'amex' | 'diners' | 'mastercard' | 'visa' | 'discover';
+export const BRAND_LABEL: Record<CardBrand, string> = {
+  elo: 'Elo', hipercard: 'Hipercard', amex: 'American Express', diners: 'Diners Club', mastercard: 'Mastercard', visa: 'Visa', discover: 'Discover',
+};
+
+const ELO_RANGES: [number, number][] = [
+  [401178, 401179], [431274, 431274], [438935, 438935], [451416, 451416], [457393, 457393], [457631, 457632],
+  [504175, 504175], [506699, 506778], [509000, 509999], [627780, 627780], [636297, 636297], [636368, 636368],
+  [650031, 650033], [650035, 650051], [650405, 650439], [650485, 650538], [650541, 650598], [650700, 650718],
+  [650720, 650727], [650901, 650978], [651652, 651679], [655000, 655019], [655021, 655058],
+];
+
+export function cardBrand(input: string): CardBrand | null {
+  const d = input.replace(/\D/g, '');
+  if (!d) return null;
+  if (d.length >= 6) {
+    const six = Number(d.slice(0, 6));
+    if (ELO_RANGES.some(([a, b]) => six >= a && six <= b)) return 'elo';
+    if (d.startsWith('606282')) return 'hipercard';
+  }
+  if (d.startsWith('3841')) return 'hipercard';
+  if (/^3[47]/.test(d)) return 'amex';
+  if (/^3(0[0-5]|[68])/.test(d)) return 'diners';
+  if (/^5[1-5]/.test(d)) return 'mastercard';
+  if (d.length >= 4) {
+    const four = Number(d.slice(0, 4));
+    if (four >= 2221 && four <= 2720) return 'mastercard';
+  }
+  if (d.startsWith('4')) return 'visa';
+  if (/^(6011|65|64[4-9])/.test(d)) return 'discover';
+  return null;
+}

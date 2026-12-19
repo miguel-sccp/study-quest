@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { CreditCard, Crown, FlaskConical, QrCode, Wallet } from 'lucide-react';
 import { useSession } from '../lib/cloud';
 import { claimFreePremium, usePremiumOffer, useRefreshPremium } from '../lib/premium';
-import { brl, cardRequired, checkoutErrors, EMPTY_CHECKOUT, PLANS, SAMPLE_CHECKOUT, type CheckoutForm, type PayMethod, type PlanKey } from '../lib/checkout';
+import { BRAND_LABEL, brl, cardBrand, cardRequired, checkoutErrors, EMPTY_CHECKOUT, PLANS, SAMPLE_CHECKOUT, type CheckoutForm, type PayMethod, type PlanKey } from '../lib/checkout';
 import { Button, Card, Field, Input, cx, useToast } from '../ui/kit';
 
 /**
@@ -62,6 +62,7 @@ export function CheckoutPage() {
   }
 
   const err = (k: keyof CheckoutForm) => (tried ? errors[k] : undefined);
+  const brand = cardBrand(form.cardNumber);
   const days = offer.data?.days ?? 30;
 
   return (
@@ -119,7 +120,12 @@ export function CheckoutPage() {
 
           {cardRequired(form.method) ? (
             <Card className="space-y-4 p-5">
-              <Field label="Número do cartão" hint={err('cardNumber')}><Input inputMode="numeric" placeholder="0000 0000 0000 0000" value={form.cardNumber} onChange={set('cardNumber')} autoComplete="off" /></Field>
+              <Field label="Número do cartão" hint={err('cardNumber')}>
+                <div className="relative">
+                  <Input inputMode="numeric" placeholder="0000 0000 0000 0000" value={form.cardNumber} onChange={set('cardNumber')} autoComplete="off" className="pr-36" />
+                  {brand && <span aria-live="polite" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-md bg-brand-500/15 px-2 py-0.5 text-xs font-semibold text-brand-400">{BRAND_LABEL[brand]}</span>}
+                </div>
+              </Field>
               <Field label="Nome no cartão" hint={err('cardName')}><Input value={form.cardName} onChange={set('cardName')} autoComplete="off" /></Field>
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Validade" hint={err('cardExpiry')}><Input placeholder="MM/AA" value={form.cardExpiry} onChange={set('cardExpiry')} autoComplete="off" /></Field>

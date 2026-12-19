@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutErrors, EMPTY_CHECKOUT, isValidCardNumber, isValidCpf, isValidExpiry, SAMPLE_CHECKOUT } from './checkout';
+import { cardBrand, checkoutErrors, EMPTY_CHECKOUT, isValidCardNumber, isValidCpf, isValidExpiry, SAMPLE_CHECKOUT } from './checkout';
 
 const NOW = new Date(2026, 11, 19);
 
@@ -33,5 +33,27 @@ describe('checkout de teste', () => {
   it('Pix e PayPal não pedem cartão', () => {
     const e = checkoutErrors({ ...EMPTY_CHECKOUT, method: 'paypal' }, NOW);
     expect(Object.keys(e).sort()).toEqual(['cpf', 'phone']);
+  });
+});
+
+describe('bandeira do cartão', () => {
+  it('reconhece pelo começo do número', () => {
+    expect(cardBrand('4242 4242')).toBe('visa');
+    expect(cardBrand('5555 5555')).toBe('mastercard');
+    expect(cardBrand('2223 0000')).toBe('mastercard');
+    expect(cardBrand('3782 822463')).toBe('amex');
+    expect(cardBrand('6062 8288')).toBe('hipercard');
+    expect(cardBrand('3841 0000')).toBe('hipercard');
+    expect(cardBrand('3600 0000')).toBe('diners');
+    expect(cardBrand('6011 0000')).toBe('discover');
+  });
+  it('Elo antes de Visa e Discover', () => {
+    expect(cardBrand('4011 7888')).toBe('elo');
+    expect(cardBrand('5067 0000')).toBe('elo');
+    expect(cardBrand('6504 0500')).toBe('elo');
+  });
+  it('sem número ou desconhecido', () => {
+    expect(cardBrand('')).toBeNull();
+    expect(cardBrand('9999')).toBeNull();
   });
 });

@@ -15,5 +15,5 @@ export default defineConfig({
     acceptDownloads: true,
     screenshot: 'only-on-failure',
   },
-  webServer: { command: 'pnpm dev', url: 'http://127.0.0.1:1420/', reuseExistingServer: true, timeout: 120_000 },
+  webServer: { command: 'pnpm dev', env: { VITE_E2E: '1' }, url: 'http://127.0.0.1:1420/', reuseExistingServer: true, timeout: 120_000 },
 });
