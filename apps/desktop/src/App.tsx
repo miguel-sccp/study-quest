@@ -29,6 +29,7 @@ import { ModerationPage } from './pages/ModerationPage';
 import { RankingPage } from './pages/RankingPage';
 import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
+import { useBackgroundSync, useInitialSync, useSyncStatus } from './lib/sync';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -50,8 +51,19 @@ export function App() {
   const loc = useLocation();
   const focus = /^\/(licao|praticar|simulado)\//.test(loc.pathname) || loc.pathname === '/revisar';
   const { session, loading: sessionLoading } = useSession();
+  const { repo, flush } = useApp();
+  const userId = session?.user.id ?? null;
+  const syncOn = cloudConfigured && !!userId;
+  const synced = useInitialSync(repo, flush, userId, syncOn);
+  useBackgroundSync(repo, flush, userId, syncOn);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
+  if (!synced)
+    return (
+      <div className="grid h-full place-items-center text-ink-400">
+        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Trazendo seu progresso da conta…</div>
+      </div>
+    );
   if (!profile.onboarded) return <Onboarding />;
   return (
     <div className="flex h-full flex-col md:flex-row">
@@ -59,6 +71,7 @@ export function App() {
       {!focus && <MobileTopBar />}
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         {!focus && <UpdateBanner />}
+        {!focus && <SyncConflictBanner />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
@@ -245,6 +258,18 @@ function MorePage() {
         ))}
         {!isTauri && <DownloadLink className="flex h-12 items-center gap-3 px-4 text-[15px] hover:bg-ink-800 [&>svg]:size-5 [&>svg]:text-ink-300" />}
       </nav>
+    </div>
+  );
+}
+
+/** Avisa quando o progresso do aparelho e o da conta mudaram ao mesmo tempo. */
+function SyncConflictBanner() {
+  const s = useSyncStatus();
+  if (s.state !== 'conflict') return null;
+  return (
+    <div className="border-b border-xp-500/40 bg-xp-500/10 px-4 py-2 text-sm">
+      {s.message}{' '}
+      <NavLink to="/configuracoes" className="font-medium underline">Escolher em Configurações</NavLink>
     </div>
   );
 }
