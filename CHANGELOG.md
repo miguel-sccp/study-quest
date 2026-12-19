@@ -2,7 +2,7 @@
 
 ## Não lançado
 ### Adicionado
-- Tela de login ao abrir o app (Entrar ou Criar conta), com "Agora não, usar sem conta" até fechar o app.
+- Login obrigatório: o app abre na tela de Entrar ou Criar conta. Depois de entrar, a sessão fica salva e o app abre direto, também sem internet.
 - Perfil: avatar (6 para todos, mais 8 no Premium), foto de perfil para todos com moderação por IA e denúncias, e molduras do Premium (dourada, explosiva de testador e explosiva de 30 dias de estudo).
 - Ranking de XP nacional e por estado, com filtro por categoria; entrar é opcional e usa apelido.
 - Premium em teste: "Assinar Premium" abre um checkout de teste (crédito, débito, Pix, PayPal) que não cobra nada e libera 30 dias. Os dados digitados não saem do aparelho.

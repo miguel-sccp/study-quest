@@ -29,8 +29,6 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.goto('/');
   await page.getByPlaceholder('Seu nome ou apelido').fill('Ana');
   await page.getByRole('button', { name: 'Começar' }).click();
-  // Tela de login ao abrir: o teste segue sem conta.
-  await page.getByRole('button', { name: 'Agora não, usar sem conta' }).click();
 
   // Import a PDF into a new subject and review the detected structure.
   await page.goto('#/importar');
