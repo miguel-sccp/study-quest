@@ -33,6 +33,13 @@ Migração `20261219100000_foto_e_molduras.sql`:
 - **Molduras:** dourada (Premium), explosiva de testador (quem ativou no checkout de teste; fica para
   sempre, em `user_badges`) e explosiva de 30 dias (estudou em 30 dias diferentes, contado no aparelho).
 
+## Ranking
+
+Migração `20261219200000_ranking.sql` (depois da de fotos). Menu **Ranking**: nacional ou do seu estado,
+filtro por categoria (Geral, Linguagens, Matemática, Natureza, Humanas, Redação). Entrar é opcional, com
+apelido, estado e categoria. Mostra avatar, moldura e a foto só se aprovada. O XP é contado no aparelho, então
+o servidor aceita no máximo 200.000 na primeira vez e depois até 3.000 por dia.
+
 ## Depois: venda pela Kiwify
 
 O código do Premium já está pronto: a tabela e as funções no Supabase, o webhook da Kiwify
