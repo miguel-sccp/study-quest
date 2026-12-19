@@ -5,8 +5,8 @@ import { CLOUD_KEY, CLOUD_URL } from '../cloud-config';
 
 /**
  * Turmas (contas e trilhas compartilhadas) no Supabase.
- * Só vão para o servidor: e-mail, nome de exibição, turmas e as trilhas que o dono publica.
- * O progresso do aluno fica no aparelho.
+ * Vão para o servidor: e-mail, nome de exibição, turmas, as trilhas que o dono publica e
+ * uma cópia do progresso da própria conta (lib/sync.ts).
  */
 
 export const cloudConfigured = !!CLOUD_URL && !!CLOUD_KEY;
