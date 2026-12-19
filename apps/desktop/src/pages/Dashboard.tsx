@@ -3,11 +3,13 @@ import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, S
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { useProfile } from '../lib/settings';
+import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 
 export function Dashboard() {
   const { profile } = useProfile();
   const q = useDashboard();
+  const titles = useTitles();
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   const { stats, summaries, reviewDue, exams } = q.data;
   const h = new Date().getHours();
@@ -23,7 +25,7 @@ export function Dashboard() {
       <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div>
           <div className="text-[15px] text-ink-400">{today}</div>
-          <h1 className="mt-1 text-[36px] font-bold leading-tight tracking-[-0.025em]">{greeting}{profile.name ? `, ${profile.name}` : ''}</h1>
+          <h1 className="mt-1 text-[36px] font-bold leading-tight tracking-[-0.025em]">{greetingFor(titles.data, greeting, profile.name)}</h1>
           <p className="mt-1 text-[15px] text-ink-400">{subtitle(stats.minutesToday, stats.dailyGoalMinutes, todayItems.filter((i) => !i.done).length)}</p>
         </div>
         <div className="flex items-center gap-8">
