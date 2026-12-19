@@ -192,7 +192,7 @@ export function TopicWizard() {
         </Field>
 
         {!aiSupported ? (
-          <p className="rounded-2xl bg-ink-850 px-5 py-4 text-sm text-ink-300">Montar trilhas com IA funciona no aplicativo instalado (Windows ou Android).</p>
+          <p className="rounded-2xl bg-ink-850 px-5 py-4 text-sm text-ink-300">Montar trilhas com IA funciona no aplicativo instalado (Windows, Mac, Linux ou Android).</p>
         ) : providers.isLoading ? (
           <Spinner />
         ) : !first ? (

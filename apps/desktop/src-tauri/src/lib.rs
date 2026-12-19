@@ -44,10 +44,21 @@ fn save_export(app: tauri::AppHandle, file_name: String, contents: String) -> Re
         return Err("nome de arquivo inválido".into());
     }
     let dir = app.path().download_dir().or_else(|_| app.path().document_dir()).map_err(|e| e.to_string())?;
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(export_err)?;
     let target = dir.join(&safe);
-    fs::write(&target, contents).map_err(|e| e.to_string())?;
+    fs::write(&target, contents).map_err(export_err)?;
     Ok(target.to_string_lossy().into_owned())
+}
+
+/// No Mac, gravar em Downloads pede permissão ao sistema; se ela foi negada, diz onde liberar.
+fn export_err(e: std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        if cfg!(target_os = "macos") {
+            return "Sem permissão para salvar na pasta Downloads. Libere em Ajustes do Sistema → Privacidade e Segurança → Arquivos e Pastas → Study Quest.".into();
+        }
+        return "Sem permissão para salvar na pasta Downloads.".into();
+    }
+    e.to_string()
 }
 
 #[tauri::command]
