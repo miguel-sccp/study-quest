@@ -42,7 +42,7 @@ function Page({ children }: { children: React.ReactNode }) {
 }
 
 // ── Login / cadastro ─────────────────────────────────────────────────────────
-function AuthForm() {
+export function AuthForm() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
