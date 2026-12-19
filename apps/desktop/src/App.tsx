@@ -2,6 +2,7 @@ import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
+import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -104,6 +105,10 @@ function Sidebar() {
       </NavLink>
       <PremiumButton className="mt-auto mb-4" />
       <div className="border-t border-ink-700 px-3 pt-4">
+        <NavLink to="/configuracoes" className="mb-3 flex items-center gap-2.5 rounded-lg hover:opacity-90" title="Trocar avatar">
+          <Avatar size={32} />
+          <span className="truncate text-[13px] font-medium">{profile.name || 'Seu perfil'}</span>
+        </NavLink>
         <div className="flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
           <span className="text-ink-400" title="Sequência de dias com a meta cumprida">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>

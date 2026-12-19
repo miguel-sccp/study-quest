@@ -5,6 +5,8 @@ import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
+import { AVATARS, avatarFor } from '../lib/avatar';
+import { Avatar } from '../ui/Avatar';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
 import { WEEKDAYS } from './Onboarding';
@@ -74,6 +76,33 @@ function AppearanceSettings() {
   );
 }
 
+function AvatarPicker() {
+  const { profile, save } = useProfile();
+  const premium = !!usePlan();
+  const current = avatarFor(profile.avatar, premium);
+  return (
+    <Field group label={<span className="flex items-center gap-2">Avatar {!premium && <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-400"><Lock className="size-3" /> mais avatares e moldura dourada no Premium</span>}</span>}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Avatar size={48} className="mr-2" />
+        <div role="radiogroup" aria-label="Avatar" className="flex flex-wrap gap-1.5">
+          {AVATARS.map((a) => {
+            const locked = a.premium && !premium;
+            const selected = current.id === a.id;
+            return (
+              <button key={a.id} type="button" role="radio" aria-checked={selected} aria-label={a.label} title={locked ? `${a.label} (Premium)` : a.label}
+                onClick={() => (locked ? void openPremiumSite() : void save({ avatar: a.id }))}
+                className={cx('relative grid size-10 place-items-center rounded-full border text-xl transition-transform hover:scale-105', selected ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700', locked && 'opacity-45')}>
+                {a.emoji}
+                {locked && <Lock className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-ink-900 p-0.5 text-ink-300" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Field>
+  );
+}
+
 function ProfileSettings() {
   const { profile, save } = useProfile();
   const toast = useToast();
@@ -84,6 +113,7 @@ function ProfileSettings() {
     <section>
       <SectionTitle>Perfil e meta diária</SectionTitle>
       <Card className="space-y-4">
+        <AvatarPicker />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
           <Field label="Meta diária (minutos)"><Input type="number" min={5} max={600} value={goal} onChange={(e) => setGoal(Math.max(5, Math.min(600, Number(e.target.value) || 30)))} /></Field>

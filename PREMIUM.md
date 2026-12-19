@@ -16,6 +16,12 @@ de Premium para a conta (dá para repetir para estender).
 - Tirar o Premium grátis de todo mundo na hora:
   `update public.premium_access set until = least(until, now()) where source = 'gratis';`
 
+## Benefícios
+
+IA do Study Quest até 200 pedidos por dia (20 no grátis), IA própria, estatísticas avançadas, redação e
+simulado ENEM ilimitados, ouvir a lição, cor do app e **avatares exclusivos com moldura dourada**
+(o avatar fica só no aparelho, em `lib/avatar.ts`; todo mundo escolhe entre os 6 básicos).
+
 ## Depois: venda pela Kiwify
 
 O código do Premium já está pronto: a tabela e as funções no Supabase, o webhook da Kiwify
