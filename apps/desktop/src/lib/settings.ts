@@ -9,6 +9,8 @@ export interface Profile {
   onboarded: boolean;
   /** Id do avatar (veja lib/avatar.ts). */
   avatar?: string;
+  /** Moldura escolhida (veja FRAMES em lib/avatar.ts). */
+  frame?: string;
 }
 export const DEFAULT_PROFILE: Profile = { name: '', dailyGoalMinutes: 30, restWeekdays: [], onboarded: false };
 

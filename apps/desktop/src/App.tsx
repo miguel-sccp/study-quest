@@ -25,6 +25,7 @@ import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { ModerationPage } from './pages/ModerationPage';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -70,6 +71,7 @@ export function App() {
           <Route path="/mais" element={<MorePage />} />
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/premium/assinar" element={<CheckoutPage />} />
+          <Route path="/moderacao" element={<ModerationPage />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>

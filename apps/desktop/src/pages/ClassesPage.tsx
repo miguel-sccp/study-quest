@@ -1,3 +1,4 @@
+import { approvedPhotos, reportPhoto } from '../lib/photo';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -244,6 +245,8 @@ function OwnedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrack
   const [publishing, setPublishing] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const members = useQuery({ queryKey: ['cloud', 'members', c.id], queryFn: () => listMembers(c.id), enabled: showMembers });
+  const photos = useQuery({ queryKey: ['photo', 'members', c.id, members.data?.length], queryFn: () => approvedPhotos(members.data!.map((m) => m.userId)), enabled: !!members.data?.length });
+  const report = useMutation({ mutationFn: reportPhoto, onSuccess: () => { void photos.refetch(); toast('Foto denunciada. Ela some até a moderação revisar.'); }, onError: (e) => toast((e as Error).message, 'danger') });
   const published = useQuery({ queryKey: ['setting', PUBLISHED_KEY], queryFn: () => repo.getSetting<Record<string, string>>(PUBLISHED_KEY, {}) });
   const update = useMutation({
     mutationFn: async (t: CloudTrack) => {
@@ -290,7 +293,9 @@ function OwnedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrack
           <ul className="space-y-1">
             {members.data?.map((m) => (
               <li key={m.userId} className="flex items-center gap-2 text-sm">
+                {photos.data?.get(m.userId) ? <img src={photos.data.get(m.userId)} alt="" className="size-7 rounded-full object-cover" /> : <span className="grid size-7 place-items-center rounded-full bg-ink-800 text-xs">{m.name.slice(0, 1).toUpperCase()}</span>}
                 <span className="flex-1">{m.name}</span>
+                {photos.data?.get(m.userId) && <button type="button" className="text-xs text-ink-400 hover:text-danger-400" title="Denunciar foto imprópria" onClick={() => report.mutate(m.userId)}>denunciar foto</button>}
                 <button type="button" className="text-xs text-ink-400 hover:text-danger-400" onClick={() => kick.mutate(m.userId)}>remover</button>
               </li>
             ))}
