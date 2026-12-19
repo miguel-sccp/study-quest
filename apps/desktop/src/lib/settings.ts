@@ -7,6 +7,8 @@ export interface Profile {
   /** Weekdays the student does not study (do not break the streak). 0=Sun. */
   restWeekdays: number[];
   onboarded: boolean;
+  /** Id do avatar (veja lib/avatar.ts). */
+  avatar?: string;
 }
 export const DEFAULT_PROFILE: Profile = { name: '', dailyGoalMinutes: 30, restWeekdays: [], onboarded: false };
 
