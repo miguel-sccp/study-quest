@@ -15,4 +15,8 @@ describe('saudação', () => {
     expect(greetingFor({ ...none, moderator: true, tester: true }, 'Boa tarde', 'Bia')).toBe('Boa tarde, guardião Bia');
     expect(greetingFor({ ...none, tester: true }, 'Bom dia', 'Leo')).toBe('Bom dia, pioneiro Leo');
   });
+  it('desde o início vem depois de moderador e antes de testador', () => {
+    expect(greetingFor({ ...none, founder: true, tester: true }, 'Bom dia', 'Rui')).toBe('Bom dia, veterano Rui');
+    expect(greetingFor({ ...none, founder: true, moderator: true }, 'Bom dia', 'Rui')).toBe('Bom dia, guardião Rui');
+  });
 });
