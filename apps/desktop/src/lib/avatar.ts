@@ -30,3 +30,32 @@ export function avatarFor(id: string | undefined, premium: boolean): AvatarOptio
   if (!a || (a.premium && !premium)) return DEFAULT_AVATAR;
   return a;
 }
+
+/**
+ * Molduras do avatar. "Explosiva de testador" é de quem ativou o Premium no checkout de teste (começo do app);
+ * "Explosiva de 30 dias" é de quem estudou em 30 dias diferentes. A dourada é do Premium.
+ */
+export type FrameId = 'nenhuma' | 'dourada' | 'explosiva' | 'explosiva-30';
+export interface FrameOption { id: FrameId; label: string; how: string }
+export const FRAMES: FrameOption[] = [
+  { id: 'nenhuma', label: 'Sem moldura', how: '' },
+  { id: 'dourada', label: 'Dourada', how: 'Premium' },
+  { id: 'explosiva', label: 'Explosiva de testador', how: 'Para quem testou o Premium no começo do Study Quest' },
+  { id: 'explosiva-30', label: 'Explosiva de 30 dias', how: 'Estude em 30 dias diferentes' },
+];
+export const STUDY_DAYS_FOR_FRAME = 30;
+
+export interface FrameUnlocks { premium: boolean; tester: boolean; studyDays: number }
+export function unlockedFrames(u: FrameUnlocks): Set<FrameId> {
+  const s = new Set<FrameId>(['nenhuma']);
+  if (u.premium) s.add('dourada');
+  if (u.tester) s.add('explosiva');
+  if (u.studyDays >= STUDY_DAYS_FOR_FRAME) s.add('explosiva-30');
+  return s;
+}
+/** Moldura que aparece: a escolhida, se ganha; senão a dourada (Premium) ou nenhuma. */
+export function frameFor(choice: string | undefined, u: FrameUnlocks): FrameId {
+  const open = unlockedFrames(u);
+  if (choice && open.has(choice as FrameId)) return choice as FrameId;
+  return u.premium ? 'dourada' : 'nenhuma';
+}

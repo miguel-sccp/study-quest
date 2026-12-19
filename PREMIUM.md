@@ -22,6 +22,17 @@ IA do Study Quest até 200 pedidos por dia (20 no grátis), IA própria, estatí
 simulado ENEM ilimitados, ouvir a lição, cor do app e **avatares exclusivos com moldura dourada**
 (o avatar fica só no aparelho, em `lib/avatar.ts`; todo mundo escolhe entre os 6 básicos).
 
+## Foto de perfil e molduras
+
+Migração `20261219100000_foto_e_molduras.sql`:
+- **Foto (Premium):** o aluno envia em Configurações → Perfil. O app reduz para 256 px (sem localização do
+  celular) e guarda no bucket privado `fotos`. A foto fica **pendente** e só aparece para os colegas depois
+  que um moderador aprova na tela **Moderação** (`/moderacao`). Colegas de turma podem denunciar: a foto
+  volta para pendente até ser revista.
+- **Moderadores:** `insert into public.moderators (user_id) select id from auth.users where email = '...';`
+- **Molduras:** dourada (Premium), explosiva de testador (quem ativou no checkout de teste; fica para
+  sempre, em `user_badges`) e explosiva de 30 dias (estudou em 30 dias diferentes, contado no aparelho).
+
 ## Depois: venda pela Kiwify
 
 O código do Premium já está pronto: a tabela e as funções no Supabase, o webhook da Kiwify

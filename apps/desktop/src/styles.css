@@ -133,3 +133,15 @@ body {
 .prose-sq .katex-display { @apply my-4 overflow-x-auto overflow-y-hidden py-1; }
 .prose-sq .katex { font-size: 1.12em; }
 }
+
+/* Molduras explosivas do avatar: anel de fogo girando atrás do avatar. */
+@keyframes sq-boom { to { transform: rotate(1turn); } }
+.frame-boom { position: relative; border-radius: 9999px; padding: 3px; }
+.frame-boom::before {
+  content: ''; position: absolute; inset: 0; border-radius: 9999px;
+  animation: sq-boom 2.4s linear infinite;
+}
+.frame-boom > * { position: relative; z-index: 1; }
+.frame-explosiva::before { background: conic-gradient(#ff3d00, #ffb300, #ff1744, #ff9100, #ff3d00); box-shadow: 0 0 8px #ff6d00aa; }
+.frame-explosiva-30::before { background: conic-gradient(#7c4dff, #00e5ff, #ff4081, #ffea00, #7c4dff); box-shadow: 0 0 8px #7c4dffaa; }
+@media (prefers-reduced-motion: reduce) { .frame-boom::before { animation: none; } }
