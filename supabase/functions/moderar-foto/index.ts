@@ -13,7 +13,7 @@ const MODEL = Deno.env.get('SQ_MODERACAO_MODEL') || 'meta-llama/llama-guard-4-12
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -43,6 +43,8 @@ async function rpc(fn: string, args: Record<string, unknown>) {
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // GET: só diz se a chave da moderação está cadastrada (nunca mostra a chave).
+  if (request.method === 'GET') return json({ configured: !!Deno.env.get('GROQ_MODERACAO_KEY'), model: MODEL });
   if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 
   // Quem está pedindo: só modera a foto da própria conta.
