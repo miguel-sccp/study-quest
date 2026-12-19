@@ -48,7 +48,7 @@ function AppearanceSettings() {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-ink-400">Automático segue o tema do Windows.</p>
+        <p className="mt-3 text-sm text-ink-400">Automático segue o tema do sistema.</p>
         <div className="mt-5 border-t border-ink-700 pt-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium">
             Cor de destaque {!premium && <span className="inline-flex items-center gap-1 text-xs text-ink-400"><Lock className="size-3" /> Premium</span>}
