@@ -8,6 +8,7 @@ import { useProfile } from '../lib/settings';
 import { AVATARS, avatarFor, frameFor } from '../lib/avatar';
 import { CATEGORIES, UFS, categoryLabel, joinRanking, leaveRanking, myRanking, rankingTop, type CategoryId } from '../lib/ranking';
 import { AvatarView, useFrameUnlocks } from '../ui/Avatar';
+import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { Button, Card, Empty, ErrorBox, Field, Input, Select, Spinner, cx, useToast } from '../ui/kit';
 
 /**
@@ -85,6 +86,7 @@ export function RankingPage() {
                 <div className="truncate font-medium">{r.nickname}{r.isMe && ' (você)'}</div>
                 <div className="text-xs text-ink-400">{r.state} · {categoryLabel(r.category)}</div>
               </div>
+              {r.photoUrl && !r.isMe && <ReportPhotoButton userId={r.userId} name={r.nickname} />}
               <span className="font-semibold tabular-nums">{r.xp.toLocaleString('pt-BR')} XP</span>
             </li>
           );

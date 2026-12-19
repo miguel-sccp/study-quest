@@ -29,7 +29,14 @@ Migração `20261219100000_foto_e_molduras.sql`:
   celular) e guarda no bucket privado `fotos`. A foto fica **pendente** e só aparece para os colegas depois
   que um moderador aprova na tela **Moderação** (`/moderacao`). Colegas de turma podem denunciar: a foto
   volta para pendente até ser revista.
-- **Moderadores:** `insert into public.moderators (user_id) select id from auth.users where email = '...';`
+- **Moderação por IA** (migração `20261219300000_moderacao_ia.sql` + função `moderar-foto`): logo depois do
+  envio, o app chama `moderar-foto`, que manda a foto ao Llama Guard 4 no Groq. Segura = aprovada, imprópria =
+  recusada; se a IA falhar, a foto fica pendente (escondida). Crie uma chave só para isso em
+  console.groq.com → API Keys e cadastre em Supabase → Edge Functions → Secrets como `GROQ_MODERACAO_KEY`.
+- **Denúncias:** com motivo (nudez, nazismo, racismo, outro). Com 10 denúncias de pessoas diferentes por
+  nudez, nazismo ou racismo, a foto some na hora e vai para a fila do dono na tela Moderação, mesmo que a IA
+  tenha aprovado.
+- **Dono/moderador:** `insert into public.moderators (user_id) select id from auth.users where email = '...';`
 - **Molduras (só Premium):** dourada, explosiva de testador (quem ativou no checkout de teste; o direito fica
   para sempre em `user_badges`) e explosiva de 30 dias (estudou em 30 dias diferentes, contado no aparelho).
 
