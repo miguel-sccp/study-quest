@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
@@ -26,6 +26,7 @@ import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { ModerationPage } from './pages/ModerationPage';
+import { RankingPage } from './pages/RankingPage';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -38,6 +39,7 @@ const NAV = [
   { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
   { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
   { to: '/conquistas', label: 'Conquistas', icon: Trophy },
+  { to: '/ranking', label: 'Ranking', icon: Medal },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
@@ -72,6 +74,7 @@ export function App() {
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/premium/assinar" element={<CheckoutPage />} />
           <Route path="/moderacao" element={<ModerationPage />} />
+          <Route path="/ranking" element={<RankingPage />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
@@ -218,6 +221,7 @@ function MorePage() {
     { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
     { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
     { to: '/conquistas', label: 'Conquistas', icon: Trophy },
+    { to: '/ranking', label: 'Ranking', icon: Medal },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
   ];
   return (
