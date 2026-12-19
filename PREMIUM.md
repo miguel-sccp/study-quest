@@ -1,5 +1,23 @@
 # Como ligar o Premium
 
+## Agora: Premium grátis (sem venda)
+
+Enquanto a venda não está ligada, o Premium é grátis: a migração
+`supabase/migrations/20261219000000_premium_gratis.sql` cria `premium_config` com `free_enabled = true`.
+No app, todo botão "Assinar/Torne-se Premium" abre um **checkout de teste** (`/premium/assinar`): plano,
+e-mail, telefone, CPF e forma de pagamento (crédito, débito, Pix, PayPal). A tela avisa que é teste e não
+cobra nada. Telefone, CPF e cartão só passam por uma conferência de formato no aparelho, não são salvos nem
+enviados, e são apagados ao confirmar. Depois disso o app só chama `claim_free_premium`, que libera 30 dias
+de Premium para a conta (dá para repetir para estender).
+
+- Mudar os dias: `update public.premium_config set free_days = 60;`
+- Desligar o grátis (quando a Kiwify estiver pronta): `update public.premium_config set free_enabled = false;`
+  O app volta a mostrar "Assinar Premium" e quem já ativou fica com o Premium até a data que tinha.
+- Tirar o Premium grátis de todo mundo na hora:
+  `update public.premium_access set until = least(until, now()) where source = 'gratis';`
+
+## Depois: venda pela Kiwify
+
 O código do Premium já está pronto: a tabela e as funções no Supabase, o webhook da Kiwify
 (`supabase/functions/kiwify`), a tela do Premium no app e a seção de planos do site.
 Falta só ligar as peças, nesta ordem.
