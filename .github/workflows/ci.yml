@@ -6,6 +6,11 @@ on:
   pull_request:
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Gerar também o instalador do Mac (o runner do Mac gasta 10x mais cota)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,6 +91,37 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/msi/*.msi
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
+  # Teste do Mac só quando pedido (Run workflow → marcar "mac"), para pegar erro antes da release.
+  bundle-mac:
+    name: Instalador (macOS)
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build (Tauri)
+        working-directory: apps/desktop
+        run: pnpm tauri build --config src-tauri/tauri.ci.conf.json
+      - name: Conferir assinatura ad-hoc
+        working-directory: apps/desktop/src-tauri/target/release/bundle/macos
+        run: codesign --verify --deep --strict --verbose=2 "Study Quest.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-quest-macOS
+          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 30
 
