@@ -1,7 +1,7 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
-import { usePlan } from './lib/premium';
+import { usePlan, usePremiumOffer } from './lib/premium';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -23,6 +23,7 @@ import { Onboarding } from './pages/Onboarding';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -67,6 +68,7 @@ export function App() {
           <Route path="/turmas" element={<ClassesPage />} />
           <Route path="/mais" element={<MorePage />} />
           <Route path="/premium" element={<PremiumPage />} />
+          <Route path="/premium/assinar" element={<CheckoutPage />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
@@ -120,6 +122,7 @@ function Sidebar() {
 /** "Torne-se Premium" (ou "Premium ativo" para quem já assinou). Abre a página do Premium. */
 function PremiumButton({ className, compact }: { className?: string; compact?: boolean }) {
   const plan = usePlan();
+  usePremiumOffer(); // mantém em dia se o Premium grátis está ligado (os botões de Premium do app dependem disso)
   if (compact) {
     return (
       <NavLink to="/premium" aria-label={plan ? 'Premium ativo' : 'Torne-se Premium'} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
