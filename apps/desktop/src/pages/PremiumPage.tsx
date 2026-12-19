@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { BarChart3, Check, ClipboardCheck, Crown, PenLine, Volume2, Infinity as InfinityIcon, KeyRound, Lock, Palette, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { BarChart3, Check, ClipboardCheck, Crown, PenLine, Volume2, Infinity as InfinityIcon, KeyRound, Lock, Palette, Smile, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { computeInsights, type Insights } from '../lib/insights';
 import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
@@ -15,6 +15,7 @@ const BENEFITS = [
   { icon: ClipboardCheck, title: 'Simulados ENEM ilimitados', text: 'Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.' },
   { icon: Volume2, title: 'Ouvir a lição', text: 'O app lê a lição em voz alta, até sem internet.' },
   { icon: Palette, title: 'Cor do app', text: 'Escolha entre verde, azul, roxo, laranja e rosa.' },
+  { icon: Smile, title: 'Avatares e molduras', text: 'Dragão, unicórnio, robô, astronauta e mais, com moldura dourada ou explosiva no seu perfil.' },
 ];
 
 // Exemplo mostrado borrado atrás do cadeado (quem não é Premium não vê os próprios números).

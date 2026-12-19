@@ -1,13 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
-import { isTauri } from '../platform/env';
+import { isTauri, SITE_URL } from '../platform/env';
 
 /**
  * Plano Premium. A compra é feita no site (checkout da Kiwify) com o mesmo e-mail da conta;
  * o servidor grava o acesso em premium_access e a função "ia" passa a usar o limite maior.
  */
-export const PREMIUM_SITE_URL = 'https://claude.ai/artifact/Q3zue1uCxXZMMEtKQd99VS';
+/** Seção de planos do site publicado no GitHub Pages (a mesma página dos downloads). */
+export const PREMIUM_SITE_URL = `${SITE_URL}#planos`;
 
 export type PremiumPlan = 'premium' | 'professor';
 export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean }
@@ -94,8 +95,65 @@ export function useRefreshPremium() {
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['premium'] }), qc.invalidateQueries({ queryKey: ['builtin-ai-usage'] })]);
 }
 
-/** Abre o site de venda no navegador (no app instalado) ou numa aba nova (na web). */
+/**
+ * Premium grátis (enquanto a venda pela Kiwify não está ligada). O servidor diz em premium_config se está
+ * ligado; quando a tabela não existe ou está desligado, o app volta a mandar para o site de venda.
+ */
+export interface PremiumOffer { free: boolean; days: number }
+const FREE_KEY = 'sq-premium-free';
+const freeModeCached = () => {
+  try {
+    return localStorage.getItem(FREE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+export function usePremiumOffer() {
+  return useQuery({
+    queryKey: ['premium-offer'],
+    enabled: cloudConfigured,
+    staleTime: 5 * 60_000,
+    initialData: freeModeCached() ? { free: true, days: 30 } : undefined,
+    queryFn: async (): Promise<PremiumOffer> => {
+      const { data, error } = await cloud().from('premium_config').select('free_enabled, free_days').maybeSingle();
+      const row = data as { free_enabled: boolean; free_days: number } | null;
+      const offer = !error && row ? { free: row.free_enabled, days: row.free_days } : { free: false, days: 0 };
+      try {
+        localStorage.setItem(FREE_KEY, offer.free ? '1' : '0');
+      } catch {
+        /* storage unavailable */
+      }
+      return offer;
+    },
+  });
+}
+
+const FREE_ERRORS: [RegExp, string][] = [
+  [/free_off/, 'O Premium grátis acabou. Veja os planos no site.'],
+  [/login/, 'Entre na sua conta antes de ativar o Premium.'],
+];
+
+export async function claimFreePremium(): Promise<{ plan: PremiumPlan; until: string }> {
+  const { data, error } = await cloud().rpc('claim_free_premium');
+  if (error) {
+    for (const [re, text] of FREE_ERRORS) if (re.test(error.message)) throw new Error(text);
+    throw cloudError(error);
+  }
+  const row = (data as { plan: PremiumPlan; until: string }[] | null)?.[0];
+  if (!row) throw new Error('Não foi possível ativar o Premium.');
+  saveCache({ plan: row.plan, until: row.until, expired: false });
+  return row;
+}
+
+/**
+ * Botões "Assinar/Torne-se Premium" do app. Com o modo de teste ligado, abre o checkout de teste do próprio app
+ * (CheckoutPage, que não cobra nada); senão, abre o site de venda no navegador (app instalado) ou numa aba nova (web).
+ */
 export async function openPremiumSite(): Promise<void> {
+  if (freeModeCached()) {
+    window.location.hash = '#/premium/assinar';
+    return;
+  }
   if (isTauri) {
     const { openUrl } = await import('@tauri-apps/plugin-opener');
     await openUrl(PREMIUM_SITE_URL);

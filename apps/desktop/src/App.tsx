@@ -1,7 +1,8 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
-import { usePlan } from './lib/premium';
+import { BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { usePlan, usePremiumOffer } from './lib/premium';
+import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -23,6 +24,9 @@ import { Onboarding } from './pages/Onboarding';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { ModerationPage } from './pages/ModerationPage';
+import { RankingPage } from './pages/RankingPage';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -35,6 +39,7 @@ const NAV = [
   { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
   { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
   { to: '/conquistas', label: 'Conquistas', icon: Trophy },
+  { to: '/ranking', label: 'Ranking', icon: Medal },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
@@ -67,6 +72,9 @@ export function App() {
           <Route path="/turmas" element={<ClassesPage />} />
           <Route path="/mais" element={<MorePage />} />
           <Route path="/premium" element={<PremiumPage />} />
+          <Route path="/premium/assinar" element={<CheckoutPage />} />
+          <Route path="/moderacao" element={<ModerationPage />} />
+          <Route path="/ranking" element={<RankingPage />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
@@ -102,6 +110,10 @@ function Sidebar() {
       </NavLink>
       <PremiumButton className="mt-auto mb-4" />
       <div className="border-t border-ink-700 px-3 pt-4">
+        <NavLink to="/configuracoes" className="mb-3 flex items-center gap-2.5 rounded-lg hover:opacity-90" title="Trocar avatar">
+          <Avatar size={32} />
+          <span className="truncate text-[13px] font-medium">{profile.name || 'Seu perfil'}</span>
+        </NavLink>
         <div className="flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
           <span className="text-ink-400" title="Sequência de dias com a meta cumprida">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
@@ -120,6 +132,7 @@ function Sidebar() {
 /** "Torne-se Premium" (ou "Premium ativo" para quem já assinou). Abre a página do Premium. */
 function PremiumButton({ className, compact }: { className?: string; compact?: boolean }) {
   const plan = usePlan();
+  usePremiumOffer(); // mantém em dia se o Premium grátis está ligado (os botões de Premium do app dependem disso)
   if (compact) {
     return (
       <NavLink to="/premium" aria-label={plan ? 'Premium ativo' : 'Torne-se Premium'} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
@@ -208,6 +221,7 @@ function MorePage() {
     { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
     { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
     { to: '/conquistas', label: 'Conquistas', icon: Trophy },
+    { to: '/ranking', label: 'Ranking', icon: Medal },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
   ];
   return (
