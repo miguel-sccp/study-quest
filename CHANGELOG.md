@@ -2,6 +2,9 @@
 
 ## Não lançado
 ### Adicionado
+- Perfil: avatar (6 para todos, mais 8 no Premium), foto de perfil para todos com moderação por IA e denúncias, e molduras do Premium (dourada, explosiva de testador e explosiva de 30 dias de estudo).
+- Ranking de XP nacional e por estado, com filtro por categoria; entrar é opcional e usa apelido.
+- Premium em teste: "Assinar Premium" abre um checkout de teste (crédito, débito, Pix, PayPal) que não cobra nada e libera 30 dias. Os dados digitados não saem do aparelho.
 - IA pronta ("IA do Study Quest"): já vem ligada, sem chave de API. Basta entrar na conta (menu Turmas). O servidor do Study Quest guarda a chave do Groq, chama a IA pela pessoa e limita o uso por pessoa por dia (padrão 40 pedidos). Continua possível adicionar a própria IA (Groq, Ollama…) e mudar a ordem ou desligar a IA pronta.
 - Visual novo, limpo: tema claro e escuro (Configurações → Aparência, ou o atalho no menu; "Automático" segue o Windows), cores neutras com um verde só, títulos grandes, listas agrupadas no lugar de cartões cheios de ícones. Início e tela da trilha redesenhados (a trilha virou uma lista de etapas por unidade).
 - Lição interativa: a lição gerada pela IA aparece um passo por vez, com barra de progresso, "Ver lição inteira", setas do teclado, e três tipos novos de passo: cartão de fórmula (fórmula grande e o significado de cada símbolo), exemplo resolvido revelado passo a passo, e pergunta rápida com resposta na hora.

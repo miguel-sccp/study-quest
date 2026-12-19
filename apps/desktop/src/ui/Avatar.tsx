@@ -1,0 +1,50 @@
+import { useQuery } from '@tanstack/react-query';
+import { avatarFor, frameFor, type FrameUnlocks } from '../lib/avatar';
+import { useApp } from '../lib/app';
+import { usePlan } from '../lib/premium';
+import { useBadges, useMyPhoto } from '../lib/photo';
+import { useProfile } from '../lib/settings';
+import { cx } from './kit';
+
+/** O que libera cada moldura para esta conta (Premium, testador no servidor, dias de estudo no aparelho). */
+export function useFrameUnlocks(): FrameUnlocks {
+  const { study } = useApp();
+  const { profile } = useProfile();
+  const premium = !!usePlan();
+  const badges = useBadges();
+  const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
+  const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
+  return { premium, tester: !!badges.data?.includes('testador'), studyDays };
+}
+
+/**
+ * Avatar do perfil: a foto aprovada (para todos) ou o avatar escolhido, com a moldura escolhida (Premium).
+ * A foto pendente aparece só para a própria pessoa, com um aviso em Configurações.
+ */
+export function Avatar({ size = 36, className }: { size?: number; className?: string }) {
+  const { profile } = useProfile();
+  const unlocks = useFrameUnlocks();
+  const photo = useMyPhoto();
+  const a = avatarFor(profile.avatar, unlocks.premium);
+  const frame = frameFor(profile.frame, unlocks);
+  const photoUrl = photo.data?.status === 'aprovada' ? photo.data.url : null;
+  return (
+    <AvatarView size={size} className={className} frame={frame} label={`Avatar: ${a.label}`} emoji={a.emoji} photoUrl={photoUrl} />
+  );
+}
+
+export function AvatarView({ size, className, frame, label, emoji, photoUrl }: { size: number; className?: string; frame: string; label: string; emoji: string; photoUrl?: string | null }) {
+  const boom = frame === 'explosiva' || frame === 'explosiva-30';
+  const inner = (
+    <span
+      role="img"
+      aria-label={label}
+      className={cx('inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-ink-800', !boom && (frame === 'dourada' ? 'ring-2 ring-xp-500' : 'ring-1 ring-ink-600'), !boom && className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.55) }}
+    >
+      {photoUrl ? <img src={photoUrl} alt="" className="size-full object-cover" /> : emoji}
+    </span>
+  );
+  if (!boom) return inner;
+  return <span className={cx('frame-boom inline-grid shrink-0', `frame-${frame}`, className)}>{inner}</span>;
+}

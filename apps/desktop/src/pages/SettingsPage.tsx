@@ -1,10 +1,15 @@
 import { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
+import { AVATARS, FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
+import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
+import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
+import { useSession } from '../lib/cloud';
+import { Link } from 'react-router';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
 import { WEEKDAYS } from './Onboarding';
@@ -74,6 +79,98 @@ function AppearanceSettings() {
   );
 }
 
+function AvatarPicker() {
+  const { profile, save } = useProfile();
+  const premium = !!usePlan();
+  const current = avatarFor(profile.avatar, premium);
+  return (
+    <Field group label={<span className="flex items-center gap-2">Avatar {!premium && <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-400"><Lock className="size-3" /> mais avatares e molduras no Premium</span>}</span>}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Avatar size={48} className="mr-2" />
+        <div role="radiogroup" aria-label="Avatar" className="flex flex-wrap gap-1.5">
+          {AVATARS.map((a) => {
+            const locked = a.premium && !premium;
+            const selected = current.id === a.id;
+            return (
+              <button key={a.id} type="button" role="radio" aria-checked={selected} aria-label={a.label} title={locked ? `${a.label} (Premium)` : a.label}
+                onClick={() => (locked ? void openPremiumSite() : void save({ avatar: a.id }))}
+                className={cx('relative grid size-10 place-items-center rounded-full border text-xl transition-transform hover:scale-105', selected ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700', locked && 'opacity-45')}>
+                {a.emoji}
+                {locked && <Lock className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-ink-900 p-0.5 text-ink-300" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Field>
+  );
+}
+
+function FramePicker() {
+  const { profile, save } = useProfile();
+  const unlocks = useFrameUnlocks();
+  const open = unlockedFrames(unlocks);
+  const current = frameFor(profile.frame, unlocks);
+  const a = avatarFor(profile.avatar, unlocks.premium);
+  return (
+    <Field group label="Moldura">
+      <div role="radiogroup" aria-label="Moldura" className="flex flex-wrap gap-3">
+        {FRAMES.map((f) => {
+          const locked = !open.has(f.id);
+          return (
+            <button key={f.id} type="button" role="radio" aria-checked={current === f.id} disabled={locked} title={locked ? `${f.label}: ${f.how}` : f.label}
+              onClick={() => void save({ frame: f.id })}
+              className={cx('flex w-28 flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center text-xs', current === f.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700', locked ? 'opacity-45' : 'hover:bg-ink-800')}>
+              <AvatarView size={36} frame={f.id} label={f.label} emoji={a.emoji} />
+              <span className="font-medium">{f.label}</span>
+              {locked && <span className="flex items-center gap-1 text-[11px] text-ink-400"><Lock className="size-3" /> {f.how}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {unlocks.premium && unlocks.studyDays < 30 && <p className="mt-2 text-xs text-ink-400">Você estudou em {unlocks.studyDays} de 30 dias para a moldura explosiva de 30 dias.</p>}
+    </Field>
+  );
+}
+
+const PHOTO_STATUS = { pendente: 'Aguardando aprovação. Só você vê a foto até um moderador aprovar.', aprovada: 'Aprovada: aparece para os colegas de turma.', recusada: 'Recusada pela moderação. Envie outra foto.' } as const;
+
+function PhotoSettings() {
+  const { session } = useSession();
+  const photo = useMyPhoto();
+  const mod = useIsModerator();
+  const refresh = useRefreshPhoto();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const send = useMutation({
+    mutationFn: (f: File) => uploadProfilePhoto(f),
+    onSuccess: async () => { await refresh(); toast('Foto enviada. Ela aparece depois da aprovação.'); },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  const remove = useMutation({
+    mutationFn: removeProfilePhoto,
+    onSuccess: async () => { await refresh(); toast('Foto removida.'); },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  if (!session) return null;
+  return (
+    <Field group label="Foto de perfil">
+      <div className="flex flex-wrap items-center gap-3">
+        {photo.data?.url && <img src={photo.data.url} alt="Sua foto" className="size-12 rounded-full object-cover" />}
+        <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) send.mutate(f); }} />
+        <Button size="sm" variant="secondary" loading={send.isPending} onClick={() => input.current?.click()}>
+          <Upload className="size-3.5" /> {photo.data ? 'Trocar foto' : 'Enviar foto'}
+        </Button>
+        {photo.data && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate()}>Remover</Button>}
+        {mod.data && <Link to="/moderacao" className="text-sm text-brand-400 underline">Moderação de fotos</Link>}
+      </div>
+      <p className="mt-2 text-xs text-ink-400">
+        {photo.data ? PHOTO_STATUS[photo.data.status] : 'A foto passa por moderação antes de aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.'}
+      </p>
+    </Field>
+  );
+}
+
 function ProfileSettings() {
   const { profile, save } = useProfile();
   const toast = useToast();
@@ -84,6 +181,9 @@ function ProfileSettings() {
     <section>
       <SectionTitle>Perfil e meta diária</SectionTitle>
       <Card className="space-y-4">
+        <AvatarPicker />
+        <FramePicker />
+        <PhotoSettings />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
           <Field label="Meta diária (minutos)"><Input type="number" min={5} max={600} value={goal} onChange={(e) => setGoal(Math.max(5, Math.min(600, Number(e.target.value) || 30)))} /></Field>

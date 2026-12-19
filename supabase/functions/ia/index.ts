@@ -25,7 +25,7 @@ const LIMITS = {
   professor: { req: env('SQ_PROFESSOR_REQUESTS', 400), tok: env('SQ_PROFESSOR_TOKENS', 800000) },
 };
 type Plan = keyof typeof LIMITS;
-const PREMIUM_URL = Deno.env.get('SQ_PREMIUM_URL') || 'https://claude.ai/artifact/Q3zue1uCxXZMMEtKQd99VS';
+const PREMIUM_URL = Deno.env.get('SQ_PREMIUM_URL') || 'https://miguel-sccp.github.io/study-quest-releases/#planos';
 const MAX_CHARS = 60_000;
 const MAX_OUT = 8_000;
 
