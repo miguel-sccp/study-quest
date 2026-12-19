@@ -17,7 +17,6 @@ const URL_SECONDS = 60 * 60;
 const missingTable = (m: string) => /profile_photos|does not exist|schema cache|is_moderator|user_badges/i.test(m);
 
 const PHOTO_ERRORS: [RegExp, string][] = [
-  [/premium/, 'A foto de perfil é do Premium.'],
   [/login/, 'Entre na sua conta antes de enviar a foto.'],
   [/not_moderator/, 'Só moderadores podem fazer isso.'],
 ];
