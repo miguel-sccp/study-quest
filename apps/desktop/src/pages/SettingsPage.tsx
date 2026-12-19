@@ -84,7 +84,7 @@ function AvatarPicker() {
   const premium = !!usePlan();
   const current = avatarFor(profile.avatar, premium);
   return (
-    <Field group label={<span className="flex items-center gap-2">Avatar {!premium && <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-400"><Lock className="size-3" /> mais avatares e moldura dourada no Premium</span>}</span>}>
+    <Field group label={<span className="flex items-center gap-2">Avatar {!premium && <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-400"><Lock className="size-3" /> mais avatares e molduras no Premium</span>}</span>}>
       <div className="flex flex-wrap items-center gap-2">
         <Avatar size={48} className="mr-2" />
         <div role="radiogroup" aria-label="Avatar" className="flex flex-wrap gap-1.5">
@@ -128,7 +128,7 @@ function FramePicker() {
           );
         })}
       </div>
-      {unlocks.studyDays < 30 && <p className="mt-2 text-xs text-ink-400">Você estudou em {unlocks.studyDays} de 30 dias para a moldura explosiva de 30 dias.</p>}
+      {unlocks.premium && unlocks.studyDays < 30 && <p className="mt-2 text-xs text-ink-400">Você estudou em {unlocks.studyDays} de 30 dias para a moldura explosiva de 30 dias.</p>}
     </Field>
   );
 }
@@ -137,7 +137,6 @@ const PHOTO_STATUS = { pendente: 'Aguardando aprovação. Só você vê a foto a
 
 function PhotoSettings() {
   const { session } = useSession();
-  const premium = !!usePlan();
   const photo = useMyPhoto();
   const mod = useIsModerator();
   const refresh = useRefreshPhoto();
@@ -155,12 +154,12 @@ function PhotoSettings() {
   });
   if (!session) return null;
   return (
-    <Field group label={<span className="flex items-center gap-2">Foto de perfil {!premium && <span className="inline-flex items-center gap-1 text-xs font-normal text-ink-400"><Lock className="size-3" /> Premium</span>}</span>}>
+    <Field group label="Foto de perfil">
       <div className="flex flex-wrap items-center gap-3">
         {photo.data?.url && <img src={photo.data.url} alt="Sua foto" className="size-12 rounded-full object-cover" />}
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) send.mutate(f); }} />
-        <Button size="sm" variant="secondary" loading={send.isPending} onClick={() => (premium ? input.current?.click() : void openPremiumSite())}>
-          {premium ? <Upload className="size-3.5" /> : <Lock className="size-3.5" />} {photo.data ? 'Trocar foto' : 'Enviar foto'}
+        <Button size="sm" variant="secondary" loading={send.isPending} onClick={() => input.current?.click()}>
+          <Upload className="size-3.5" /> {photo.data ? 'Trocar foto' : 'Enviar foto'}
         </Button>
         {photo.data && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate()}>Remover</Button>}
         {mod.data && <Link to="/moderacao" className="text-sm text-brand-400 underline">Moderação de fotos</Link>}

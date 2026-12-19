@@ -18,7 +18,7 @@ export function useFrameUnlocks(): FrameUnlocks {
 }
 
 /**
- * Avatar do perfil: a foto aprovada (Premium) ou o avatar escolhido, com a moldura escolhida.
+ * Avatar do perfil: a foto aprovada (para todos) ou o avatar escolhido, com a moldura escolhida (Premium).
  * A foto pendente aparece só para a própria pessoa, com um aviso em Configurações.
  */
 export function Avatar({ size = 36, className }: { size?: number; className?: string }) {
@@ -27,7 +27,7 @@ export function Avatar({ size = 36, className }: { size?: number; className?: st
   const photo = useMyPhoto();
   const a = avatarFor(profile.avatar, unlocks.premium);
   const frame = frameFor(profile.frame, unlocks);
-  const photoUrl = unlocks.premium && photo.data?.status === 'aprovada' ? photo.data.url : null;
+  const photoUrl = photo.data?.status === 'aprovada' ? photo.data.url : null;
   return (
     <AvatarView size={size} className={className} frame={frame} label={`Avatar: ${a.label}`} emoji={a.emoji} photoUrl={photoUrl} />
   );

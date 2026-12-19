@@ -40,8 +40,8 @@ begin
   else
     allowed := 200000;
   end if;
-  -- Moldura só se a pessoa tem direito (a de 30 dias é contada no aparelho).
-  if frame = 'dourada' and public.premium_plan_for(me) is null then frame := 'nenhuma'; end if;
+  -- Moldura só no Premium, e só se a pessoa tem direito (a de 30 dias é contada no aparelho).
+  if frame <> 'nenhuma' and public.premium_plan_for(me) is null then frame := 'nenhuma'; end if;
   if frame = 'explosiva' and not exists (select 1 from public.user_badges b where b.user_id = me and b.badge = 'testador') then frame := 'nenhuma'; end if;
   insert into public.ranking as r (user_id, nickname, state, category, xp, avatar, frame)
   values (me, trim(p_nickname), upper(p_state), p_category, least(greatest(p_xp, 0), allowed), p_avatar, frame)

@@ -24,12 +24,16 @@ describe('molduras', () => {
     expect([...unlockedFrames(base)]).toEqual(['nenhuma']);
     expect(frameFor('explosiva', base)).toBe('nenhuma');
   });
-  it('testador ganha a explosiva', () => {
-    expect(frameFor('explosiva', { ...base, tester: true })).toBe('explosiva');
+  it('testador com Premium ganha a explosiva', () => {
+    expect(frameFor('explosiva', { ...base, premium: true, tester: true })).toBe('explosiva');
   });
-  it('30 dias de estudo ganha a explosiva de 30 dias', () => {
-    expect(frameFor('explosiva-30', { ...base, studyDays: 29 })).toBe('nenhuma');
-    expect(frameFor('explosiva-30', { ...base, studyDays: 30 })).toBe('explosiva-30');
+  it('30 dias de estudo com Premium ganha a explosiva de 30 dias', () => {
+    expect(frameFor('explosiva-30', { ...base, premium: true, studyDays: 29 })).toBe('dourada');
+    expect(frameFor('explosiva-30', { ...base, premium: true, studyDays: 30 })).toBe('explosiva-30');
+  });
+  it('sem Premium, nenhuma moldura, mesmo testador com 30 dias', () => {
+    expect(frameFor('explosiva', { premium: false, tester: true, studyDays: 40 })).toBe('nenhuma');
+    expect([...unlockedFrames({ premium: false, tester: true, studyDays: 40 })]).toEqual(['nenhuma']);
   });
   it('Premium sem escolha usa a dourada', () => {
     expect(frameFor(undefined, { ...base, premium: true })).toBe('dourada');

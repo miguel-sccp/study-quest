@@ -1,6 +1,6 @@
 -- Study Quest: foto de perfil com moderação e molduras ganhas (testador).
 --
--- Foto: o aluno envia (Premium), ela fica "pendente" e só o próprio aluno e os moderadores veem.
+-- Foto: qualquer aluno com conta envia, ela fica "pendente" e só o próprio aluno e os moderadores veem.
 -- Um moderador aprova ou recusa na tela Moderação do app. Só foto aprovada aparece para os colegas de turma.
 -- Qualquer colega pode denunciar: a foto volta para "pendente" (some para os outros) até ser revista.
 -- O arquivo fica no bucket privado "fotos", em <id da conta>/foto.jpg, já reduzido para 256 px e sem dados do celular.
@@ -46,7 +46,7 @@ create table if not exists public.photo_reports (
 );
 alter table public.photo_reports enable row level security; -- sem políticas
 
--- O aluno enviou (ou trocou) a foto: volta para pendente. Só Premium.
+-- O aluno enviou (ou trocou) a foto: volta para pendente. Liberado para todos.
 create or replace function public.submit_profile_photo()
 returns text
 language plpgsql security definer set search_path = '' as $$
@@ -54,7 +54,6 @@ declare
   me uuid := (select auth.uid());
 begin
   if me is null then raise exception 'login'; end if;
-  if public.premium_plan_for(me) is null then raise exception 'premium'; end if;
   insert into public.profile_photos (user_id, path, status, reports, updated_at)
   values (me, me::text || '/foto.jpg', 'pendente', 0, now())
   on conflict (user_id) do update set status = 'pendente', reports = 0, updated_at = now(), reviewed_at = null, reviewed_by = null;
@@ -139,6 +138,7 @@ create policy "fotos: ver" on storage.objects for select to authenticated
 
 -- ── Molduras ganhas ────────────────────────────────────────────────────────
 -- 'testador': quem ativou o Premium no checkout de teste (começo do Study Quest). Fica para sempre.
+-- As molduras só aparecem enquanto a pessoa é Premium (o app e o ranking conferem).
 create table if not exists public.user_badges (
   user_id uuid not null references auth.users (id) on delete cascade,
   badge text not null check (badge in ('testador')),
