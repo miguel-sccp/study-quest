@@ -27,9 +27,8 @@ import { PremiumPage } from './pages/PremiumPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { ModerationPage } from './pages/ModerationPage';
 import { RankingPage } from './pages/RankingPage';
-import { LoginScreen, loginSkipped } from './pages/LoginScreen';
+import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
-import { useState } from 'react';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -51,10 +50,9 @@ export function App() {
   const loc = useLocation();
   const focus = /^\/(licao|praticar|simulado)\//.test(loc.pathname) || loc.pathname === '/revisar';
   const { session, loading: sessionLoading } = useSession();
-  const [skipped, setSkipped] = useState(loginSkipped);
   if (loading || sessionLoading) return null;
+  if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
   if (!profile.onboarded) return <Onboarding />;
-  if (cloudConfigured && !session && !skipped) return <LoginScreen onSkip={() => setSkipped(true)} />;
   return (
     <div className="flex h-full flex-col md:flex-row">
       {!focus && <Sidebar />}
