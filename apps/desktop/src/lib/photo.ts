@@ -9,7 +9,14 @@ import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
 
 export type PhotoStatus = 'pendente' | 'aprovada' | 'recusada';
 export interface MyPhoto { status: PhotoStatus; url: string | null }
-export interface PendingPhoto { userId: string; url: string | null; reports: number; updatedAt: string }
+export interface PendingPhoto { userId: string; url: string | null; reports: number; updatedAt: string; flagged: boolean; reasons: Record<ReportReason, number> }
+export type ReportReason = 'nudez' | 'nazismo' | 'racismo' | 'outro';
+export const REPORT_REASONS: { id: ReportReason; label: string }[] = [
+  { id: 'nudez', label: 'Nudez' },
+  { id: 'nazismo', label: 'Nazismo' },
+  { id: 'racismo', label: 'Racismo' },
+  { id: 'outro', label: 'Outro motivo' },
+];
 
 const BUCKET = 'fotos';
 const SIZE = 256;
@@ -57,6 +64,8 @@ export async function uploadProfilePhoto(file: File): Promise<void> {
   if (up.error) throw photoError(up.error);
   const { error } = await cloud().rpc('submit_profile_photo');
   if (error) throw photoError(error);
+  // A IA de moderação decide na hora; se falhar, a foto continua pendente (escondida).
+  await cloud().functions.invoke('moderar-foto', { body: {} }).catch(() => undefined);
 }
 
 export async function removeProfilePhoto(): Promise<void> {
@@ -98,8 +107,8 @@ export async function approvedPhotos(userIds: string[]): Promise<Map<string, str
   return out;
 }
 
-export async function reportPhoto(userId: string): Promise<void> {
-  const { error } = await cloud().rpc('report_profile_photo', { p_user: userId });
+export async function reportPhoto(userId: string, reason: ReportReason): Promise<void> {
+  const { error } = await cloud().rpc('report_profile_photo', { p_user: userId, p_reason: reason });
   if (error) throw photoError(error);
 }
 
@@ -116,11 +125,20 @@ export function useIsModerator() {
   });
 }
 
+/** Fila do dono: fotos denunciadas (10 denúncias graves) primeiro, depois as que a IA não conseguiu decidir. */
 export async function listPendingPhotos(): Promise<PendingPhoto[]> {
-  const { data, error } = await cloud().from('profile_photos').select('user_id, path, reports, updated_at').eq('status', 'pendente').order('updated_at');
+  const { data, error } = await cloud().from('profile_photos').select('user_id, path, reports, updated_at, flagged').eq('status', 'pendente').order('flagged', { ascending: false }).order('updated_at');
   if (error) throw photoError(error);
-  const rows = data as { user_id: string; path: string; reports: number; updated_at: string }[];
-  return Promise.all(rows.map(async (r) => ({ userId: r.user_id, url: await signed(r.path), reports: r.reports, updatedAt: r.updated_at })));
+  const counts = await cloud().rpc('photo_report_counts');
+  const byUser = new Map<string, Record<ReportReason, number>>();
+  for (const c of (counts.data ?? []) as { photo_user: string; nudez: number; nazismo: number; racismo: number; outro: number }[]) {
+    byUser.set(c.photo_user, { nudez: Number(c.nudez), nazismo: Number(c.nazismo), racismo: Number(c.racismo), outro: Number(c.outro) });
+  }
+  const rows = data as { user_id: string; path: string; reports: number; updated_at: string; flagged: boolean }[];
+  return Promise.all(rows.map(async (r) => ({
+    userId: r.user_id, url: await signed(r.path), reports: r.reports, updatedAt: r.updated_at, flagged: r.flagged,
+    reasons: byUser.get(r.user_id) ?? { nudez: 0, nazismo: 0, racismo: 0, outro: 0 },
+  })));
 }
 
 export async function moderatePhoto(userId: string, status: 'aprovada' | 'recusada'): Promise<void> {

@@ -24,7 +24,7 @@ export function ModerationPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><ShieldCheck className="size-6 text-brand-500" /> Moderação de fotos</h1>
-      <p className="text-sm text-ink-400">Fotos novas e denunciadas ficam aqui. Nenhuma aparece para os colegas antes de ser aprovada. Recuse qualquer foto que não seja um rosto ou avatar adequado para estudantes.</p>
+      <p className="text-sm text-ink-400">Aqui ficam as fotos com 10 denúncias de nudez, nazismo ou racismo (primeiro) e as que a IA não conseguiu decidir. Elas já estão escondidas. Se for nudez de menor de idade, não baixe nem repasse: recuse e denuncie na SaferNet (denuncie.org.br).</p>
       {pending.isLoading && <Spinner />}
       {pending.data?.length === 0 && <Empty title="Nada para revisar">Quando alguém enviar ou denunciar uma foto, ela aparece aqui.</Empty>}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -33,7 +33,12 @@ export function ModerationPage() {
             {p.url ? <img src={p.url} alt="Foto para revisar" className="size-24 shrink-0 rounded-xl object-cover" /> : <div className="grid size-24 place-items-center rounded-xl bg-ink-800 text-xs text-ink-400">sem arquivo</div>}
             <div className="min-w-0 flex-1 space-y-2">
               <div className="text-xs text-ink-400">Enviada em {new Date(p.updatedAt).toLocaleString('pt-BR')}</div>
-              {p.reports > 0 && <div className="flex items-center gap-1 text-xs font-medium text-danger-400"><Flag className="size-3" /> {p.reports} denúncia{p.reports > 1 ? 's' : ''}</div>}
+              {p.flagged && <div className="flex items-center gap-1 text-xs font-semibold text-danger-400"><Flag className="size-3" /> Denunciada</div>}
+              {p.reports > 0 && (
+                <div className="text-xs text-ink-300">
+                  {(['nudez', 'nazismo', 'racismo', 'outro'] as const).filter((k) => p.reasons[k] > 0).map((k) => `${p.reasons[k]} por ${k === 'outro' ? 'outro motivo' : k}`).join(', ')}
+                </div>
+              )}
               <div className="flex gap-2">
                 <Button size="sm" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'aprovada'} onClick={() => decide.mutate({ userId: p.userId, status: 'aprovada' })}><Check className="size-3.5" /> Aprovar</Button>
                 <Button size="sm" variant="danger" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'recusada'} onClick={() => decide.mutate({ userId: p.userId, status: 'recusada' })}><X className="size-3.5" /> Recusar</Button>
