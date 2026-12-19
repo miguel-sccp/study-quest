@@ -51,8 +51,9 @@ jobs:
       # delete it while the other read it (Windows left out of the update file).
       max-parallel: 1
       matrix:
-        # macOS: um único app "universal" (Intel e Apple Silicon). Sem assinatura da Apple por enquanto:
-        # na primeira vez a pessoa abre com clique direito → Abrir.
+        # macOS: um único app "universal" (Intel e Apple Silicon). Só assinatura ad-hoc (signingIdentity "-"
+        # no tauri.conf.json), sem a conta paga da Apple: na primeira vez a pessoa libera em
+        # Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim.
         include:
           - os: windows-latest
             args: ''
@@ -112,7 +113,7 @@ jobs:
           releaseCommitish: main
           tagName: v${{ needs.version.outputs.version }}
           releaseName: Study Quest ${{ needs.version.outputs.version }}
-          releaseBody: Versão nova do Study Quest. Se o app já estiver instalado, ele se atualiza sozinho; para instalar pela primeira vez no Windows, baixe o arquivo terminado em -setup.exe.
+          releaseBody: Versão nova do Study Quest. Se o app já estiver instalado, ele se atualiza sozinho; para instalar pela primeira vez no Windows, baixe o arquivo terminado em -setup.exe. No Mac, baixe o .dmg, arraste o Study Quest para Aplicativos e, na primeira vez, libere em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
