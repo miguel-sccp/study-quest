@@ -6,7 +6,7 @@
   "permissions": [
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://claude.ai/*" }, { "url": "https://pay.kiwify.com.br/*" }]
+      "allow": [{ "url": "https://miguel-sccp.github.io/study-quest-releases/*" }, { "url": "https://pay.kiwify.com.br/*" }]
     }
   ]
 }

@@ -1,13 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
-import { isTauri } from '../platform/env';
+import { isTauri, SITE_URL } from '../platform/env';
 
 /**
  * Plano Premium. A compra é feita no site (checkout da Kiwify) com o mesmo e-mail da conta;
  * o servidor grava o acesso em premium_access e a função "ia" passa a usar o limite maior.
  */
-export const PREMIUM_SITE_URL = 'https://claude.ai/artifact/Q3zue1uCxXZMMEtKQd99VS';
+/** Seção de planos do site publicado no GitHub Pages (a mesma página dos downloads). */
+export const PREMIUM_SITE_URL = `${SITE_URL}#planos`;
 
 export type PremiumPlan = 'premium' | 'professor';
 export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean }
