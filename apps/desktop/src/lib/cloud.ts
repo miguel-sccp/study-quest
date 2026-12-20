@@ -63,8 +63,45 @@ export async function signUp(email: string, password: string, displayName: strin
   const data = await run(cloud().auth.signUp({ email: email.trim(), password, options: { data: { display_name: displayName.trim() } } }));
   return { needsConfirmation: !data.session };
 }
-export async function signIn(email: string, password: string): Promise<void> {
-  await run(cloud().auth.signInWithPassword({ email: email.trim(), password }));
+/** Nome de usuário: 3 a 20 letras minúsculas, números, "_" ou ".". */
+export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
+export const normalizeUsername = (u: string) => u.trim().toLowerCase().replace(/^@/, '');
+export const isUsernameLogin = (login: string) => !login.includes('@') && USERNAME_RE.test(normalizeUsername(login));
+
+/** Entra com e-mail ou com nome de usuário (o servidor acha o e-mail, que nunca vem para o app). */
+export async function signIn(login: string, password: string): Promise<void> {
+  if (login.includes('@')) {
+    await run(cloud().auth.signInWithPassword({ email: login.trim(), password }));
+    return;
+  }
+  const { data, error } = await cloud().functions.invoke('entrar', { body: { usuario: normalizeUsername(login), senha: password } });
+  if (error) {
+    let message = 'Não foi possível entrar agora. Tente de novo.';
+    try {
+      const body = await (error as { context?: Response }).context?.json();
+      if (typeof body?.message === 'string') message = body.message;
+    } catch {
+      /* resposta sem JSON */
+    }
+    throw new Error(message);
+  }
+  const tokens = data as { access_token?: string; refresh_token?: string } | null;
+  if (!tokens?.access_token || !tokens.refresh_token) throw new Error('Não foi possível entrar agora. Tente de novo.');
+  await run(cloud().auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }));
+}
+
+export async function getMyUsername(): Promise<string | null> {
+  const data = await run(cloud().rpc('my_username'));
+  return (data as string | null) || null;
+}
+const USERNAME_ERRORS: Record<string, string> = {
+  invalido: 'Use de 3 a 20 letras minúsculas, números, "_" ou ".", sem espaço nem acento.',
+  em_uso: 'Esse nome de usuário já está em uso. Escolha outro.',
+  login: 'Entre na sua conta antes de escolher o nome de usuário.',
+};
+export async function setMyUsername(username: string): Promise<void> {
+  const res = (await run(cloud().rpc('set_my_username', { p_username: normalizeUsername(username) }))) as string;
+  if (res !== 'ok') throw new Error(USERNAME_ERRORS[res] ?? 'Não foi possível salvar o nome de usuário.');
 }
 /** Esquece o Premium guardado no aparelho (ao sair da conta). */
 function forgetPremium() {
