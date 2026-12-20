@@ -29,6 +29,7 @@ import { ModerationPage } from './pages/ModerationPage';
 import { RankingPage } from './pages/RankingPage';
 import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
+import { useAccountProfile } from './lib/accountProfile';
 import { useBackgroundSync, useInitialSync, useSyncStatus } from './lib/sync';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
@@ -56,9 +57,10 @@ export function App() {
   const syncOn = cloudConfigured && !!userId;
   const synced = useInitialSync(repo, flush, userId, syncOn);
   useBackgroundSync(repo, flush, userId, syncOn);
+  const accountReady = useAccountProfile(session, synced && !loading);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
-  if (!synced)
+  if (!synced || !accountReady)
     return (
       <div className="grid h-full place-items-center text-ink-400">
         <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Trazendo seu progresso da conta…</div>
