@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, Users } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
@@ -28,6 +28,8 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { ModerationPage } from './pages/ModerationPage';
 import { RankingPage } from './pages/RankingPage';
 import { MonthlyReportPage } from './pages/MonthlyReportPage';
+import { FriendsPage } from './pages/FriendsPage';
+import { useWeekXpReporter } from './lib/friends';
 import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
 import { useAccountProfile } from './lib/accountProfile';
@@ -45,6 +47,7 @@ const NAV = [
   { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
   { to: '/conquistas', label: 'Conquistas', icon: Trophy },
   { to: '/ranking', label: 'Ranking', icon: Medal },
+  { to: '/amigos', label: 'Amigos', icon: UserPlus },
   { to: '/relatorio', label: 'Relatório do mês', icon: BarChart3 },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
@@ -59,6 +62,7 @@ export function App() {
   const syncOn = cloudConfigured && !!userId;
   const synced = useInitialSync(repo, flush, userId, syncOn);
   useBackgroundSync(repo, flush, userId, syncOn);
+  useWeekXpReporter(repo, userId, syncOn && synced);
   const accountReady = useAccountProfile(session, synced && !loading);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
@@ -97,6 +101,7 @@ export function App() {
           <Route path="/moderacao" element={<ModerationPage />} />
           <Route path="/ranking" element={<RankingPage />} />
           <Route path="/relatorio" element={<MonthlyReportPage />} />
+          <Route path="/amigos" element={<FriendsPage />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
@@ -244,6 +249,7 @@ function MorePage() {
     { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
     { to: '/conquistas', label: 'Conquistas', icon: Trophy },
     { to: '/ranking', label: 'Ranking', icon: Medal },
+    { to: '/amigos', label: 'Amigos', icon: UserPlus },
     { to: '/relatorio', label: 'Relatório do mês', icon: BarChart3 },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
   ];
