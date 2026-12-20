@@ -66,3 +66,39 @@ export function computeStreak(goalDays: Set<DateOnly>, today: DateOnly, restWeek
   }
   return streak;
 }
+
+/** Dias seguidos sem estudar que a ofensiva aguenta antes de zerar (no 3º dia sem estudo ela zera). */
+export const FIRE_GRACE_DAYS = 3;
+
+/**
+ * Ofensiva (foguinho): quantos dias de estudo seguidos, tolerando até 2 dias sem estudar no meio.
+ * No 3º dia seguido sem estudo, zera. Dias de descanso não contam como falta.
+ * `missed` = dias seguidos sem estudo até hoje (0 se estudou hoje); `daysLeft` = quantos dias
+ * ainda pode ficar sem estudar antes de perder.
+ */
+export function computeFireStreak(studyDays: Set<DateOnly>, today: DateOnly, restWeekdays: Set<number> = new Set()): { count: number; missed: number; daysLeft: number } {
+  const isRest = (d: DateOnly) => restWeekdays.has(new Date(d + 'T12:00:00').getDay());
+  let count = 0;
+  let gap = 0;
+  let missedNow = 0;
+  let seenStudy = false;
+  let day = today;
+  for (let guard = 0; guard < 3650; guard++) {
+    if (studyDays.has(day)) {
+      count++;
+      gap = 0;
+      seenStudy = true;
+    } else if (!isRest(day)) {
+      if (day === today) { day = addDaysKey(day, -1); continue; } // hoje ainda dá tempo
+      gap++;
+      if (!seenStudy) missedNow = gap;
+      if (gap >= FIRE_GRACE_DAYS) break;
+    }
+    day = addDaysKey(day, -1);
+  }
+  if (!seenStudy || missedNow >= FIRE_GRACE_DAYS) return { count: 0, missed: missedNow, daysLeft: FIRE_GRACE_DAYS };
+  // Sem estudo hoje: hoje também conta como falta se o dia acabar assim.
+  const todayMissing = !studyDays.has(today) && !isRest(today);
+  const missed = missedNow + (todayMissing ? 1 : 0);
+  return { count, missed: studyDays.has(today) ? 0 : missedNow, daysLeft: Math.max(0, FIRE_GRACE_DAYS - missed) };
+}
