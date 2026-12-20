@@ -4,7 +4,7 @@
 ### Adicionado
 - Progresso pela conta: ao entrar, o app traz o progresso salvo na sua conta, e depois salva as mudanças a cada minuto. Se o aparelho e a conta mudaram ao mesmo tempo (ou o aparelho tem o progresso de outra conta), nada é sobrescrito sozinho: você escolhe qual fica em Configurações → Progresso na conta. O texto dos PDFs e as IAs configuradas continuam só em cada aparelho.
 - Redação: escolha entre os temas que já caíram no Enem (1998 a 2026, com o ano), palpites do Study Quest (marcados como palpite) ou tema livre.
-- Simulado: modo "Provas reais", com prova, ano, caderno e número de cada questão e o gabarito oficial. As questões entram depois de conferidas no caderno oficial.
+- Simulado: modo "Provas reais", com prova, ano, caderno e número de cada questão e o gabarito oficial. Começa com 20 questões do Enem 2023 (9 de Natureza, 11 de Matemática), copiadas do caderno oficial do Inep, sem figura nem texto de terceiros.
 - Saudação no Início: "Bem-vindo, mestre" para o dono, "guardião" para moderadores, "pioneiro" para testadores e "veterano" para quem tem conta desde antes da 1.0.0 (que também ganha a moldura explosiva).
 - Checkout de teste mostra a bandeira do cartão (Visa, Mastercard, Elo, Amex, Hipercard, Diners, Discover) enquanto você digita.
 - Login obrigatório: o app abre na tela de Entrar ou Criar conta. Depois de entrar, a sessão fica salva e o app abre direto, também sem internet.
