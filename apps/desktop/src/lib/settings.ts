@@ -11,7 +11,10 @@ export interface Profile {
   avatar?: string;
   /** Moldura escolhida (veja FRAMES em lib/avatar.ts). */
   frame?: string;
+  /** Meta do mês, em horas de estudo. */
+  monthlyGoalHours?: number;
 }
+export const DEFAULT_MONTHLY_GOAL_HOURS = 10;
 export const DEFAULT_PROFILE: Profile = { name: '', dailyGoalMinutes: 30, restWeekdays: [], onboarded: false };
 
 export function useProfile() {

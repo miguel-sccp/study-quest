@@ -65,8 +65,8 @@ export function PremiumSettings() {
               </div>
             )}
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); redeem.mutate(); }}>
-              <Field label="Tem um código?" className="min-w-48 flex-1">
-                <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ex.: ABCDE-FGH23" autoCapitalize="characters" autoComplete="off" />
+              <Field label="Resgatar código" className="min-w-48 flex-1">
+                <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ex.: ABCD-EFGH-2345" autoCapitalize="characters" autoComplete="off" />
               </Field>
               <Button type="submit" variant="secondary" loading={redeem.isPending} disabled={!code.trim()}>Ativar</Button>
             </form>

@@ -74,7 +74,8 @@ export function useDashboard() {
       }
       const review = await study.reviewQueue({ limit: 10 });
       const exams = (await repo.listExams()).filter((e) => e.date >= localDayKey(new Date()));
-      return { stats, summaries, reviewDue: review.dueConcepts, exams };
+      const mistakes = await study.mistakesQueue({ limit: 1 });
+      return { stats, summaries, reviewDue: review.dueConcepts, mistakesDue: mistakes.due, mistakesWaiting: mistakes.waiting, exams };
     },
   });
 }

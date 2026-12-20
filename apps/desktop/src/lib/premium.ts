@@ -70,22 +70,29 @@ export function usePremium() {
   });
 }
 
-const CODE_ERRORS: [RegExp, string][] = [
-  [/code_not_found/, 'Código não encontrado. Confira as letras e números.'],
-  [/code_used/, 'Este código já foi usado.'],
-  [/login/, 'Entre na sua conta antes de ativar o código.'],
-];
+/** Mensagens para os erros do resgate de código (resgatar_codigo_premium no servidor). */
+export const CODE_ERRORS: Record<string, string> = {
+  nao_encontrado: 'Código não encontrado. Confira as letras e números.',
+  usado: 'Este código já foi usado.',
+  login: 'Entre na sua conta antes de ativar o código.',
+  limite: 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',
+};
+
+/** Deixa o código só com letras e números, em maiúsculas (aceita com ou sem traço). */
+export const cleanPremiumCode = (code: string) => code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+export function redeemResult(data: unknown): { plan: PremiumPlan; until: string } {
+  const r = (data ?? {}) as { ok?: boolean; plan?: PremiumPlan; until?: string; erro?: string };
+  if (r.ok && r.plan && r.until) return { plan: r.plan, until: r.until };
+  throw new Error(CODE_ERRORS[r.erro ?? ''] ?? 'Não foi possível ativar o código.');
+}
 
 export async function redeemPremiumCode(code: string): Promise<{ plan: PremiumPlan; until: string }> {
-  const clean = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  if (clean.length < 6) throw new Error('Digite o código completo.');
-  const { data, error } = await cloud().rpc('redeem_premium_code', { p_code: clean });
-  if (error) {
-    for (const [re, text] of CODE_ERRORS) if (re.test(error.message)) throw new Error(text);
-    throw cloudError(error);
-  }
-  const row = (data as { plan: PremiumPlan; until: string }[] | null)?.[0];
-  if (!row) throw new Error('Não foi possível ativar o código.');
+  const clean = cleanPremiumCode(code);
+  if (clean.length < 10) throw new Error('Digite o código completo.');
+  const { data, error } = await cloud().rpc('resgatar_codigo_premium', { p_code: clean });
+  if (error) throw cloudError(error);
+  const row = redeemResult(data);
   saveCache({ plan: row.plan, until: row.until, expired: false });
   return row;
 }
