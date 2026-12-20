@@ -38,4 +38,12 @@ describe('molduras', () => {
   it('Premium sem escolha usa a dourada', () => {
     expect(frameFor(undefined, { ...base, premium: true })).toBe('dourada');
   });
+  it('coroa é só do dono, com ou sem Premium, e é a padrão dele', () => {
+    const base2 = { premium: false, tester: false, studyDays: 0 };
+    expect(unlockedFrames(base2).has('coroa')).toBe(false);
+    expect(frameFor('coroa', { ...base2, premium: true })).toBe('dourada');
+    expect(frameFor('coroa', { ...base2, owner: true })).toBe('coroa');
+    expect(frameFor(undefined, { ...base2, owner: true, premium: true })).toBe('coroa');
+    expect(frameFor('dourada', { ...base2, owner: true, premium: true })).toBe('dourada');
+  });
 });

@@ -144,4 +144,7 @@ body {
 .frame-boom > * { position: relative; z-index: 1; }
 .frame-explosiva::before { background: conic-gradient(#ff3d00, #ffb300, #ff1744, #ff9100, #ff3d00); box-shadow: 0 0 8px #ff6d00aa; }
 .frame-explosiva-30::before { background: conic-gradient(#7c4dff, #00e5ff, #ff4081, #ffea00, #7c4dff); box-shadow: 0 0 8px #7c4dffaa; }
+/* Moldura do dono: anel dourado com brilho e uma coroa em cima. */
+.frame-coroa-ring { background: conic-gradient(#ffd54f, #ffb300, #fff3c4, #ffca28, #ffd54f); box-shadow: 0 0 10px #ffb300aa; }
+.frame-coroa-icon { position: absolute; top: 0; left: 50%; transform: translateX(-50%) rotate(-8deg); line-height: 1; z-index: 2; filter: drop-shadow(0 1px 1px #0005); }
 @media (prefers-reduced-motion: reduce) { .frame-boom::before { animation: none; } }
