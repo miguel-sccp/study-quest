@@ -5,6 +5,7 @@ import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
+import { nameProblem } from '../lib/names';
 import { AVATARS, FRAMES, HIDDEN_FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
 import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
@@ -188,7 +189,7 @@ function ProfileSettings() {
         <FramePicker />
         <PhotoSettings />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
+          <Field label="Nome ou apelido" hint={nameProblem(name) ? <span className="text-danger-400">{nameProblem(name)}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
           <Field label="Meta diária (minutos)"><Input type="number" min={5} max={600} value={goal} onChange={(e) => setGoal(Math.max(5, Math.min(600, Number(e.target.value) || 30)))} /></Field>
           <Field label="Meta do mês (horas)"><Input type="number" min={1} max={300} value={monthGoal} onChange={(e) => setMonthGoal(Math.max(1, Math.min(300, Number(e.target.value) || DEFAULT_MONTHLY_GOAL_HOURS)))} /></Field>
         </div>
@@ -199,7 +200,7 @@ function ProfileSettings() {
             ))}
           </div>
         </Field>
-        <div className="flex justify-end"><Button onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast('Perfil salvo.'); }}>Salvar</Button></div>
+        <div className="flex justify-end"><Button disabled={!!nameProblem(name)} onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast('Perfil salvo.'); }}>Salvar</Button></div>
       </Card>
     </section>
   );

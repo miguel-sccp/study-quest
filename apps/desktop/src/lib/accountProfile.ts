@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { myProfile } from './cloud';
 import { useProfile } from './settings';
+import { isOffensiveName } from './names';
 
 /** Nome guardado na conta: o da tabela profiles ou o informado ao criar a conta. */
 export function accountName(fromProfiles: string | null | undefined, session: Pick<Session, 'user'> | null): string {
@@ -29,7 +30,7 @@ export function useAccountProfile(session: Session | null, ready: boolean): bool
       let fromProfiles: string | null = null;
       try { fromProfiles = (await myProfile()).displayName; } catch { /* sem internet: usa o nome da sessão */ }
       const name = accountName(fromProfiles, session);
-      if (!cancelled && name) await saveRef.current({ name, onboarded: true });
+      if (!cancelled && name && !isOffensiveName(name)) await saveRef.current({ name, onboarded: true });
       if (!cancelled) setDoneFor(userId);
     })();
     return () => { cancelled = true; };
