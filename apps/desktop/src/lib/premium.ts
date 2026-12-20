@@ -14,7 +14,7 @@ export type PremiumPlan = 'premium' | 'professor';
 export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean }
 
 /** Pedidos de IA por dia em cada plano (iguais aos padrões da função "ia" no servidor). */
-export const DAILY_LIMIT: Record<'free' | PremiumPlan, number> = { free: 20, premium: 200, professor: 400 };
+export const DAILY_LIMIT: Record<'free' | PremiumPlan, number> = { free: 7, premium: 200, professor: 400 };
 
 // Último plano visto, guardado no aparelho para o Premium valer também sem internet (até a data paga).
 const CACHE_KEY = 'sq-premium';

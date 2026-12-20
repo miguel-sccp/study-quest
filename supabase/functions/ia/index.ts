@@ -6,7 +6,7 @@
 //   GROQ_API_KEY       obrigatório
 //   SQ_MODEL           opcional (padrão openai/gpt-oss-120b)
 //   SQ_FALLBACK_MODEL  opcional, usado quando o principal está no limite (padrão openai/gpt-oss-20b)
-//   SQ_DAILY_REQUESTS  opcional, pedidos por dia no plano grátis (padrão 20)
+//   SQ_DAILY_REQUESTS  opcional, pedidos por dia no plano grátis (padrão 7)
 //   SQ_DAILY_TOKENS    opcional, tokens por dia no plano grátis (padrão 60000)
 //   SQ_PREMIUM_REQUESTS / SQ_PREMIUM_TOKENS      plano Premium (padrão 200 / 400000)
 //   SQ_PROFESSOR_REQUESTS / SQ_PROFESSOR_TOKENS  plano Professor (padrão 400 / 800000)
@@ -26,7 +26,7 @@ const VISION_MODEL = Deno.env.get('SQ_VISION_MODEL') || 'qwen/qwen3.8-27b';
 const MAX_IMAGE_CHARS = 5_500_000;
 const env = (k: string, d: number) => Number(Deno.env.get(k) || d);
 const LIMITS = {
-  free: { req: env('SQ_DAILY_REQUESTS', 20), tok: env('SQ_DAILY_TOKENS', 60000) },
+  free: { req: env('SQ_DAILY_REQUESTS', 7), tok: env('SQ_DAILY_TOKENS', 60000) },
   premium: { req: env('SQ_PREMIUM_REQUESTS', 200), tok: env('SQ_PREMIUM_TOKENS', 400000) },
   professor: { req: env('SQ_PROFESSOR_REQUESTS', 400), tok: env('SQ_PROFESSOR_TOKENS', 800000) },
 };

@@ -18,7 +18,7 @@ de Premium para a conta (dá para repetir para estender).
 
 ## Benefícios
 
-IA do Study Quest até 200 pedidos por dia (20 no grátis), IA própria, estatísticas avançadas, redação e
+IA do Study Quest até 200 pedidos por dia (7 no grátis), IA própria, estatísticas avançadas, redação e
 simulado ENEM ilimitados, ouvir a lição, cor do app e **avatares exclusivos com moldura dourada**
 (o avatar fica só no aparelho, em `lib/avatar.ts`; todo mundo escolhe entre os 6 básicos).
 
