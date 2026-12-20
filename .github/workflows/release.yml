@@ -199,3 +199,12 @@ jobs:
           export GH_TOKEN=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
           echo "::add-mask::$GH_TOKEN"
           gh release upload "v$VERSION" "out/StudyQuest-$VERSION.apk" out/android.json --repo miguel-sccp/study-quest-releases --clobber
+
+  links:
+    name: Links de download fixos
+    needs: [version, publish, android]
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    uses: ./.github/workflows/links.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}
+    secrets: inherit

@@ -1,0 +1,47 @@
+name: Links de download
+
+# Copia os arquivos da versão mais nova com nomes fixos (StudyQuest.apk, StudyQuest-Windows.exe,
+# StudyQuest-Linux.AppImage, StudyQuest-Mac.dmg). Assim o site aponta para
+# .../releases/latest/download/<nome fixo> e o botão baixa o arquivo direto, sem passar pela página do GitHub.
+# Roda sozinho no fim do Release; também dá para rodar à mão (Actions → Links de download → Run workflow).
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Copiar com nomes fixos
+        env:
+          RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG_IN: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          export GH_TOKEN=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
+          echo "::add-mask::$GH_TOKEN"
+          REPO=miguel-sccp/study-quest-releases
+          TAG="${TAG_IN:-$(gh release view --repo "$REPO" --json tagName -q .tagName)}"
+          echo "Versão: $TAG"
+          mkdir -p in out
+          gh release download "$TAG" --repo "$REPO" -D in \
+            -p 'StudyQuest-[0-9]*.apk' -p 'Study.Quest_*_x64-setup.exe' -p 'Study.Quest_*_amd64.AppImage' -p 'Study.Quest_*_universal.dmg' || true
+          ls -la in
+          for f in in/*; do
+            case "$f" in
+              *.apk) cp "$f" out/StudyQuest.apk ;;
+              *-setup.exe) cp "$f" out/StudyQuest-Windows.exe ;;
+              *.AppImage) cp "$f" out/StudyQuest-Linux.AppImage ;;
+              *.dmg) cp "$f" out/StudyQuest-Mac.dmg ;;
+            esac
+          done
+          if [ -z "$(ls -A out)" ]; then echo "::warning::Nenhum arquivo para copiar em $TAG"; exit 0; fi
+          gh release upload "$TAG" out/* --repo "$REPO" --clobber
+          ls -la out
