@@ -10,8 +10,7 @@ import { useApp } from '../lib/app';
 import { SUBJECT_COLORS } from './Library';
 import {
   cloudConfigured, createClass, deleteAccount, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
-  myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack,
-} from '../lib/cloud';
+  myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, useToast } from '../ui/kit';
 
 /** Publicações feitas neste aparelho: id da trilha publicada → id da trilha local. */
@@ -58,7 +57,8 @@ export function AuthForm() {
     },
   });
   const badName = mode === 'up' ? nameProblem(name) : null;
-  const valid = email.includes('@') && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
+  const loginOk = mode === 'in' ? email.includes('@') || isUsernameLogin(email) : email.includes('@');
+  const valid = loginOk && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
   if (sent) {
     return (
       <Card>
@@ -79,7 +79,11 @@ export function AuthForm() {
       </div>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (valid) go.mutate(); }}>
         {mode === 'up' && <Field label="Seu nome ou apelido (aparece para o professor)" hint={badName ? <span className="text-danger-400">{badName}</span> : undefined}><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>}
-        <Field label="E-mail"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></Field>
+        {mode === 'in' ? (
+          <Field label="E-mail ou nome de usuário"><Input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} /></Field>
+        ) : (
+          <Field label="E-mail"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></Field>
+        )}
         <Field label="Senha" hint={mode === 'up' ? 'Pelo menos 6 caracteres.' : undefined}>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
         </Field>
