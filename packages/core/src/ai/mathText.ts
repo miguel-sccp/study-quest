@@ -32,6 +32,15 @@ export function repairLatexEscapes(json: string): string {
       out += c;
       continue;
     }
+    if (c === '\n') {
+      out += '\\n'; // quebra de linha crua dentro do texto (comum em código): escapa
+      continue;
+    }
+    if (c === '\r') continue;
+    if (c === '\t') {
+      out += '\\t';
+      continue;
+    }
     if (c !== '\\') {
       out += c;
       continue;

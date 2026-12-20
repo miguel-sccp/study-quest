@@ -2,6 +2,15 @@
 
 ## Não lançado
 ### Adicionado
+- Versão de professor: em Turmas, o professor abre o Painel do professor e vê quem estudou na semana, a matéria em que a turma mais erra no mês e as notas dos simulados da turma. Ele monta um simulado (provas reais ou criado pela IA) e todos os alunos fazem as mesmas questões; a nota vai para ele ao terminar. Ao entrar numa turma, o aluno é avisado do que o professor vê.
+- Plano Professor: quem paga é o professor ou a escola, e os alunos da turma usam a IA do Study Quest com o limite do Premium, de graça. O Premium (molduras e avatares) continua separado.
+- Moldura exclusiva de professor (plano Professor), e o ranking passa a mostrar a moldura do dono e a de professor.
+- Terminal nas lições de programação: em lições de Java, Python, JavaScript, C, C++, C#, PHP ou SQL aparece o botão Terminal. O aluno escreve o código, roda e pede para a IA corrigir; também pode pedir um exercício da lição. JavaScript roda de verdade dentro do app, isolado (sem internet, arquivos ou acesso ao app, com limite de 3 segundos). As outras linguagens não têm compilador no app: a IA mostra a saída prevista e avisa disso.
+
+### Corrigido
+- Estudar um tema: a primeira lição falhava com "resposta em formato inválido" quando a lição tinha código (ex.: Java), porque o app confundia o bloco de código com a resposta da IA. Agora a trilha sai já com a primeira lição e as questões, de uma vez.
+
+### Adicionado
 - Redação por foto: escreveu no papel? Em Redação ENEM, toque em "Ler redação de uma foto" e a IA do Study Quest passa o texto para o app, do jeito que está escrito, para você conferir antes de corrigir. A foto não é guardada.
 - Amigos e desafio da semana: adicione amigos pelo nome de usuário (eles precisam aceitar) e veja quem faz mais XP de segunda a domingo, com o vencedor da semana passada. O servidor guarda só quem é amigo de quem e o XP da semana.
 - Entrar com nome de usuário: escolha um em Configurações → Nome de usuário e use ele no lugar do e-mail na tela de entrar. O e-mail nunca sai do servidor, e cada nome de usuário tem limite de tentativas erradas.

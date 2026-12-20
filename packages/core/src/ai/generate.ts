@@ -115,8 +115,11 @@ export interface GeneratedLesson {
 
 /** Extracts the JSON object from a model reply (tolerates ```json fences and stray text). */
 export function extractJson(text: string): unknown {
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
-  const body = fenced ? fenced[1]! : text;
+  // Só tira a cerca ```json quando ela envolve a resposta inteira. Uma cerca no meio (```java dentro
+  // de uma lição de programação) faz parte do texto, e antes era confundida com a resposta.
+  let body = text.trim();
+  const outer = /^```[a-zA-Z]*[ \t]*\n?([\s\S]*)```\s*$/.exec(body);
+  if (outer) body = outer[1]!;
   const start = body.indexOf('{');
   const end = body.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('JSON não encontrado na resposta.');

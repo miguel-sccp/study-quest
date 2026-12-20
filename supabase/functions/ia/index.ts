@@ -133,7 +133,11 @@ Deno.serve(async (request) => {
   const req = parsed;
 
   // Plano da pessoa (Premium vem da Kiwify ou de um código). Se a tabela ainda não existe, vale o grátis.
-  const plan: Plan = await rpc('premium_plan_for', { p_user: userId }).then((p) => (p === 'premium' || p === 'professor' ? p : 'free')).catch(() => 'free');
+  // Aluno na turma de um professor com plano Professor usa o limite do Premium (ai_plan_for).
+  const plan: Plan = await rpc('ai_plan_for', { p_user: userId })
+    .catch(() => rpc('premium_plan_for', { p_user: userId }))
+    .then((p) => (p === 'premium' || p === 'professor' ? p : 'free'))
+    .catch(() => 'free');
   const { req: MAX_REQ, tok: MAX_TOK } = LIMITS[plan];
 
   let quota: { ok: boolean; requests: number; tokens: number } | undefined;

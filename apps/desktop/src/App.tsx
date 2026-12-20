@@ -29,6 +29,8 @@ import { ModerationPage } from './pages/ModerationPage';
 import { RankingPage } from './pages/RankingPage';
 import { MonthlyReportPage } from './pages/MonthlyReportPage';
 import { FriendsPage } from './pages/FriendsPage';
+import { TeacherPanel } from './pages/TeacherPanel';
+import { useSubjectStatsReporter } from './lib/teacher';
 import { useWeekXpReporter } from './lib/friends';
 import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
@@ -63,6 +65,7 @@ export function App() {
   const synced = useInitialSync(repo, flush, userId, syncOn);
   useBackgroundSync(repo, flush, userId, syncOn);
   useWeekXpReporter(repo, userId, syncOn && synced);
+  useSubjectStatsReporter(repo, userId, syncOn && synced);
   const accountReady = useAccountProfile(session, synced && !loading);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
@@ -102,6 +105,7 @@ export function App() {
           <Route path="/ranking" element={<RankingPage />} />
           <Route path="/relatorio" element={<MonthlyReportPage />} />
           <Route path="/amigos" element={<FriendsPage />} />
+          <Route path="/turmas/:id/painel" element={<TeacherPanel />} />
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>

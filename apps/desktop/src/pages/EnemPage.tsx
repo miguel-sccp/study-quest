@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, XCircle } from 'lucide-react';
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
@@ -6,6 +7,7 @@ import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { createEnemMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
+import { submitClassExam } from '../lib/teacher';
 import { createRealMock, realCount, sourceLabel } from '../lib/realExams';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
@@ -20,6 +22,12 @@ export function EnemPage() {
   const { repo } = useApp();
   const mocks = useEnemMocks(repo);
   const [current, setCurrent] = useState<EnemMockRecord | null>(null);
+  // Simulado da turma: a tela de Turmas abre direto o simulado pelo id.
+  const openId = (useLocation().state as { openMockId?: string } | null)?.openMockId;
+  useEffect(() => {
+    const m = openId ? mocks.data?.find((x) => x.id === openId) : undefined;
+    if (m) setCurrent(m);
+  }, [openId, mocks.data]);
   if (mocks.isLoading) return <div className="p-8"><Spinner /></div>;
   if (current && !current.finishedAt) return <EnemRunner mock={current} onDone={setCurrent} />;
   if (current) return <EnemResult mock={current} onBack={() => setCurrent(null)} />;
@@ -31,7 +39,8 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
   const router = useAi();
   const toast = useToast();
   const refresh = useRefreshEnem();
-  const gate = useWeeklyGate(mocks.map((m) => m.createdAt));
+  // Simulado da turma não conta no limite da semana.
+  const gate = useWeeklyGate(mocks.filter((m) => m.kind !== 'turma').map((m) => m.createdAt));
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<'ia' | 'real'>('ia');
@@ -106,7 +115,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
               return (
                 <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
                   <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : 'Continuar'}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'real' ? 'Provas reais · ' : ''}{m.areas.map(label).join(', ')}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? `Turma · ${m.title ?? 'Simulado'}` : `${m.kind === 'real' ? 'Provas reais · ' : ''}${m.areas.map(label).join(', ')}`}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
                 </button>
               );
@@ -120,6 +129,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
 
 function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMockRecord) => void }) {
   const { repo } = useApp();
+  const toast = useToast();
   const refresh = useRefreshEnem();
   const [answers, setAnswers] = useState(mock.answers);
   const [i, setI] = useState(Math.max(0, answers.findIndex((a) => a == null)));
@@ -134,6 +144,13 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   async function finish() {
     const done = { ...mock, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
     await saveEnemMock(repo, done);
+    if (done.classExamId) {
+      const correct = done.questions.filter((q, k) => done.answers[k] === q.correct).length;
+      await submitClassExam(done.classExamId, correct).then(
+        () => toast('Nota enviada para o professor.'),
+        (e) => toast(`A nota não foi enviada: ${(e as Error).message} Abra o simulado de novo com internet para tentar outra vez.`, 'danger'),
+      );
+    }
     await refresh();
     onDone(done);
   }

@@ -47,3 +47,17 @@ describe('molduras', () => {
     expect(frameFor('dourada', { ...base2, owner: true, premium: true })).toBe('dourada');
   });
 });
+
+describe('moldura de professor', () => {
+  const base = { premium: false, tester: false, studyDays: 0 };
+  it('só o plano Professor libera', () => {
+    expect(unlockedFrames(base).has('professor')).toBe(false);
+    expect(unlockedFrames({ ...base, premium: true }).has('professor')).toBe(false);
+    expect(unlockedFrames({ ...base, teacher: true }).has('professor')).toBe(true);
+  });
+  it('é a moldura padrão do professor, e a coroa do dono vem antes', () => {
+    expect(frameFor(undefined, { ...base, teacher: true, premium: true })).toBe('professor');
+    expect(frameFor(undefined, { ...base, teacher: true, owner: true })).toBe('coroa');
+    expect(frameFor('professor', { ...base, premium: true })).toBe('dourada');
+  });
+});

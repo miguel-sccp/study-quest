@@ -9,8 +9,11 @@ import { usePlan } from './premium';
 export interface EssayRecord { id: string; createdAt: string; theme: string; essay: string; grade: EssayGrade }
 export interface EnemMockRecord {
   id: string; createdAt: string; areas: EnemArea[];
-  /** 'real' = questões de provas oficiais (lib/realExams.ts); sem valor = criadas pela IA. */
-  kind?: 'ia' | 'real';
+  /** 'real' = questões de provas oficiais (lib/realExams.ts); 'turma' = simulado do professor; sem valor = criadas pela IA. */
+  kind?: 'ia' | 'real' | 'turma';
+  /** Simulado da turma: id no servidor (a nota vai para o professor ao terminar) e o título que o professor deu. */
+  classExamId?: string;
+  title?: string;
   questions: (EnemQuestion & { source?: { exam: string; year: number; booklet?: string; number: number; url: string } })[];
   answers: (number | null)[]; finishedAt: string | null; timeMs: number;
 }
@@ -43,7 +46,8 @@ export async function gradeEssay(repo: Repo, router: AiRouter, theme: string, es
 }
 
 /** Gera o simulado: um pedido por área, em sequência (mostra o progresso). */
-export async function createEnemMock(repo: Repo, router: AiRouter, areas: EnemArea[], perArea: number, onProgress: (done: number) => void): Promise<EnemMockRecord> {
+/** Questões inéditas no estilo do ENEM, criadas pela IA: um pedido por área, em sequência. */
+export async function generateEnemQuestions(router: AiRouter, areas: EnemArea[], perArea: number, onProgress: (done: number) => void): Promise<EnemQuestion[]> {
   const questions: EnemQuestion[] = [];
   const seed = new Date().toLocaleString('pt-BR');
   for (const [i, area] of areas.entries()) {
@@ -52,6 +56,11 @@ export async function createEnemMock(repo: Repo, router: AiRouter, areas: EnemAr
     questions.push(...res.value.slice(0, perArea));
   }
   onProgress(areas.length);
+  return questions;
+}
+
+export async function createEnemMock(repo: Repo, router: AiRouter, areas: EnemArea[], perArea: number, onProgress: (done: number) => void): Promise<EnemMockRecord> {
+  const questions = await generateEnemQuestions(router, areas, perArea, onProgress);
   const rec: EnemMockRecord = { id: newId('enem_'), createdAt: nowIso(), areas, questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0 };
   await saveEnemMock(repo, rec);
   return rec;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp, Lock, Square, Volume2 } from 'lucide-react';
+import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
 import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
@@ -14,6 +14,8 @@ import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
 import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
+import { CodeTerminal } from '../ui/CodeTerminal';
+import { detectCodeLanguage } from '../lib/codeRunner';
 
 
 /** "Ouvir": lê o passo atual (ou a lição inteira) em voz alta. Recurso do Premium. */
@@ -190,6 +192,13 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
   const total = Math.max(1, steps.length);
   const last = all || i >= steps.length - 1;
   const step = steps[i];
+  // Lição de programação: terminal para o aluno escrever e rodar código.
+  const codeLangGuess = useMemo(
+    () => detectCodeLanguage([subtitle, lesson.title], steps.map((s) => s.body ?? '')),
+    [subtitle, lesson.title, steps],
+  );
+  const [terminal, setTerminal] = useState(false);
+  const lessonText = useMemo(() => steps.map(sectionText).join('\n').slice(0, 4000), [steps]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -213,6 +222,12 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
           </div>
           {!toPrepare && steps.length > 0 && (
             <ListenButton stopKey={`${all}-${i}`} text={(all ? steps : step ? [step] : []).map(sectionText).join('. ')} />
+          )}
+          {codeLangGuess && !toPrepare && (
+            <button onClick={() => setTerminal((x) => !x)} aria-pressed={terminal}
+              className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', terminal ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
+              <SquareTerminal className="size-4" /> Terminal
+            </button>
           )}
           {steps.length > 1 && !plain && (
             <button onClick={() => setAll((x) => !x)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-300 hover:bg-ink-800 hover:text-ink-100">
@@ -247,6 +262,13 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             <StepView s={step} />
           </div>
         ) : null}
+        {codeLangGuess && !toPrepare && (terminal ? (
+          <CodeTerminal initialLang={codeLangGuess} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTerminal(false)} />
+        ) : last && (
+          <button onClick={() => setTerminal(true)} className="mt-12 flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-600 px-5 py-4 text-left text-[15px] text-ink-300 hover:border-brand-500 hover:text-ink-100">
+            <SquareTerminal className="size-5 text-brand-400" /> Praticar no terminal: escreva o código, rode e a IA corrige
+          </button>
+        ))}
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">

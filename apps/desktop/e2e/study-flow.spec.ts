@@ -111,3 +111,12 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
 
   expect(errors).toEqual([]);
 });
+
+test('terminal de código: JavaScript roda dentro do app, com a mesma política de segurança', async ({ page }) => {
+  await page.goto('/');
+  // Texto, para o import rodar no navegador (e não ser convertido pelo Playwright).
+  const out = await page.evaluate(
+    `import('/src/lib/codeRunner.ts').then((m) => m.runJavaScript('const n = Number(prompt()); console.log("dobro", n * 2);', '21\\n'))`,
+  );
+  expect(out).toEqual({ output: 'dobro 42\n' });
+});

@@ -44,3 +44,18 @@ describe('tidyMath', () => {
     expect(tidyMath('Custa R$ 10 ou R$20')).toBe('Custa R\\$ 10 ou R\\$20');
   });
 });
+
+describe('extractJson com código no meio', () => {
+  it('não confunde um bloco ```java dentro da lição com a resposta', async () => {
+    const { extractJson } = await import('../src/ai/generate');
+    const lesson = { sections: [{ kind: 'example', body: 'Veja:\n```java\npublic class Oi { public static void main(String[] a) { System.out.println("Oi"); } }\n```' }] };
+    expect(extractJson(JSON.stringify(lesson))).toEqual(lesson);
+    expect(extractJson('```json\n' + JSON.stringify(lesson) + '\n```')).toEqual(lesson);
+    expect(extractJson('Aqui está:\n' + JSON.stringify(lesson) + '\nBons estudos!')).toEqual(lesson);
+  });
+
+  it('aceita quebra de linha crua dentro do texto', async () => {
+    const { extractJson } = await import('../src/ai/generate');
+    expect(extractJson('{"body": "linha 1\nlinha 2\tfim"}')).toEqual({ body: 'linha 1\nlinha 2\tfim' });
+  });
+});
