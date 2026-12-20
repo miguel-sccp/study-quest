@@ -2,14 +2,20 @@
 // Quando alguém compra (ou renova) o Premium na Kiwify, a Kiwify chama esta função e o Premium é liberado
 // no e-mail usado na compra. A pessoa só precisa entrar no app com o MESMO e-mail.
 //
-// Segredos (Painel → Edge Functions → Secrets):
-//   KIWIFY_TOKEN   obrigatório: o mesmo "token" cadastrado no webhook da Kiwify (texto longo e aleatório)
+// Segredos (Painel → Edge Functions → Secrets), pelo menos um dos dois:
+//   KIWIFY_PUBLIC_KEY  chave pública (PEM) dos webhooks da Kiwify, para a assinatura nova (Ed25519, cabeçalho
+//                      x-kiwify-digital-signature)
+//   KIWIFY_TOKEN       o "token" do webhook, para a assinatura antiga (?signature= na URL)
+// Sem nenhum dos dois, a função recusa tudo (503): nada é liberado sem assinatura conferida.
 //
 // Na Kiwify: Apps → Webhooks → Criar webhook
 //   URL: https://<projeto>.supabase.co/functions/v1/kiwify
 //   Eventos: Compra aprovada, Assinatura renovada, Reembolso, Chargeback, Assinatura cancelada, Assinatura atrasada
 //
 // Plano: produto com "professor" no nome vira plano 'professor'; o resto vira 'premium'.
+
+import { verifyEd25519, verifyLegacy } from './verify.ts';
+export { kiwifySignature } from './verify.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -26,20 +32,6 @@ async function rpc(fn: string, args: Record<string, unknown>) {
     body: JSON.stringify(args),
   });
   if (!r.ok) throw new Error(`${fn}: ${r.status} ${await r.text()}`);
-}
-
-/** HMAC-SHA1 (hex) do corpo cru, com o token como chave: é assim que a Kiwify assina (?signature=). */
-export async function kiwifySignature(token: string, raw: Uint8Array): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(token), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, raw));
-  return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function sameText(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
 }
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -65,12 +57,20 @@ export function planOf(e: Json): 'premium' | 'professor' {
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return ok({ error: 'Use POST.' }, 405);
+  const publicKey = Deno.env.get('KIWIFY_PUBLIC_KEY');
   const token = Deno.env.get('KIWIFY_TOKEN');
-  if (!token) return ok({ error: 'Falta o segredo KIWIFY_TOKEN.' }, 503);
+  if (!publicKey && !token) return ok({ error: 'Falta o segredo KIWIFY_PUBLIC_KEY ou KIWIFY_TOKEN.' }, 503);
 
   const raw = new Uint8Array(await request.arrayBuffer());
-  const got = (new URL(request.url).searchParams.get('signature') ?? '').toLowerCase();
-  if (!sameText(await kiwifySignature(token, raw), got)) return ok({ error: 'Assinatura inválida.' }, 401);
+  const url = new URL(request.url);
+  const headerSig = request.headers.get('x-kiwify-digital-signature') ?? '';
+  const valid = headerSig && publicKey
+    ? await verifyEd25519({
+        publicKeyPem: publicKey, raw, signature: headerSig, timestamp: request.headers.get('x-kiwify-timestamp') ?? '',
+        paths: [url.pathname, `/functions/v1${url.pathname}`, '/functions/v1/kiwify'],
+      })
+    : !!token && await verifyLegacy(token, raw, url.searchParams.get('signature') ?? '');
+  if (!valid) return ok({ error: 'Assinatura inválida.' }, 401);
 
   let e: Json;
   try {
