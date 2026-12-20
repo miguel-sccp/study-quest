@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Cat } from './Cat';
+import { SleepyCat } from './SleepyCat';
+import { breedFor, sleepyDefaultFur, storedBreed } from '../lib/catBreeds';
+import { currentPlan } from '../lib/premium';
 import { playOpening } from '../lib/sound';
 import { resolvedTheme } from '../lib/theme';
 import { cx } from './kit';
 
 /**
- * Abertura do app: "Study Quest" entra na tela com o gatinho ao lado (preto no tema escuro, branco no claro),
- * o som cresce baixinho até um "pim", o gatinho fica laranja e a tela inicial aparece.
+ * Abertura do app: "Study Quest" entra na tela com o gatinho dormindo enrolado ao lado. O som cresce baixinho
+ * até um "pim" e o gatinho acorda: o padrão (preto no tema escuro, branco no claro) fica laranja; no Premium,
+ * a raça escolhida acorda com as cores dela. Depois a tela inicial aparece.
  * Toque para pular. Não aparece nos testes automáticos.
  */
 const PIM_MS = 1100;
@@ -19,6 +22,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
   const [lit, setLit] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const theme = resolvedTheme();
+  const [breed] = useState(() => breedFor(storedBreed(), currentPlan() !== null));
 
   useEffect(() => {
     playOpening(PIM_MS / 1000);
@@ -31,9 +35,9 @@ export function Splash({ onDone }: { onDone: () => void }) {
   return (
     <div role="presentation" onClick={onDone}
       className={cx('fixed inset-0 z-[100] grid place-items-center bg-ink-950 transition-opacity duration-300', leaving && 'pointer-events-none opacity-0')}>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-4">
         <div className={cx('sq-splash-cat', lit && 'sq-splash-cat-lit')}>
-          <Cat level={lit ? 0.75 : 0} theme={theme} size={96} title="Gatinho do Study Quest" />
+          <SleepyCat breed={breed} awake={lit} startFur={breed.id === 'padrao' ? sleepyDefaultFur(theme) : undefined} size={180} title="Gatinho do Study Quest" />
         </div>
         <div className="sq-splash-title text-[44px] font-bold tracking-[-0.03em] text-ink-100">Study Quest</div>
       </div>

@@ -1,6 +1,12 @@
 # Changelog
 
-## Não lançado (0.2.1 alfa)
+## Não lançado (0.2.2 alfa)
+
+### Adicionado
+- Raças do gatinho no Premium: laranja tigrado, siamês, persa, frajola, tricolor, azul-russo, preto e branco. Escolha em Configurações → Aparência e sons. A escolha fica neste aparelho; sem Premium volta o gatinho padrão.
+- Novo gatinho 2D na abertura: ele dorme enrolado na almofada e, no "pim", levanta a cabeça, abre os olhos e acorda com as cores dele (o padrão dorme preto ou branco e acorda laranja).
+
+## 0.2.1 alfa (20/12/2026)
 
 ### Adicionado
 - Moldura de coração (anel rosa com coraçõezinhos batendo de leve) e a saudação "Bem-vinda, princesa", só de uma conta especial. A marca liga sozinha quando a conta é criada; o banco guarda só o hash do e-mail, nunca o e-mail no código. O ranking também mostra essa moldura.
