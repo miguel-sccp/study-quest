@@ -11,12 +11,13 @@ import { cx } from './kit';
 export function useFrameUnlocks(): FrameUnlocks {
   const { study } = useApp();
   const { profile } = useProfile();
-  const premium = !!usePlan();
+  const plan = usePlan();
+  const premium = !!plan;
   const badges = useBadges();
   const titles = useTitles();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
-  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner };
+  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner, teacher: plan === 'professor' };
 }
 
 /**
@@ -36,7 +37,7 @@ export function Avatar({ size = 36, className }: { size?: number; className?: st
 }
 
 export function AvatarView({ size, className, frame, label, emoji, photoUrl }: { size: number; className?: string; frame: string; label: string; emoji: string; photoUrl?: string | null }) {
-  const boom = frame === 'explosiva' || frame === 'explosiva-30' || frame === 'coroa';
+  const boom = frame === 'explosiva' || frame === 'explosiva-30' || frame === 'coroa' || frame === 'professor';
   const inner = (
     <span
       role="img"
@@ -52,6 +53,13 @@ export function AvatarView({ size, className, frame, label, emoji, photoUrl }: {
       <span className={cx('frame-coroa relative inline-grid shrink-0', className)} style={{ paddingTop: Math.round(size * 0.28) }}>
         <span aria-hidden className="frame-coroa-icon" style={{ fontSize: Math.round(size * 0.42) }}>👑</span>
         <span className="rounded-full p-[3px] frame-coroa-ring">{inner}</span>
+      </span>
+    );
+  if (frame === 'professor')
+    return (
+      <span className={cx('frame-coroa relative inline-grid shrink-0', className)} style={{ paddingTop: Math.round(size * 0.28) }}>
+        <span aria-hidden className="frame-coroa-icon" style={{ fontSize: Math.round(size * 0.42) }}>🎓</span>
+        <span className="rounded-full p-[3px] frame-prof-ring">{inner}</span>
       </span>
     );
   if (!boom) return inner;

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Não lançado
+### Adicionado
+- Versão de professor: em Turmas, o professor abre o Painel do professor e vê quem estudou na semana, a matéria em que a turma mais erra no mês e as notas dos simulados da turma. Ele monta um simulado (provas reais ou criado pela IA) e todos os alunos fazem as mesmas questões; a nota vai para ele ao terminar. Ao entrar numa turma, o aluno é avisado do que o professor vê.
+- Plano Professor: quem paga é o professor ou a escola, e os alunos da turma usam a IA do Study Quest com o limite do Premium, de graça. O Premium (molduras e avatares) continua separado.
+- Moldura exclusiva de professor (plano Professor), e o ranking passa a mostrar a moldura do dono e a de professor.
+
 ### Corrigido
 - Estudar um tema: a primeira lição falhava com "resposta em formato inválido" quando a lição tinha código (ex.: Java), porque o app confundia o bloco de código com a resposta da IA. Agora a trilha sai já com a primeira lição e as questões, de uma vez.
 

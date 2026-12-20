@@ -2,12 +2,14 @@ import { nameProblem } from '../lib/names';
 import { approvedPhotos } from '../lib/photo';
 import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Download, LogIn, LogOut, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
+import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, LogOut, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
 import { SUBJECT_COLORS } from './Library';
+import { TEACHER_SEES, classExamToMock, myClassExams } from '../lib/teacher';
+import { saveEnemMock, useEnemMocks } from '../lib/enem';
 import {
   cloudConfigured, createClass, deleteAccount, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
   myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
@@ -139,6 +141,7 @@ function Classes() {
             <Button type="submit" disabled={code.trim().length < 6} loading={join.isPending}>Entrar</Button>
           </form>
           {join.error && <div className="mt-2"><ErrorBox error={join.error} /></div>}
+          <p className="mt-2 flex gap-1.5 text-xs text-ink-400"><Info className="mt-0.5 size-3.5 shrink-0" /> {TEACHER_SEES}</p>
         </Card>
         <Card>
           <h2 className="mb-2 font-semibold">Criar uma turma</h2>
@@ -241,7 +244,54 @@ function JoinedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrac
         })}
       </ul>
       {get.error && <div className="mt-2"><ErrorBox error={get.error} /></div>}
+      <StudentExams classId={c.id} />
     </Card>
+  );
+}
+
+/** Simulados que o professor passou para a turma: o aluno faz no Simulado ENEM e a nota vai para o professor. */
+function StudentExams({ classId }: { classId: string }) {
+  const { repo } = useApp();
+  const nav = useNavigate();
+  const toast = useToast();
+  const exams = useQuery({ queryKey: ['cloud', 'class-exams'], queryFn: myClassExams });
+  const mocks = useEnemMocks(repo);
+  const list = (exams.data ?? []).filter((e) => e.classId === classId && !e.isOwner);
+  const start = useMutation({
+    mutationFn: async (id: string) => {
+      const e = list.find((x) => x.id === id)!;
+      const existing = mocks.data?.find((m) => m.classExamId === e.id);
+      const mock = existing ?? classExamToMock(e);
+      if (!mock.questions.length) throw new Error('Esse simulado não tem questões.');
+      if (!existing) await saveEnemMock(repo, mock);
+      return mock.id;
+    },
+    onSuccess: (mockId) => nav('/enem', { state: { openMockId: mockId } }),
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  if (!list.length) return null;
+  return (
+    <div className="mt-4 border-t border-ink-700 pt-3">
+      <div className="mb-1 text-sm font-semibold text-ink-200">Simulados da turma</div>
+      <ul className="space-y-1.5">
+        {list.map((e) => {
+          const done = e.myCorrect != null && e.myTotal != null;
+          const started = mocks.data?.some((m) => m.classExamId === e.id && !m.finishedAt);
+          return (
+            <li key={e.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-ink-800">
+              <ClipboardList className="size-4 text-ink-400" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.title}</span>
+              {e.due && !done && <span className="text-xs text-ink-400">até {new Date(`${e.due}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}</span>}
+              {done ? (
+                <Badge tone="brand">Feito · {e.myCorrect}/{e.myTotal}</Badge>
+              ) : (
+                <Button size="sm" loading={start.isPending && start.variables === e.id} onClick={() => start.mutate(e.id)}>{started ? 'Continuar' : 'Fazer'}</Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -324,6 +374,7 @@ function OwnedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrack
       </ul>
       {(update.error || remove.error || del.error) && <div className="mt-2"><ErrorBox error={update.error ?? remove.error ?? del.error} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
+        <Link to={`/turmas/${c.id}/painel`}><Button size="sm" variant="secondary"><GraduationCap className="size-4" /> Painel do professor</Button></Link>
         <Button size="sm" onClick={() => setPublishing(true)}><Upload className="size-4" /> Publicar trilha</Button>
         <Button size="sm" variant="ghost" onClick={() => setConfirmDel(true)}>Apagar turma</Button>
       </div>

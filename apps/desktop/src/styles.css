@@ -146,5 +146,7 @@ body {
 .frame-explosiva-30::before { background: conic-gradient(#7c4dff, #00e5ff, #ff4081, #ffea00, #7c4dff); box-shadow: 0 0 8px #7c4dffaa; }
 /* Moldura do dono: anel dourado com brilho e uma coroa em cima. */
 .frame-coroa-ring { background: conic-gradient(#ffd54f, #ffb300, #fff3c4, #ffca28, #ffd54f); box-shadow: 0 0 10px #ffb300aa; }
+/* Moldura de professor: anel azul e verde com o capelo em cima. */
+.frame-prof-ring { background: conic-gradient(#38bdf8, #22c55e, #0ea5e9, #a7f3d0, #38bdf8); box-shadow: 0 0 10px #0ea5e9aa; }
 .frame-coroa-icon { position: absolute; top: 0; left: 50%; transform: translateX(-50%) rotate(-8deg); line-height: 1; z-index: 2; filter: drop-shadow(0 1px 1px #0005); }
 @media (prefers-reduced-motion: reduce) { .frame-boom::before { animation: none; } }
