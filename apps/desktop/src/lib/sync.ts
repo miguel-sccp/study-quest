@@ -159,17 +159,20 @@ export function syncNow(repo: Repo, flush: () => Promise<void>, userId: string, 
  * da conta antes de mostrar o app (assim um aparelho novo não cai no começo do zero).
  */
 export function useInitialSync(repo: Repo, flush: () => Promise<void>, userId: string | null, enabled: boolean): boolean {
-  const [ready, setReady] = useState(!enabled || !userId);
+  // Pronto para ESTA conta: a sessão costuma chegar depois da primeira tela, e quem entra pela
+  // tela de login também; sem isso, o app mostrava o "Bem-vindo, informe seu nome" antes de
+  // trazer o progresso da conta.
+  const [readyFor, setReadyFor] = useState<string | null>(null);
   const qc = useQueryClient();
   useEffect(() => {
-    if (!enabled || !userId) { setReady(true); return; }
+    if (!enabled || !userId) return;
     let done = false;
-    const finish = () => { if (!done) { done = true; setReady(true); } };
-    const timer = setTimeout(finish, 8000);
+    const finish = () => { if (!done) { done = true; setReadyFor(userId); } };
+    const timer = setTimeout(finish, 15_000);
     void syncNow(repo, flush, userId).then(async () => { await qc.invalidateQueries(); finish(); });
     return () => { clearTimeout(timer); done = true; };
   }, [repo, flush, userId, enabled, qc]);
-  return ready;
+  return !enabled || !userId || readyFor === userId;
 }
 
 /** Envia as mudanças a cada minuto e quando a janela sai de foco. */

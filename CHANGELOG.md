@@ -1,6 +1,9 @@
 # Changelog
 
 ## Não lançado
+### Corrigido
+- Entrar com a conta num aparelho novo (ou na versão web) pedia o nome de novo, como se fosse outra pessoa. Agora o app espera trazer o progresso da conta antes de decidir, e, se a conta ainda não tem progresso salvo, usa o nome da conta em vez de perguntar.
+
 ### Adicionado
 - Progresso pela conta: ao entrar, o app traz o progresso salvo na sua conta, e depois salva as mudanças a cada minuto. Se o aparelho e a conta mudaram ao mesmo tempo (ou o aparelho tem o progresso de outra conta), nada é sobrescrito sozinho: você escolhe qual fica em Configurações → Progresso na conta. O texto dos PDFs e as IAs configuradas continuam só em cada aparelho.
 - Redação: escolha entre os temas que já caíram no Enem (1998 a 2026, com o ano), palpites do Study Quest (marcados como palpite) ou tema livre.
