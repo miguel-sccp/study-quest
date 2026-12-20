@@ -173,13 +173,28 @@ function ApkSettings() {
   );
 }
 
+/** Versão web: não tem número de versão próprio, então mostra quando foi atualizada. */
+function WebVersionInfo() {
+  const build = import.meta.env.VITE_WEB_BUILD as string | undefined;
+  return (
+    <section>
+      <SectionTitle><span className="flex items-center gap-2"><RefreshCw className="size-4" /> Versão</span></SectionTitle>
+      <Card className="space-y-2">
+        <p className="text-sm text-ink-300">
+          Versão web{build ? <> atualizada em <b>{build}</b></> : ' (em desenvolvimento)'}. Ela se atualiza sozinha: se parecer antiga, recarregue a página.
+        </p>
+      </Card>
+    </section>
+  );
+}
+
 function DesktopSettings() {
   const s = useUpdateState();
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
     if (isTauri) void import('@tauri-apps/api/app').then((m) => m.getVersion()).then(setVersion).catch(() => undefined);
   }, []);
-  if (!isTauri) return null;
+  if (!isTauri) return <WebVersionInfo />;
   return (
     <section>
       <SectionTitle><span className="flex items-center gap-2"><RefreshCw className="size-4" /> Atualizações</span></SectionTitle>

@@ -30,6 +30,8 @@ jobs:
         working-directory: apps/desktop
         run: |
           node scripts/copy-assets.mjs
+          # Mostrado em Configurações da versão web: quando e de qual código ela foi gerada.
+          export VITE_WEB_BUILD="$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') · ${GITHUB_SHA::7}"
           # base ./ : o app fica numa subpasta (/study-quest-releases/app/) e acha os próprios arquivos.
           pnpm exec vite build --base=./ --outDir ../../site-out/app --emptyOutDir
       - name: Montar o site
