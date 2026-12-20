@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Adicionado
+- Redação por foto: escreveu no papel? Em Redação ENEM, toque em "Ler redação de uma foto" e a IA do Study Quest passa o texto para o app, do jeito que está escrito, para você conferir antes de corrigir. A foto não é guardada.
 - Amigos e desafio da semana: adicione amigos pelo nome de usuário (eles precisam aceitar) e veja quem faz mais XP de segunda a domingo, com o vencedor da semana passada. O servidor guarda só quem é amigo de quem e o XP da semana.
 - Entrar com nome de usuário: escolha um em Configurações → Nome de usuário e use ele no lugar do e-mail na tela de entrar. O e-mail nunca sai do servidor, e cada nome de usuário tem limite de tentativas erradas.
 - Estudar um tema: ao criar a trilha, a IA já prepara a primeira lição (explicação e questões juntas) e o app abre direto nela.
