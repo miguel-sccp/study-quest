@@ -1,0 +1,114 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Sons do Study Quest, feitos na hora pelo próprio navegador (Web Audio), sem arquivos de áudio.
+ * - abertura: começa baixinho, vai crescendo e termina num "pim";
+ * - clique: um toque curto e leve nos botões;
+ * - ofensiva: um brilho quando o foguinho acende.
+ * Tudo pode ser desligado em Configurações → Aparência e sons.
+ */
+
+const KEY = 'sq-sons';
+const listeners = new Set<() => void>();
+
+export function soundsOn(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundsOn(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? 'on' : 'off');
+  } catch {
+    /* storage unavailable */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useSoundsOn(): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, soundsOn);
+  return [on, setSoundsOn];
+}
+
+let ctx: AudioContext | null = null;
+function audio(): AudioContext | null {
+  if (!soundsOn()) return null;
+  const AC = typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined;
+  if (!AC) return null;
+  try {
+    ctx ??= new AC();
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+/** Uma nota com subida e descida suaves (sem estalo). */
+function tone(c: AudioContext, opts: { freq: number; to?: number; start: number; dur: number; gain: number; type?: OscillatorType }) {
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = opts.type ?? 'sine';
+  const t0 = c.currentTime + opts.start;
+  osc.frequency.setValueAtTime(opts.freq, t0);
+  if (opts.to) osc.frequency.exponentialRampToValueAtTime(opts.to, t0 + opts.dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(opts.gain, t0 + Math.min(0.02, opts.dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.dur);
+  osc.connect(g).connect(c.destination);
+  osc.start(t0);
+  osc.stop(t0 + opts.dur + 0.05);
+}
+
+/** Abertura: um som que nasce baixinho, cresce e termina num "pim" (o gatinho fica laranja no pim). */
+export function playOpening(pimAt = 1.1) {
+  const c = audio();
+  if (!c) return;
+  const t0 = c.currentTime;
+  // Crescendo: duas notas suaves subindo juntas, do quase silêncio até o pim.
+  for (const [f, to] of [[220, 440], [330, 660]] as const) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(to, t0 + pimAt);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.05, t0 + pimAt * 0.9);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + pimAt + 0.08);
+    osc.connect(g).connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + pimAt + 0.15);
+  }
+  // O "pim": sino curto e brilhante.
+  tone(c, { freq: 1318.5, start: pimAt, dur: 0.9, gain: 0.14 });
+  tone(c, { freq: 2637, start: pimAt, dur: 0.5, gain: 0.04 });
+}
+
+/** Clique leve nos botões. */
+export function playClick() {
+  const c = audio();
+  if (!c) return;
+  tone(c, { freq: 1100, to: 700, start: 0, dur: 0.06, gain: 0.035, type: 'sine' });
+}
+
+/** O foguinho acendeu: três notas subindo. */
+export function playFire() {
+  const c = audio();
+  if (!c) return;
+  [659.3, 880, 1318.5].forEach((f, i) => tone(c, { freq: f, start: i * 0.09, dur: 0.35, gain: 0.08, type: 'triangle' }));
+}
+
+/** Toca o clique em todo botão e link do app (uma vez, no início). */
+export function installClickSounds() {
+  if (typeof document === 'undefined') return () => {};
+  const h = (e: Event) => {
+    const el = (e.target as HTMLElement | null)?.closest?.('button, a[href], [role="button"], [role="radio"], [role="tab"], select, input[type="checkbox"]');
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    playClick();
+  };
+  document.addEventListener('pointerdown', h, { capture: true, passive: true });
+  return () => document.removeEventListener('pointerdown', h, { capture: true });
+}

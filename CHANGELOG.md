@@ -2,6 +2,12 @@
 
 ## Não lançado
 ### Adicionado
+- Abertura do app: "Study Quest" entra na tela com o gatinho ao lado (preto no tema escuro, branco no claro), um somzinho começa baixinho e cresce até um "pim", o gatinho fica laranja e a tela inicial aparece. Toque para pular.
+- Gatinho mascote (versão provisória) no início, ao lado do foguinho: preto ou branco com a ofensiva apagada, laranja quando ela acende, mais laranja quanto maior a ofensiva, até virar o gato de fogo aos 30 dias.
+- Animação e som quando a ofensiva acende ou sobe mais um dia.
+- Sonzinhos leves nos cliques. Dá para desligar todos os sons em Configurações → Aparência e sons.
+- Terminalzinho roda Java, Python, C, C++, C#, PHP e SQL de verdade, no servidor (pelo Wandbox, serviço gratuito; o código não fica guardado; até 150 execuções por dia por conta). JavaScript continua rodando dentro do app. Se o servidor não responder, a IA mostra a saída prevista e avisa.
+- Ferramentinhas por matéria, com botão no topo da lição: terminalzinho (programação), tabuleirozinho (xadrez, com as regras completas e adversário fácil, médio e difícil no próprio app, sem IA), tradutorzinho (idiomas, com pronúncia) e calculadorazinha (matemática, física e química).
 - Versão de professor: em Turmas, o professor abre o Painel do professor e vê quem estudou na semana, a matéria em que a turma mais erra no mês e as notas dos simulados da turma. Ele monta um simulado (provas reais ou criado pela IA) e todos os alunos fazem as mesmas questões; a nota vai para ele ao terminar. Ao entrar numa turma, o aluno é avisado do que o professor vê.
 - Plano Professor: quem paga é o professor ou a escola, e os alunos da turma usam a IA do Study Quest com o limite do Premium, de graça. O Premium (molduras e avatares) continua separado.
 - Moldura exclusiva de professor (plano Professor), e o ranking passa a mostrar a moldura do dono e a de professor.

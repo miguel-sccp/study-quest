@@ -23,8 +23,8 @@ describe('detectCodeLanguage', () => {
 
 describe('saída prevista e correção', () => {
   it('tira cercas e separa erro', () => {
-    expect(parsePredicted('```\nOlá\n```')).toEqual({ output: 'Olá', predicted: true });
-    expect(parsePredicted('ERRO: falta ponto e vírgula na linha 3')).toEqual({ output: '', error: 'falta ponto e vírgula na linha 3', predicted: true });
+    expect(parsePredicted('```\nOlá\n```')).toEqual({ output: 'Olá', predicted: true, where: 'ia' });
+    expect(parsePredicted('ERRO: falta ponto e vírgula na linha 3')).toEqual({ output: '', error: 'falta ponto e vírgula na linha 3', predicted: true, where: 'ia' });
   });
   it('lê o veredito da primeira linha', () => {
     expect(parseReview('CERTO\nMuito bem!')).toEqual({ verdict: 'certo', feedback: 'Muito bem!' });

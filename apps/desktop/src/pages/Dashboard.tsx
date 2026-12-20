@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
@@ -5,6 +6,8 @@ import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
+import { Cat } from '../ui/Cat';
+import { playFire } from '../lib/sound';
 
 export function Dashboard() {
   const { profile } = useProfile();
@@ -261,12 +264,44 @@ function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: n
   const hint = fire.count === 0 ? 'estude hoje para acender'
     : fire.missed === 0 ? (fire.daysLeft >= 3 ? 'de ofensiva' : 'de ofensiva · estude hoje')
     : `de ofensiva · ${fire.daysLeft === 0 ? 'estude hoje para não perder' : `estude em até ${fire.daysLeft} ${fire.daysLeft === 1 ? 'dia' : 'dias'}`}`;
+  const justLit = useFireLit(fire.count);
   return (
-    <div title="A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.">
-      <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
-        <span aria-hidden className={cx(fire.count === 0 && 'grayscale opacity-50')}>🔥</span>{fire.count}
+    <div className="flex items-center gap-3" title="A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.">
+      <Cat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} />
+      <div>
+        <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
+          <span aria-hidden className="relative">
+            {justLit && <span className="sq-fire-burst" />}
+            <span className={cx(justLit && 'sq-fire-lit', fire.count === 0 && 'grayscale opacity-50')}>🔥</span>
+          </span>
+          {fire.count}
+        </div>
+        <div className="text-[13px] text-ink-400">{justLit ? (fire.count === 1 ? 'a ofensiva acendeu!' : 'mais um dia de ofensiva!') : hint}</div>
       </div>
-      <div className="text-[13px] text-ink-400">{hint}</div>
     </div>
   );
+}
+
+const FIRE_SEEN = 'sq-fogo-visto';
+let litFor: number | null = null;
+/** true quando a ofensiva subiu desde a última vez que o aluno viu o início: hora da animação e do som. */
+function useFireLit(count: number) {
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    let seen = 0;
+    try { seen = Number(localStorage.getItem(FIRE_SEEN) ?? '0') || 0; } catch { /* sem armazenamento */ }
+    const fresh = count > seen;
+    if (fresh || litFor === count) {
+      if (fresh) {
+        litFor = count;
+        playFire();
+      }
+      try { localStorage.setItem(FIRE_SEEN, String(count)); } catch { /* sem armazenamento */ }
+      setLit(true);
+      const t = setTimeout(() => { setLit(false); litFor = null; }, 4000);
+      return () => clearTimeout(t);
+    }
+    try { localStorage.setItem(FIRE_SEEN, String(count)); } catch { /* sem armazenamento */ }
+  }, [count]);
+  return lit;
 }
