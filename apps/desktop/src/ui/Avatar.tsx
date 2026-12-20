@@ -4,6 +4,7 @@ import { useApp } from '../lib/app';
 import { usePlan } from '../lib/premium';
 import { useBadges, useMyPhoto } from '../lib/photo';
 import { useProfile } from '../lib/settings';
+import { useTitles } from '../lib/titles';
 import { cx } from './kit';
 
 /** O que libera cada moldura para esta conta (Premium, testador no servidor, dias de estudo no aparelho). */
@@ -12,9 +13,10 @@ export function useFrameUnlocks(): FrameUnlocks {
   const { profile } = useProfile();
   const premium = !!usePlan();
   const badges = useBadges();
+  const titles = useTitles();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
-  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays };
+  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner };
 }
 
 /**
@@ -34,7 +36,7 @@ export function Avatar({ size = 36, className }: { size?: number; className?: st
 }
 
 export function AvatarView({ size, className, frame, label, emoji, photoUrl }: { size: number; className?: string; frame: string; label: string; emoji: string; photoUrl?: string | null }) {
-  const boom = frame === 'explosiva' || frame === 'explosiva-30';
+  const boom = frame === 'explosiva' || frame === 'explosiva-30' || frame === 'coroa';
   const inner = (
     <span
       role="img"
@@ -45,6 +47,13 @@ export function AvatarView({ size, className, frame, label, emoji, photoUrl }: {
       {photoUrl ? <img src={photoUrl} alt="" className="size-full object-cover" /> : emoji}
     </span>
   );
+  if (frame === 'coroa')
+    return (
+      <span className={cx('frame-coroa relative inline-grid shrink-0', className)} style={{ paddingTop: Math.round(size * 0.28) }}>
+        <span aria-hidden className="frame-coroa-icon" style={{ fontSize: Math.round(size * 0.42) }}>👑</span>
+        <span className="rounded-full p-[3px] frame-coroa-ring">{inner}</span>
+      </span>
+    );
   if (!boom) return inner;
   return <span className={cx('frame-boom inline-grid shrink-0', `frame-${frame}`, className)}>{inner}</span>;
 }

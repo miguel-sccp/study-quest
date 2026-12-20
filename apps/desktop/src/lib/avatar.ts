@@ -36,28 +36,32 @@ export function avatarFor(id: string | undefined, premium: boolean): AvatarOptio
  * é de quem ativou o Premium no checkout de teste (começo do app); a "explosiva de 30 dias", de quem estudou em
  * 30 dias diferentes. Sem Premium, nenhuma moldura aparece (a escolha fica guardada para quando voltar).
  */
-export type FrameId = 'nenhuma' | 'dourada' | 'explosiva' | 'explosiva-30';
+export type FrameId = 'nenhuma' | 'dourada' | 'explosiva' | 'explosiva-30' | 'coroa';
 export interface FrameOption { id: FrameId; label: string; how: string }
 export const FRAMES: FrameOption[] = [
   { id: 'nenhuma', label: 'Sem moldura', how: '' },
   { id: 'dourada', label: 'Dourada', how: 'Premium' },
   { id: 'explosiva', label: 'Explosiva de testador', how: 'Premium, para quem testou no começo' },
   { id: 'explosiva-30', label: 'Explosiva de 30 dias', how: 'Premium, estudando em 30 dias diferentes' },
+  { id: 'coroa', label: 'Coroa do dono', how: 'Só do dono do Study Quest' },
 ];
+/** Molduras que só aparecem na lista para quem pode usar (não mostram cadeado para os outros). */
+export const HIDDEN_FRAMES: FrameId[] = ['coroa'];
 export const STUDY_DAYS_FOR_FRAME = 30;
 
-export interface FrameUnlocks { premium: boolean; tester: boolean; studyDays: number }
+export interface FrameUnlocks { premium: boolean; tester: boolean; studyDays: number; owner?: boolean }
 export function unlockedFrames(u: FrameUnlocks): Set<FrameId> {
   const s = new Set<FrameId>(['nenhuma']);
+  if (u.owner) s.add('coroa'); // exclusiva do dono, com ou sem Premium
   if (!u.premium) return s;
   s.add('dourada');
   if (u.tester) s.add('explosiva');
   if (u.studyDays >= STUDY_DAYS_FOR_FRAME) s.add('explosiva-30');
   return s;
 }
-/** Moldura que aparece: a escolhida, se ganha; senão a dourada (Premium) ou nenhuma. */
+/** Moldura que aparece: a escolhida, se ganha; senão a coroa (dono), a dourada (Premium) ou nenhuma. */
 export function frameFor(choice: string | undefined, u: FrameUnlocks): FrameId {
   const open = unlockedFrames(u);
   if (choice && open.has(choice as FrameId)) return choice as FrameId;
-  return u.premium ? 'dourada' : 'nenhuma';
+  return u.owner ? 'coroa' : u.premium ? 'dourada' : 'nenhuma';
 }

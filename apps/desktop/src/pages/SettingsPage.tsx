@@ -5,7 +5,7 @@ import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
-import { AVATARS, FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
+import { AVATARS, FRAMES, HIDDEN_FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
 import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
 import { cloudConfigured, useSession } from '../lib/cloud';
@@ -117,7 +117,7 @@ function FramePicker() {
   return (
     <Field group label="Moldura">
       <div role="radiogroup" aria-label="Moldura" className="flex flex-wrap gap-3">
-        {FRAMES.map((f) => {
+        {FRAMES.filter((f) => !HIDDEN_FRAMES.includes(f.id) || open.has(f.id)).map((f) => {
           const locked = !open.has(f.id);
           return (
             <button key={f.id} type="button" role="radio" aria-checked={current === f.id} disabled={locked} title={locked ? `${f.label}: ${f.how}` : f.label}
