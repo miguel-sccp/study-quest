@@ -1,6 +1,9 @@
 # Changelog
 
 ## Não lançado
+### Adicionado
+- Versão web instalável na tela de início (iPhone: Compartilhar → Adicionar à Tela de Início; Android: Instalar app), com o ícone do Study Quest e abrindo em tela cheia, sem a barra do navegador.
+
 ### Corrigido
 - Entrar com a conta num aparelho novo (ou na versão web) pedia o nome de novo, como se fosse outra pessoa. Agora o app espera trazer o progresso da conta antes de decidir, e, se a conta ainda não tem progresso salvo, usa o nome da conta em vez de perguntar.
 
