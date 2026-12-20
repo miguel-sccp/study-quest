@@ -9,6 +9,15 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão exata (ex.: 0.2.0). Vazio = major.minor do tauri.conf.json + número da execução.'
+        required: false
+        default: ''
+      rotulo:
+        description: 'Rótulo no nome da release (ex.: alfa).'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -38,9 +47,16 @@ jobs:
           fi
       - id: v
         # major.minor from tauri.conf.json, patch = this workflow's run number (always increasing).
+        env:
+          VERSAO: ${{ inputs.versao }}
         run: |
-          base=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json | cut -d. -f1,2)
-          echo "version=$base.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          if [ -n "$VERSAO" ]; then
+            if ! printf '%s' "$VERSAO" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Versão inválida: use números como 0.2.0"; exit 1; fi
+            echo "version=$VERSAO" >> "$GITHUB_OUTPUT"
+          else
+            base=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json | cut -d. -f1,2)
+            echo "version=$base.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          fi
 
   publish:
     name: Publicar (${{ matrix.os }})
@@ -112,7 +128,7 @@ jobs:
           # The tag lives in the releases repository, where this repository's commits do not exist.
           releaseCommitish: main
           tagName: v${{ needs.version.outputs.version }}
-          releaseName: Study Quest ${{ needs.version.outputs.version }}
+          releaseName: Study Quest ${{ needs.version.outputs.version }}${{ inputs.rotulo != '' && format(' {0}', inputs.rotulo) || '' }}
           releaseBody: Versão nova do Study Quest. Se o app já estiver instalado, ele se atualiza sozinho; para instalar pela primeira vez no Windows, baixe o arquivo terminado em -setup.exe. No Mac, baixe o .dmg, arraste o Study Quest para Aplicativos e, na primeira vez, libere em Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim.
           releaseDraft: false
           prerelease: false

@@ -1,6 +1,8 @@
 # Changelog
 
-## Não lançado
+## Não lançado (0.2.0 alfa)
+A 0.2.0 alfa marca o fim da fase 0.1: o app está quase completo para o teste com turmas de verdade.
+
 ### Mudado
 - IA do Study Quest no plano grátis: até 7 usos por dia (antes 20). O Premium continua com 200 por dia.
 

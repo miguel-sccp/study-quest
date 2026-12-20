@@ -145,6 +145,11 @@ export function UpdateSettings() {
   return isAndroidApp ? <ApkSettings /> : <DesktopSettings />;
 }
 
+/** A série 0.2 é a alfa do Study Quest. */
+export function versionLabel(v: string): string {
+  return /^0\.2\./.test(v) ? `${v} alfa` : v;
+}
+
 function ApkSettings() {
   const s = useMobileState();
   const [version, setVersion] = useState<string | null>(null);
@@ -154,7 +159,7 @@ function ApkSettings() {
       <SectionTitle><span className="flex items-center gap-2"><RefreshCw className="size-4" /> Atualizações</span></SectionTitle>
       <Card className="space-y-3">
         <p className="text-sm text-ink-300">
-          Versão instalada: <b>{version ?? '…'}</b>. O app procura versões novas ao abrir. Para atualizar, ele baixa o arquivo novo e o Android pede um toque em "Atualizar"; seus dados são mantidos.
+          Versão instalada: <b>{version ? versionLabel(version) : '…'}</b>. O app procura versões novas ao abrir. Para atualizar, ele baixa o arquivo novo e o Android pede um toque em "Atualizar"; seus dados são mantidos.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {s.s === 'available' ? (
@@ -200,7 +205,7 @@ function DesktopSettings() {
       <SectionTitle><span className="flex items-center gap-2"><RefreshCw className="size-4" /> Atualizações</span></SectionTitle>
       <Card className="space-y-3">
         <p className="text-sm text-ink-300">
-          Versão instalada: <b>{version ?? '…'}</b>. O app procura versões novas ao abrir; a atualização baixa e instala sozinha e mantém todos os seus dados.
+          Versão instalada: <b>{version ? versionLabel(version) : '…'}</b>. O app procura versões novas ao abrir; a atualização baixa e instala sozinha e mantém todos os seus dados.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {s.s === 'available' ? (
