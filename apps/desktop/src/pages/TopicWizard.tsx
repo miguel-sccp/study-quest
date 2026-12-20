@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { fmtMin, isLocalAiKind, normalizeText, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
 import { useApp } from '../lib/app';
-import { aiErrorText, aiSupported, outlineTopic, useAi } from '../lib/ai';
+import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, useAi } from '../lib/ai';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { SUBJECT_COLORS } from './Library';
 import { Button, Card, Field, Input, Spinner, cx, useToast } from '../ui/kit';
@@ -49,6 +49,7 @@ export function TopicWizard() {
   const [outline, setOutline] = useState<{ input: TopicInput; data: TopicOutline; providerName: string } | null>(null);
   const [title, setTitle] = useState('');
   const [saving, setSaving] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const providers = useQuery({ queryKey: ['ai-active'], enabled: aiSupported, queryFn: () => router.activeProviders() });
 
   // Matérias do estudante primeiro, depois as comuns que ele ainda não tem.
@@ -85,7 +86,24 @@ export function TopicWizard() {
       const tree = topicOutlineToTrackTree(outline.data, { subjectId: sid, input: outline.input, title });
       await repo.saveTrackTree(tree);
       invalidate();
-      toast('Trilha criada! Cada lição é preparada pela IA quando você abrir.');
+      // A IA já prepara a primeira lição (explicação e questões juntas), para o aluno começar na hora.
+      const firstLesson = tree.lessons.find((l) => l.kind === 'lesson');
+      if (firstLesson) {
+        setPreparing(true);
+        try {
+          await generateLesson(repo, router, await lessonGenContext(repo, firstLesson.id));
+          invalidate();
+          toast('Trilha criada e primeira lição pronta, com explicação e questões.');
+          nav(`/licao/${firstLesson.id}`);
+          return;
+        } catch {
+          toast('Trilha criada. A primeira lição não ficou pronta agora: abra a lição para tentar de novo.');
+        } finally {
+          setPreparing(false);
+        }
+      } else {
+        toast('Trilha criada! Cada lição é preparada pela IA quando você abrir.');
+      }
       nav(`/trilha/${tree.track.id}`);
     } catch (e) {
       setError(aiErrorText(e));
@@ -133,10 +151,10 @@ export function TopicWizard() {
           ))}
         </div>
         {error && <p className="mt-4 whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
-        <p className="mt-6 text-[13px] text-ink-400">Cada lição é escrita pela IA quando você abrir, com explicação em passos, fórmulas, exemplos resolvidos e exercícios. Cada unidade termina com um desafio.</p>
+        <p className="mt-6 text-[13px] text-ink-400">Ao criar, a IA já prepara a primeira lição, com explicação em passos, fórmulas, exemplos resolvidos e exercícios. As outras são preparadas quando você abrir. Cada unidade termina com um desafio.</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOutline(null)}>Voltar</Button>
-          <Button size="lg" loading={saving} disabled={!units.length} onClick={create}>Criar trilha</Button>
+          <Button size="lg" loading={saving} disabled={!units.length} onClick={create}>{preparing ? 'Preparando a primeira lição…' : 'Criar trilha'}</Button>
         </div>
       </div>
     );
