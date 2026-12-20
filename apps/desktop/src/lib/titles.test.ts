@@ -19,4 +19,8 @@ describe('saudação', () => {
     expect(greetingFor({ ...none, founder: true, tester: true }, 'Bom dia', 'Rui')).toBe('Bom dia, veterano Rui');
     expect(greetingFor({ ...none, founder: true, moderator: true }, 'Bom dia', 'Rui')).toBe('Bom dia, guardião Rui');
   });
+  it('conta especial: "Bem-vinda, princesa", depois só do dono', () => {
+    expect(greetingFor({ ...none, special: true, moderator: true, tester: true }, 'Bom dia', 'Ana')).toBe('Bem-vinda, princesa');
+    expect(greetingFor({ ...none, owner: true, special: true }, 'Bom dia', 'Ana')).toBe('Bem-vindo, mestre');
+  });
 });

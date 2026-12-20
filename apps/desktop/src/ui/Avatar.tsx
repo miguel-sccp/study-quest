@@ -17,7 +17,7 @@ export function useFrameUnlocks(): FrameUnlocks {
   const titles = useTitles();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
-  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner, teacher: plan === 'professor' };
+  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner, teacher: plan === 'professor', special: !!titles.data?.special };
 }
 
 /**
@@ -37,7 +37,7 @@ export function Avatar({ size = 36, className }: { size?: number; className?: st
 }
 
 export function AvatarView({ size, className, frame, label, emoji, photoUrl }: { size: number; className?: string; frame: string; label: string; emoji: string; photoUrl?: string | null }) {
-  const boom = frame === 'explosiva' || frame === 'explosiva-30' || frame === 'coroa' || frame === 'professor';
+  const boom = frame === 'explosiva' || frame === 'explosiva-30' || frame === 'coroa' || frame === 'professor' || frame === 'coracao';
   const inner = (
     <span
       role="img"
@@ -60,6 +60,13 @@ export function AvatarView({ size, className, frame, label, emoji, photoUrl }: {
       <span className={cx('frame-coroa relative inline-grid shrink-0', className)} style={{ paddingTop: Math.round(size * 0.28) }}>
         <span aria-hidden className="frame-coroa-icon" style={{ fontSize: Math.round(size * 0.42) }}>🎓</span>
         <span className="rounded-full p-[3px] frame-prof-ring">{inner}</span>
+      </span>
+    );
+  if (frame === 'coracao')
+    return (
+      <span className={cx('frame-coroa relative inline-grid shrink-0', className)} style={{ paddingTop: Math.round(size * 0.28) }}>
+        <span aria-hidden className="frame-coroa-icon frame-coracao-icon" style={{ fontSize: Math.round(size * 0.4) }}>💕</span>
+        <span className="rounded-full p-[3px] frame-coracao-ring">{inner}</span>
       </span>
     );
   if (!boom) return inner;

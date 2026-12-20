@@ -148,8 +148,12 @@ body {
 .frame-coroa-ring { background: conic-gradient(#ffd54f, #ffb300, #fff3c4, #ffca28, #ffd54f); box-shadow: 0 0 10px #ffb300aa; }
 /* Moldura de professor: anel azul e verde com o capelo em cima. */
 .frame-prof-ring { background: conic-gradient(#38bdf8, #22c55e, #0ea5e9, #a7f3d0, #38bdf8); box-shadow: 0 0 10px #0ea5e9aa; }
+/* Moldura especial: anel rosa com coraçõezinhos em cima, batendo de leve. */
+.frame-coracao-ring { background: conic-gradient(#ff8fb8, #ff4d8d, #ffc1d9, #ff6fa5, #ff8fb8); box-shadow: 0 0 10px #ff4d8daa; }
+.frame-coracao-icon { animation: sq-heart 1.6s ease-in-out infinite; }
+@keyframes sq-heart { 0%, 100% { transform: translateX(-50%) rotate(-6deg) scale(1); } 50% { transform: translateX(-50%) rotate(-6deg) scale(1.12); } }
 .frame-coroa-icon { position: absolute; top: 0; left: 50%; transform: translateX(-50%) rotate(-8deg); line-height: 1; z-index: 2; filter: drop-shadow(0 1px 1px #0005); }
-@media (prefers-reduced-motion: reduce) { .frame-boom::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .frame-boom::before, .frame-coracao-icon { animation: none; } }
 
 /* ---- Gatinho, abertura e foguinho (0.1.22) ---- */
 .sq-cat .sq-cat-tail { transform-origin: 84px 96px; animation: sq-tail 2.4s ease-in-out infinite; }
