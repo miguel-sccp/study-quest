@@ -61,3 +61,18 @@ describe('moldura de professor', () => {
     expect(frameFor('professor', { ...base, premium: true })).toBe('dourada');
   });
 });
+
+describe('moldura de coração (conta especial)', () => {
+  const base = { premium: false, tester: false, studyDays: 0 };
+  it('só a conta especial libera, com ou sem Premium', () => {
+    expect(unlockedFrames(base).has('coracao')).toBe(false);
+    expect(unlockedFrames({ ...base, premium: true }).has('coracao')).toBe(false);
+    expect(unlockedFrames({ ...base, special: true }).has('coracao')).toBe(true);
+    expect(frameFor('coracao', { ...base, premium: true })).toBe('dourada');
+  });
+  it('é a padrão dela, e a coroa do dono vem antes', () => {
+    expect(frameFor(undefined, { ...base, special: true, premium: true })).toBe('coracao');
+    expect(frameFor(undefined, { ...base, special: true, owner: true })).toBe('coroa');
+    expect(frameFor('dourada', { ...base, special: true, premium: true })).toBe('dourada');
+  });
+});

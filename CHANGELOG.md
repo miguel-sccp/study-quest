@@ -1,6 +1,11 @@
 # Changelog
 
-## Não lançado (0.2.0 alfa)
+## Não lançado (0.2.1 alfa)
+
+### Adicionado
+- Moldura de coração (anel rosa com coraçõezinhos batendo de leve) e a saudação "Bem-vinda, princesa", só de uma conta especial. A marca liga sozinha quando a conta é criada; o banco guarda só o hash do e-mail, nunca o e-mail no código. O ranking também mostra essa moldura.
+
+## 0.2.0 alfa (20/12/2026)
 A 0.2.0 alfa marca o fim da fase 0.1: o app está quase completo para o teste com turmas de verdade.
 
 ### Mudado
