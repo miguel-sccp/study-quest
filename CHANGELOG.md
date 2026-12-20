@@ -1,6 +1,9 @@
 # Changelog
 
 ## Não lançado
+### Corrigido
+- Estudar um tema: a primeira lição falhava com "resposta em formato inválido" quando a lição tinha código (ex.: Java), porque o app confundia o bloco de código com a resposta da IA. Agora a trilha sai já com a primeira lição e as questões, de uma vez.
+
 ### Adicionado
 - Redação por foto: escreveu no papel? Em Redação ENEM, toque em "Ler redação de uma foto" e a IA do Study Quest passa o texto para o app, do jeito que está escrito, para você conferir antes de corrigir. A foto não é guardada.
 - Amigos e desafio da semana: adicione amigos pelo nome de usuário (eles precisam aceitar) e veja quem faz mais XP de segunda a domingo, com o vencedor da semana passada. O servidor guarda só quem é amigo de quem e o XP da semana.
