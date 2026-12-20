@@ -14,7 +14,7 @@ export function useFrameUnlocks(): FrameUnlocks {
   const badges = useBadges();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
-  return { premium, tester: !!badges.data?.includes('testador'), studyDays };
+  return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays };
 }
 
 /**

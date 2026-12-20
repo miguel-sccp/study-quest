@@ -6,6 +6,7 @@ import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { createEnemMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
+import { createRealMock, realCount, sourceLabel } from '../lib/realExams';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 
@@ -33,6 +34,13 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
   const gate = useWeeklyGate(mocks.map((m) => m.createdAt));
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [step, setStep] = useState(0);
+  const [mode, setMode] = useState<'ia' | 'real'>('ia');
+  const realAvailable = realCount(areas);
+  const createReal = useMutation({
+    mutationFn: () => createRealMock(repo, areas, PER_AREA),
+    onSuccess: async (m) => { await refresh(); onOpen(m); },
+    onError: (e) => toast(String((e as Error).message), 'danger'),
+  });
   const create = useMutation({
     mutationFn: () => createEnemMock(repo, router, areas, PER_AREA, setStep),
     onSuccess: async (m) => { await refresh(); onOpen(m); },
@@ -47,9 +55,17 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           <h1 className="text-2xl font-bold tracking-tight">Simulado ENEM</h1>
           {gate.premium ? <Badge tone="brand">Premium: ilimitado</Badge> : <Badge>Grátis: {FREE_PER_WEEK} simulado por semana · {gate.used >= FREE_PER_WEEK ? 'já usado' : 'disponível'}</Badge>}
         </div>
-        <p className="text-sm text-ink-400">Questões inéditas no estilo do ENEM, criadas pela IA: {PER_AREA} por área, com alternativas de A a E, tempo e correção comentada.</p>
+        <p className="text-sm text-ink-400">Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.</p>
       </header>
       <Card className="space-y-4">
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de questão">
+          {([['real', 'Provas reais', 'Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.'], ['ia', 'Criadas pela IA', `Questões inéditas no estilo do ENEM, ${PER_AREA} por área, com correção comentada.`]] as const).map(([id, title, desc]) => (
+            <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
+              className={cx('rounded-xl border px-4 py-3 text-left', mode === id ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
+              <span className="block font-medium">{title}</span><span className="block text-xs text-ink-400">{desc}</span>
+            </button>
+          ))}
+        </div>
         <div className="text-sm font-medium">Áreas do simulado</div>
         <div className="grid gap-2 sm:grid-cols-2">
           {ENEM_AREAS.map((a) => (
@@ -59,6 +75,14 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
             </label>
           ))}
         </div>
+        {mode === 'real' ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button loading={createReal.isPending} disabled={!areas.length || realAvailable === 0} onClick={() => createReal.mutate()}>
+              <ClipboardList className="size-4" /> Começar simulado · {Math.min(realAvailable, areas.length * PER_AREA)} questões
+            </Button>
+            {realAvailable === 0 && <span className="text-sm text-ink-400">As questões das provas oficiais ainda estão sendo conferidas e entram numa próxima atualização.</span>}
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-3">
           {gate.allowed ? (
             <Button loading={create.isPending} disabled={!aiSupported || !areas.length} onClick={() => create.mutate()}>
@@ -71,6 +95,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           {create.isPending && <span className="text-sm text-ink-400">Criando {label(areas[Math.min(step, areas.length - 1)]!)} ({Math.min(step + 1, areas.length)} de {areas.length})…</span>}
           {!aiSupported && <span className="text-sm text-ink-400">O simulado usa a IA, disponível no app instalado.</span>}
         </div>
+        )}
       </Card>
       {mocks.length > 0 && (
         <section>
@@ -81,7 +106,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
               return (
                 <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
                   <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : 'Continuar'}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{m.areas.map(label).join(', ')}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'real' ? 'Provas reais · ' : ''}{m.areas.map(label).join(', ')}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
                 </button>
               );
@@ -116,7 +141,7 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
-        <span>{label(q.area)} · {q.topic}</span>
+        <span>{label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
         <span className="tabular-nums">{i + 1} de {mock.questions.length}</span>
       </div>
       <Progress value={answered / mock.questions.length} className="mb-6" />
@@ -166,7 +191,7 @@ function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void
             );
           })}
         </div>
-        <p className="mt-4 text-xs text-ink-400">Questões criadas pela IA no estilo do ENEM. A nota oficial usa outro cálculo (TRI), então conte os acertos como treino.</p>
+        <p className="mt-4 text-xs text-ink-400">{mock.kind === 'real' ? 'Questões de provas reais, corrigidas pelo gabarito oficial.' : 'Questões criadas pela IA no estilo do ENEM.'} A nota oficial do ENEM usa outro cálculo (TRI), então conte os acertos como treino.</p>
       </Card>
       <SectionTitle>Correção</SectionTitle>
       <div className="space-y-4">
@@ -174,11 +199,11 @@ function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void
           <Card key={i} className="space-y-3">
             <div className="flex items-center gap-2 text-sm">
               {ok[i] ? <CheckCircle2 className="size-4 text-brand-500" /> : <XCircle className="size-4 text-danger-400" />}
-              <span className="font-semibold">Questão {i + 1}</span><span className="text-ink-400">· {label(q.area)} · {q.topic}</span>
+              <span className="font-semibold">Questão {i + 1}</span><span className="text-ink-400">· {label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
             </div>
             <Markdown className="text-[15px]">{q.text}</Markdown>
             <div className="text-sm">
-              <div>Resposta certa: <b>{LETTERS[q.correct]}</b>) {q.options[q.correct]}</div>
+              <div>Resposta certa{q.source ? ' (gabarito oficial)' : ''}: <b>{LETTERS[q.correct]}</b>) {q.options[q.correct]}</div>
               {!ok[i] && <div className="text-ink-400">Sua resposta: {mock.answers[i] == null ? 'em branco' : `${LETTERS[mock.answers[i]!]}) ${q.options[mock.answers[i]!]}`}</div>}
             </div>
             {q.explanation && <Markdown className="rounded-xl bg-ink-850 px-4 py-3 text-sm">{q.explanation}</Markdown>}

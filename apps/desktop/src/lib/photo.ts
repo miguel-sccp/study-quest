@@ -146,7 +146,7 @@ export async function moderatePhoto(userId: string, status: 'aprovada' | 'recusa
   if (error) throw photoError(error);
 }
 
-/** Molduras ganhas no servidor (por enquanto só 'testador'). */
+/** Marcas ganhas no servidor: 'testador' e 'desde_inicio' (as duas liberam a moldura explosiva). */
 export function useBadges() {
   const { session } = useSession();
   return useQuery({

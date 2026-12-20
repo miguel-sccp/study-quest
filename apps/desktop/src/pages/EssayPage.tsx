@@ -6,7 +6,8 @@ import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { FREE_PER_WEEK, gradeEssay, useEssays, useRefreshEnem, useWeeklyGate, type EssayRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
-import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Spinner, Textarea, cx, useToast } from '../ui/kit';
+import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
+import { GUESSED_THEMES, PAST_ENEM_THEMES, decodeChoice, encodeChoice, themeText, type ThemeChoice } from '../lib/essayThemes';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
@@ -17,7 +18,9 @@ export function EssayPage() {
   const essays = useEssays(repo);
   const refresh = useRefreshEnem();
   const gate = useWeeklyGate(essays.data?.map((e) => e.createdAt));
-  const [theme, setTheme] = useState('');
+  const [choice, setChoice] = useState<ThemeChoice>({ kind: 'livre' });
+  const [freeTheme, setFreeTheme] = useState('');
+  const theme = themeText(choice, freeTheme);
   const [text, setText] = useState('');
   const [open, setOpen] = useState<EssayRecord | null>(null);
   const words = countWords(text);
@@ -48,9 +51,26 @@ export function EssayPage() {
 
       {!open && (
         <Card className="space-y-4">
-          <Field label="Tema da redação">
-            <Input value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Ex.: Desafios para a valorização de comunidades tradicionais no Brasil" maxLength={300} />
+          <Field label="Escolha o tema">
+            <Select value={encodeChoice(choice)} onChange={(e) => setChoice(decodeChoice(e.target.value))}>
+              <option value="livre">Tema livre (você escreve o tema)</option>
+              <optgroup label="Temas que já caíram no Enem">
+                {PAST_ENEM_THEMES.map((t) => <option key={t.year} value={`enem:${t.year}`}>{t.year}: {t.theme}</option>)}
+              </optgroup>
+              <optgroup label="Palpites do Study Quest (não são oficiais)">
+                {GUESSED_THEMES.map((t, i) => <option key={t} value={`palpite:${i}`}>Palpite: {t}</option>)}
+              </optgroup>
+            </Select>
           </Field>
+          {choice.kind === 'livre' && (
+            <Field label="Seu tema">
+              <Input value={freeTheme} onChange={(e) => setFreeTheme(e.target.value)} placeholder="Ex.: Desafios para a valorização de comunidades tradicionais no Brasil" maxLength={300} />
+            </Field>
+          )}
+          {choice.kind === 'enem' && <p className="text-sm text-ink-300"><b>Enem {choice.year}:</b> {theme}</p>}
+          {choice.kind === 'palpite' && (
+            <p className="flex gap-2 text-sm text-ink-300"><Info className="mt-0.5 size-4 shrink-0" /> <span><b>Palpite:</b> {theme}. É um assunto em debate escolhido para treinar, não um tema oficial nem uma previsão garantida.</span></p>
+          )}
           <Field label="Sua redação" hint={<span className={cx(words < ESSAY_MIN_WORDS && 'text-danger-400')}>{words} palavras{words < ESSAY_MIN_WORDS ? ` (mínimo ${ESSAY_MIN_WORDS})` : ''} · o ENEM pede de 7 a 30 linhas</span>}>
             <Textarea value={text} onChange={(e) => setText(e.target.value.slice(0, ESSAY_MAX_CHARS))} rows={16} placeholder="Introdução, desenvolvimento e conclusão com proposta de intervenção…" className="leading-relaxed" />
           </Field>
