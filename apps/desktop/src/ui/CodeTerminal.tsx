@@ -73,10 +73,10 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
   const V = review ? VERDICT[review.verdict] : null;
 
   return (
-    <section aria-label="Terminal de código" className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
+    <section aria-label="Terminalzinho" className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 px-4 py-3">
         <SquareTerminal className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">Terminal</span>
+        <span className="text-[14px] font-semibold">terminalzinho</span>
         <select aria-label="Linguagem" value={lang} onChange={(e) => changeLang(e.target.value as CodeLang)}
           className="ml-1 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1 text-[13px] text-ink-100">
           {CODE_LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
@@ -85,7 +85,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
         <Button size="sm" variant="ghost" loading={busy === 'exercise'} disabled={!!busy} onClick={() => void act('exercise')}>
           <Lightbulb className="size-4" /> {exercise ? 'Outro exercício' : 'Me dá um exercício'}
         </Button>
-        {onClose && <button aria-label="Fechar terminal" onClick={onClose} className="rounded-full p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>}
+        {onClose && <button aria-label="Fechar terminalzinho" onClick={onClose} className="rounded-full p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>}
       </div>
 
       {exercise && (
@@ -128,7 +128,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
         </button>
         <span className="flex-1" />
         <span className="text-[12px] text-ink-400">
-          {info.runsHere ? 'Roda aqui no app, isolado' : 'A IA mostra a saída prevista'}
+          {info.runsHere ? 'Roda aqui no app, isolado' : 'Roda de verdade no servidor (Wandbox)'}
         </span>
       </div>
 
@@ -136,7 +136,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
 
       {result && (
         <div className="border-t border-ink-700 bg-black/40 px-4 py-3">
-          <div className="mb-1 text-[12px] text-ink-400">{result.predicted ? `Saída prevista pela IA (${info.label} não roda dentro do app)` : 'Saída'}</div>
+          <div className="mb-1 text-[12px] text-ink-400">{result.where === 'ia' ? 'Saída prevista pela IA (o servidor de execução não respondeu agora)' : result.where === 'servidor' ? 'Saída (rodou no servidor)' : 'Saída'}</div>
           <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-mono text-[13px] leading-5 text-ink-100">{result.output || (result.error ? '' : '(o programa não mostrou nada)')}</pre>
           {result.error && <pre className="mt-1 whitespace-pre-wrap font-mono text-[13px] leading-5 text-danger-400">{result.error}</pre>}
         </div>

@@ -1,10 +1,12 @@
 import type { AiRequest, AiRouter } from '@sq/core';
+import { cloud, cloudConfigured } from './cloud';
 
 /**
- * Terminal das lições de programação.
+ * Terminalzinho das lições de programação.
  * JavaScript roda de verdade dentro do app, num interpretador isolado (QuickJS em WebAssembly):
  * sem acesso a arquivos, internet ou ao resto do app, com limite de tempo e de memória.
- * As outras linguagens não têm compilador no app: a IA lê o código, mostra a saída que ele daria e corrige.
+ * As outras linguagens rodam de verdade no servidor (função "executar", que usa o Wandbox, com login).
+ * Se o servidor não responder, a IA mostra a saída prevista e o app avisa disso.
  */
 
 export type CodeLang = 'javascript' | 'python' | 'java' | 'c' | 'cpp' | 'csharp' | 'php' | 'sql';
@@ -12,7 +14,7 @@ export type CodeLang = 'javascript' | 'python' | 'java' | 'c' | 'cpp' | 'csharp'
 export interface CodeLangInfo {
   id: CodeLang;
   label: string;
-  /** Roda de verdade no app (senão a IA mostra a saída prevista). */
+  /** Roda de verdade dentro do app (as outras rodam no servidor). */
   runsHere: boolean;
   starter: string;
 }
@@ -76,8 +78,43 @@ export function detectCodeLanguage(titles: string[], bodies: string[]): CodeLang
 export interface RunResult {
   output: string;
   error?: string;
-  /** true quando a saída foi prevista pela IA (a linguagem não roda no app). */
+  /** true quando a saída foi prevista pela IA (o servidor não respondeu). */
   predicted?: boolean;
+  /** Onde rodou: 'app' (JavaScript), 'servidor' ou 'ia'. */
+  where?: 'app' | 'servidor' | 'ia';
+}
+
+export class RunError extends Error {
+  constructor(public code: string, message: string) { super(message); }
+}
+
+interface RemoteRun { output?: string; programError?: string; compilerError?: string; status?: string | null; signal?: string }
+
+/** Junta a resposta do servidor numa saída só: erro de compilação, saída e erro do programa. */
+export function remoteResult(r: RemoteRun): RunResult {
+  const out = r.output ?? '';
+  const parts: string[] = [];
+  if (r.compilerError?.trim()) parts.push(r.compilerError.trim());
+  if (r.programError?.trim()) parts.push(r.programError.trim());
+  if (r.signal) parts.push(r.signal === 'Killed' || /kill/i.test(r.signal) ? 'O programa demorou demais ou usou memória demais e foi parado.' : `O programa foi parado (${r.signal}).`);
+  else if (r.status && r.status !== '0' && !parts.length) parts.push(`O programa terminou com código ${r.status}.`);
+  return { output: out, error: parts.length ? parts.join('\n') : undefined, where: 'servidor' };
+}
+
+/** Roda no servidor; erros de login e de limite viram RunError, falha de rede devolve null (usa a IA). */
+export async function runRemote(lang: CodeLang, code: string, input: string): Promise<RunResult | null> {
+  if (!cloudConfigured) return null;
+  const c = cloud();
+  const { data: s } = await c.auth.getSession();
+  if (!s.session) throw new RunError('login', 'Entre na sua conta para rodar código no terminalzinho.');
+  const { data, error } = await c.functions.invoke<RemoteRun>('executar', { body: { linguagem: lang, codigo: code, entrada: input } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const body: { code?: string; message?: string } | null = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    if (body?.code === 'login' || body?.code === 'quota' || body?.code === 'bad_request') throw new RunError(body.code, body.message ?? 'Não deu para rodar.');
+    return null;
+  }
+  return data ? remoteResult(data) : null;
 }
 
 const MAX_OUTPUT = 20_000;
@@ -220,8 +257,8 @@ export function parsePredicted(text: string): RunResult {
   let t = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```[a-zA-Z+#]*\n?/, '').replace(/\n?```$/, '');
   t = t.replace(/\r\n/g, '\n');
   const m = /^ERRO:\s*([\s\S]*)$/i.exec(t.trim());
-  if (m) return { output: '', error: m[1]!.trim() || 'Erro no programa.', predicted: true };
-  return { output: trimOutput(t), predicted: true };
+  if (m) return { output: '', error: m[1]!.trim() || 'Erro no programa.', predicted: true, where: 'ia' };
+  return { output: trimOutput(t), predicted: true, where: 'ia' };
 }
 
 export type ReviewVerdict = 'certo' | 'quase' | 'errado';
@@ -267,7 +304,9 @@ export async function makeExercise(router: AiRouter, lang: CodeLang, lessonTitle
 }
 
 export async function runCode(router: AiRouter, lang: CodeLang, code: string, input: string): Promise<RunResult> {
-  if (codeLang(lang).runsHere) return runJavaScript(code, input);
+  if (codeLang(lang).runsHere) return { ...(await runJavaScript(code, input)), where: 'app' };
+  const remote = await runRemote(lang, code, input).catch((e) => { if (e instanceof RunError) throw e; return null; });
+  if (remote) return remote;
   const r = await router.chat('tutor', buildPredictRequest(lang, code, input));
   return parsePredicted(r.text);
 }

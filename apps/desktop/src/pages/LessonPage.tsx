@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Check, ChevronLeft, ChevronRight, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
+import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
 import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
@@ -15,7 +15,12 @@ import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
 import { CodeTerminal } from '../ui/CodeTerminal';
-import { detectCodeLanguage } from '../lib/codeRunner';
+import { ChessBoard } from '../ui/ChessBoard';
+import { Translator } from '../ui/Translator';
+import { Calculator } from '../ui/Calculator';
+import { detectLessonTools, TOOL_NAMES, TOOL_PITCH, type ToolId } from '../lib/tools';
+
+const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
 
 
 /** "Ouvir": lê o passo atual (ou a lição inteira) em voz alta. Recurso do Premium. */
@@ -192,12 +197,12 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
   const total = Math.max(1, steps.length);
   const last = all || i >= steps.length - 1;
   const step = steps[i];
-  // Lição de programação: terminal para o aluno escrever e rodar código.
-  const codeLangGuess = useMemo(
-    () => detectCodeLanguage([subtitle, lesson.title], steps.map((s) => s.body ?? '')),
+  // Ferramentinhas da matéria: terminalzinho, tabuleirozinho, tradutorzinho, calculadorazinha.
+  const tools = useMemo(
+    () => detectLessonTools([subtitle, lesson.title], steps.map((s) => [s.body ?? '', s.formula ? `$${s.formula}$` : ''].join(' '))),
     [subtitle, lesson.title, steps],
   );
-  const [terminal, setTerminal] = useState(false);
+  const [tool, setTool] = useState<ToolId | null>(null);
   const lessonText = useMemo(() => steps.map(sectionText).join('\n').slice(0, 4000), [steps]);
 
   useEffect(() => {
@@ -223,12 +228,15 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
           {!toPrepare && steps.length > 0 && (
             <ListenButton stopKey={`${all}-${i}`} text={(all ? steps : step ? [step] : []).map(sectionText).join('. ')} />
           )}
-          {codeLangGuess && !toPrepare && (
-            <button onClick={() => setTerminal((x) => !x)} aria-pressed={terminal}
-              className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', terminal ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
-              <SquareTerminal className="size-4" /> Terminal
-            </button>
-          )}
+          {!toPrepare && tools.list.map((t) => {
+            const Icon = TOOL_ICON[t];
+            return (
+              <button key={t} onClick={() => setTool((x) => (x === t ? null : t))} aria-pressed={tool === t} title={TOOL_NAMES[t]}
+                className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', tool === t ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
+                <Icon className="size-4" /> <span className="hidden sm:inline">{TOOL_NAMES[t]}</span>
+              </button>
+            );
+          })}
           {steps.length > 1 && !plain && (
             <button onClick={() => setAll((x) => !x)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-300 hover:bg-ink-800 hover:text-ink-100">
               {all ? 'Ver em passos' : 'Ver lição inteira'}
@@ -262,13 +270,22 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             <StepView s={step} />
           </div>
         ) : null}
-        {codeLangGuess && !toPrepare && (terminal ? (
-          <CodeTerminal initialLang={codeLangGuess} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTerminal(false)} />
-        ) : last && (
-          <button onClick={() => setTerminal(true)} className="mt-12 flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-600 px-5 py-4 text-left text-[15px] text-ink-300 hover:border-brand-500 hover:text-ink-100">
-            <SquareTerminal className="size-5 text-brand-400" /> Praticar no terminal: escreva o código, rode e a IA corrige
-          </button>
-        ))}
+        {!toPrepare && tool === 'terminal' && tools.codeLang && <CodeTerminal initialLang={tools.codeLang} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTool(null)} />}
+        {!toPrepare && tool === 'tabuleiro' && <ChessBoard onClose={() => setTool(null)} />}
+        {!toPrepare && tool === 'tradutor' && <Translator studied={tools.language ?? 'en'} onClose={() => setTool(null)} />}
+        {!toPrepare && tool === 'calculadora' && <Calculator onClose={() => setTool(null)} />}
+        {!toPrepare && !tool && last && tools.list.length > 0 && (
+          <div className="mt-12 space-y-2">
+            {tools.list.map((t) => {
+              const Icon = TOOL_ICON[t];
+              return (
+                <button key={t} onClick={() => setTool(t)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-600 px-5 py-4 text-left text-[15px] text-ink-300 hover:border-brand-500 hover:text-ink-100">
+                  <Icon className="size-5 text-brand-400" /> {TOOL_PITCH[t]}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useSoundsOn } from '../lib/sound';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Cloud, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
@@ -43,12 +44,25 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'Automático', icon: Monitor },
 ];
 
+function SoundsSetting() {
+  const [on, setOn] = useSoundsOn();
+  return (
+    <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 border-t border-ink-700 pt-4">
+      <span>
+        <span className="block text-sm font-medium">Sons do app</span>
+        <span className="block text-xs text-ink-400">Somzinho da abertura, dos cliques e do foguinho.</span>
+      </span>
+      <input type="checkbox" role="switch" aria-label="Sons do app" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-5 accent-[var(--color-brand-500)]" />
+    </label>
+  );
+}
+
 function AppearanceSettings() {
   const { choice, setChoice, accent, setAccent } = useTheme();
   const premium = !!usePlan();
   return (
     <section>
-      <SectionTitle>Aparência</SectionTitle>
+      <SectionTitle>Aparência e sons</SectionTitle>
       <Card>
         <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-3">
           {THEMES.map((t) => (
@@ -79,6 +93,7 @@ function AppearanceSettings() {
           </div>
           {!premium && <p className="mt-2 text-xs text-ink-400">Com o Premium você escolhe a cor do app.</p>}
         </div>
+        <SoundsSetting />
       </Card>
     </section>
   );
