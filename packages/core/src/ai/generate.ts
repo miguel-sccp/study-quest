@@ -1,3 +1,4 @@
+import { repairLatexEscapes, tidyMath } from './mathText';
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
 import { normalizeText } from '../engine/text';
@@ -55,7 +56,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
     'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
-    'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX).',
+    'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
   const user = `TRILHA: ${ctx.trackTitle}
@@ -119,13 +120,21 @@ export function extractJson(text: string): unknown {
   const start = body.indexOf('{');
   const end = body.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('JSON não encontrado na resposta.');
-  return JSON.parse(body.slice(start, end + 1));
+  const json = body.slice(start, end + 1);
+  try {
+    return JSON.parse(json);
+  } catch {
+    return JSON.parse(repairLatexEscapes(json));
+  }
 }
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown, max = 4000): string => (typeof v === 'string' ? cleanMd(v).slice(0, max).trim() : '');
 const strs = (v: unknown, max = 500): string[] => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean) : []);
+/** Texto mostrado ao aluno: revisado para as contas aparecerem como fórmula (nunca usar em respostas corrigidas). */
+const prose = (v: unknown, max = 4000): string => tidyMath(str(v, max));
+const proses = (v: unknown, max = 500): string[] => strs(v, max).map(tidyMath);
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : null);
 
 /** Generated text is shown as Markdown with HTML disabled; still drop tags and link/image syntax. */
@@ -160,11 +169,11 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
   }
   if (kind === 'check') {
     const c = isObj(s['check']) ? s['check'] : s;
-    const prompt = str(c['prompt'], 600);
-    const options = strs(c['options'], 300).slice(0, 5);
+    const prompt = prose(c['prompt'], 600);
+    const options = proses(c['options'], 300).slice(0, 5);
     const correct = int(Array.isArray(c['correct']) ? c['correct'][0] : c['correct']);
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
-    const explanation = str(c['explanation'], 800) || undefined;
+    const explanation = prose(c['explanation'], 800) || undefined;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
@@ -230,7 +239,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   for (const s of Array.isArray(raw['sections']) ? raw['sections'] : []) {
     if (!isObj(s)) continue;
     const kind = s['kind'] as LessonSection['kind'];
-    const body = str(s['body'], 6000);
+    const body = prose(s['body'], 6000);
     if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number])) continue;
     const extra = interactiveFields(kind, s);
     if (extra === null || (!extra && body.length < 10)) continue;
@@ -247,7 +256,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   for (const c of Array.isArray(raw['concepts']) ? raw['concepts'] : []) {
     if (!isObj(c)) continue;
     const name = str(c['name'], 80);
-    const definition = str(c['definition'], 600);
+    const definition = prose(c['definition'], 600);
     if (!name || !definition) continue;
     const key = normalizeText(name);
     let concept = byName.get(key);
@@ -290,7 +299,7 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   if (!isObj(q)) throw new Error('questão não é um objeto');
   const type = q['type'] as Question['type'];
   if (!QUESTION_TYPES.includes(type as (typeof QUESTION_TYPES)[number])) throw new Error(`tipo desconhecido: ${String(type)}`);
-  const prompt = str(q['prompt'], 2000);
+  const prompt = prose(q['prompt'], 2000);
   if (prompt.length < 5 && type !== 'fill_blank') throw new Error('enunciado vazio');
   const d = int(q['difficulty']);
   const common = {
@@ -300,9 +309,9 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
     conceptIds: base.conceptIds,
     difficulty: (d && d >= 1 && d <= 5 ? d : 3) as Level5,
     prompt,
-    ...(str(q['context'], 3000) ? { context: str(q['context'], 3000) } : {}),
-    explanation: str(q['explanation'], 2000),
-    hints: strs(q['hints']).slice(0, 3),
+    ...(prose(q['context'], 3000) ? { context: prose(q['context'], 3000) } : {}),
+    explanation: prose(q['explanation'], 2000),
+    hints: proses(q['hints']).slice(0, 3),
     variantGroup: str(q['variant'], 80) ? `ai:${normalizeText(str(q['variant'], 80))}` : null,
     sourceRefs: base.sourceRefs,
     origin: 'ai' as const,
@@ -312,8 +321,8 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   let ideal: Answer | null;
   switch (type) {
     case 'multiple_choice': {
-      const options = strs(q['options']);
-      const fb = strs(q['optionFeedback']);
+      const options = proses(q['options']);
+      const fb = proses(q['optionFeedback']);
       const correct = (Array.isArray(q['correct']) ? q['correct'] : [q['correct']]).map(int).filter((x): x is number => x != null);
       if (options.length < 2 || options.length > 6) throw new Error('múltipla escolha precisa de 2 a 6 opções');
       if (new Set(options.map((o) => normalizeText(o))).size !== options.length) throw new Error('opções repetidas');

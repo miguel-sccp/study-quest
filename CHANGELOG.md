@@ -2,6 +2,8 @@
 
 ## Não lançado
 ### Adicionado
+- Estudar um tema: ao criar a trilha, a IA já prepara a primeira lição (explicação e questões juntas) e o app abre direto nela.
+- Contas mais bonitas nas lições: antes de salvar, o app revisa o que a IA escreveu e coloca as fórmulas no formato certo (nada de conta aparecendo como código). Também conserta respostas da IA com LaTeX mal escrito no JSON, que antes faziam a lição falhar.
 - Códigos de presente do Premium mais seguros: o servidor guarda só o hash de cada código (12 letras e números, como ABCD-EFGH-2345), cada código vale uma vez, e cada conta tem limite de tentativas erradas. O campo fica em Configurações → Premium → Resgatar código.
 - Versão web instalável na tela de início (iPhone: Compartilhar → Adicionar à Tela de Início; Android: Instalar app), com o ícone do Study Quest e abrindo em tela cheia, sem a barra do navegador.
 
