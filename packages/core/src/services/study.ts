@@ -16,7 +16,7 @@ import { initialConceptState, MASTERY_TARGETS, reachedTarget, updateMastery } fr
 import { ACHIEVEMENTS, earnedAchievements, type AchievementDef, type AchievementStats } from '../engine/achievements';
 import { computeLessonStatuses, PASS_SCORE, BOSS_PASS_SCORE, type UnitView } from '../engine/progression';
 import { isDue, reviewPriority, scheduleReview } from '../engine/srs';
-import { computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
+import { computeFireStreak, computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
 import type { Repo, TrackTree } from '../storage/repo';
 import { addDaysKey, localDayKey } from '../util/dates';
 import { newId, nowIso } from '../util/id';
@@ -158,6 +158,34 @@ export class StudyService {
   }
 
   /**
+   * Revisão dos erros: questões cuja última tentativa foi errada voltam depois de alguns dias
+   * (1, 2, 4 e no máximo 7 dias, crescendo a cada erro), até a pessoa acertar.
+   */
+  async mistakesQueue(opts: { limit?: number } = {}): Promise<{ questions: Question[]; due: number; waiting: number }> {
+    const now = this.clock().getTime();
+    const rows = await this.repo.db.select<{ question_id: string; correct: number; created_at: string }>(
+      `SELECT question_id, correct, created_at FROM attempt ORDER BY created_at`,
+    );
+    const byQ = new Map<string, { last: { correct: boolean; at: string }; wrongs: number }>();
+    for (const r of rows) {
+      const cur = byQ.get(r.question_id) ?? { last: { correct: false, at: '' }, wrongs: 0 };
+      const ok = Number(r.correct) === 1;
+      cur.wrongs = ok ? 0 : cur.wrongs + 1;
+      cur.last = { correct: ok, at: String(r.created_at) };
+      byQ.set(r.question_id, cur);
+    }
+    const dueIds: string[] = [];
+    let waiting = 0;
+    for (const [id, v] of byQ) {
+      if (v.last.correct) continue;
+      if (now - Date.parse(v.last.at) >= mistakeDelayDays(v.wrongs) * 86_400_000) dueIds.push(id);
+      else waiting++;
+    }
+    const questions = (await this.repo.getQuestions(dueIds.slice(0, opts.limit ?? 12))).filter((q) => q.type !== 'essay');
+    return { questions, due: dueIds.length, waiting };
+  }
+
+  /**
    * Review queue: questions for due concepts, choosing items the student has *not*
    * recently seen so that reviews test understanding, not memory of a specific item.
    */
@@ -209,6 +237,10 @@ export class StudyService {
     }
     const goalDays = new Set([...minutesByDay].filter(([, m]) => m >= dailyGoalMinutes).map(([d]) => d));
     const streak = computeStreak(goalDays, today, new Set(restWeekdays));
+    const studyDays = new Set([...minutesByDay].filter(([, m]) => m >= 1).map(([d]) => d));
+    const fire = computeFireStreak(studyDays, today, new Set(restWeekdays));
+    const monthPrefix = today.slice(0, 7);
+    const minutesMonth = Math.round([...minutesByDay].filter(([d]) => d.startsWith(monthPrefix)).reduce((a, [, m]) => a + m, 0));
     const xpToday = (await this.repo.xpSince(startOfLocalDay(now).toISOString())).reduce((s, e) => s + e.amount, 0);
     const last7 = Array.from({ length: 7 }, (_, i) => {
       const d = addDaysKey(today, i - 6);
@@ -218,6 +250,8 @@ export class StudyService {
       xpTotal,
       level,
       streak,
+      fire,
+      minutesMonth,
       xpToday,
       minutesToday: Math.round(minutesByDay.get(today) ?? 0),
       dailyGoalMinutes,
@@ -286,3 +320,7 @@ function startOfLocalDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+/** Dias até uma questão errada voltar: 1, 2, 4 e no máximo 7 (cresce a cada erro seguido). */
+export function mistakeDelayDays(wrongsInARow: number): number {
+  return Math.min(7, 2 ** Math.max(0, wrongsInARow - 1));
+}

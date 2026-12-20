@@ -132,3 +132,27 @@ describe('PracticeSession', () => {
     expect(s.score).toBe(0.5);
   });
 });
+
+describe('revisão dos erros', () => {
+  it('questão errada volta depois de 1 dia e sai da fila quando acerta', async () => {
+    const { repo } = await memoryRepo();
+    const tree = await sampleTree(repo);
+    let now = new Date('2026-03-02T10:00:00');
+    const study = new StudyService(repo, () => now);
+    const q1 = tree.questions[0]!;
+    const opts = { context: 'lesson' as const, sessionId: null, timeMs: 1000, hintsUsed: 0, firstTry: true };
+    await study.answer(q1, { type: 'short_answer', text: 'errado' }, opts);
+    expect((await study.mistakesQueue()).due).toBe(0); // ainda não passou 1 dia
+    expect((await study.mistakesQueue()).waiting).toBe(1);
+    now = new Date('2026-03-03T10:30:00');
+    const r = await study.mistakesQueue();
+    expect(r.questions.map((x) => x.id)).toEqual([q1.id]);
+    await study.answer(q1, { type: 'short_answer', text: 'mitocôndria' }, { ...opts, firstTry: false });
+    now = new Date('2026-03-10T10:00:00');
+    expect((await study.mistakesQueue()).due).toBe(0);
+  });
+  it('quanto mais erra em seguida, mais espera (até 7 dias)', async () => {
+    const { mistakeDelayDays } = await import('../src');
+    expect([1, 2, 3, 4, 5].map(mistakeDelayDays)).toEqual([1, 2, 4, 7, 7]);
+  });
+});

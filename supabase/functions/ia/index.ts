@@ -11,6 +11,10 @@
 //   SQ_PREMIUM_REQUESTS / SQ_PREMIUM_TOKENS      plano Premium (padrão 200 / 400000)
 //   SQ_PROFESSOR_REQUESTS / SQ_PROFESSOR_TOKENS  plano Professor (padrão 400 / 800000)
 //   SQ_PREMIUM_URL     opcional, site de venda mostrado quando o grátis acaba (padrão: o site do Premium)
+//   SQ_VISION_MODEL    opcional, modelo que lê fotos (redação por foto). Padrão qwen/qwen3.8-27b
+//
+// Foto (redação por foto): o app manda "image" (data URL JPEG/PNG/WebP, até ~4 MB). A foto vai só para o
+// Groq ler o texto e não é guardada.
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -18,6 +22,8 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const MODEL = Deno.env.get('SQ_MODEL') || 'openai/gpt-oss-120b';
 const FALLBACK = Deno.env.get('SQ_FALLBACK_MODEL') || 'openai/gpt-oss-20b';
+const VISION_MODEL = Deno.env.get('SQ_VISION_MODEL') || 'qwen/qwen3.8-27b';
+const MAX_IMAGE_CHARS = 5_500_000;
 const env = (k: string, d: number) => Number(Deno.env.get(k) || d);
 const LIMITS = {
   free: { req: env('SQ_DAILY_REQUESTS', 20), tok: env('SQ_DAILY_TOKENS', 60000) },
@@ -59,7 +65,7 @@ async function currentUser(auth: string): Promise<string | null> {
 }
 
 interface Msg { role: 'user' | 'assistant'; content: string }
-interface Req { system?: string; messages: Msg[]; maxTokens: number; temperature?: number; json?: boolean }
+interface Req { system?: string; messages: Msg[]; maxTokens: number; temperature?: number; json?: boolean; image?: string }
 
 function parseBody(b: unknown): Req | string {
   const x = b as Partial<Req>;
@@ -72,11 +78,24 @@ function parseBody(b: unknown): Req | string {
   if (chars > MAX_CHARS) return 'Texto grande demais para a IA do Study Quest. Divida a lição em partes menores.';
   const maxTokens = Math.min(Math.max(1, Math.floor(Number(x.maxTokens) || 0)), MAX_OUT);
   const temperature = typeof x.temperature === 'number' && x.temperature >= 0 && x.temperature <= 1.5 ? x.temperature : 0.4;
-  return { system: typeof x.system === 'string' ? x.system : undefined, messages: x.messages, maxTokens, temperature, json: !!x.json };
+  let image: string | undefined;
+  if (x.image !== undefined) {
+    if (typeof x.image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.image)) return 'Foto inválida. Use JPG, PNG ou WebP.';
+    if (x.image.length > MAX_IMAGE_CHARS) return 'Foto grande demais. Tente uma foto menor.';
+    if (x.messages[x.messages.length - 1]?.role !== 'user') return 'Pedido inválido.';
+    image = x.image;
+  }
+  return { system: typeof x.system === 'string' ? x.system : undefined, messages: x.messages, maxTokens, temperature, json: !!x.json, image };
 }
 
 async function callGroq(model: string, req: Req, key: string) {
-  const messages = [...(req.system ? [{ role: 'system', content: req.system }] : []), ...req.messages];
+  const msgs: { role: string; content: unknown }[] = req.messages.map((m) => ({ role: m.role, content: m.content }));
+  if (req.image) {
+    // A foto vai junto da última mensagem do aluno.
+    const last = msgs[msgs.length - 1]!;
+    last.content = [{ type: 'text', text: String(last.content) }, { type: 'image_url', image_url: { url: req.image } }];
+  }
+  const messages = [...(req.system ? [{ role: 'system', content: req.system }] : []), ...msgs];
   const body: Record<string, unknown> = { model, messages, max_tokens: req.maxTokens, temperature: req.temperature };
   if (req.json) body.response_format = { type: 'json_object' };
   const ctrl = new AbortController();
@@ -135,10 +154,11 @@ Deno.serve(async (request) => {
   let tokens = 0;
   let ok = false;
   try {
-    let res = await callGroq(MODEL, req, key);
-    let model = MODEL;
-    // Limite do Groq no modelo principal: o modelo reserva tem uma cota separada.
-    if ((res.status === 429 || res.status === 503) && FALLBACK && FALLBACK !== MODEL) {
+    const main = req.image ? VISION_MODEL : MODEL;
+    let res = await callGroq(main, req, key);
+    let model = main;
+    // Limite do Groq no modelo principal: o modelo reserva tem uma cota separada (só para texto).
+    if (!req.image && (res.status === 429 || res.status === 503) && FALLBACK && FALLBACK !== MODEL) {
       await res.body?.cancel();
       res = await callGroq(FALLBACK, req, key);
       model = FALLBACK;
@@ -157,7 +177,8 @@ Deno.serve(async (request) => {
     if (choice?.finish_reason === 'length') {
       return fail(502, 'invalid_response', 'A resposta da IA foi cortada no meio (limite de tokens). Tente de novo.', { usage });
     }
-    const text = String(choice?.message?.content ?? '');
+    // Modelos que pensam em voz alta (<think>…</think>): só a resposta final vai para o app.
+    const text = String(choice?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     if (!text.trim()) return fail(502, 'invalid_response', 'A IA devolveu uma resposta vazia. Tente de novo.', { usage });
     ok = true;
     return reply(200, {
