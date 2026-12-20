@@ -33,6 +33,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Assinatura dos webhooks da Kiwify
+        run: node --experimental-strip-types supabase/functions/kiwify/verify.test.ts
       - name: Dependências do Tauri (Linux)
         run: |
           sudo apt-get update

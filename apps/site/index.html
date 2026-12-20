@@ -187,7 +187,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
       <a class="btn sec" id="cr" href="#">Assinar Professor</a>
     </div>
   </div>
-  <p class="note">Por enquanto o Premium está em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
+  <p class="note" id="nota-teste">Por enquanto o Premium está em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
 </div></section>
 
 <section class="band activate" id="ativar"><div class="wrap">
@@ -243,10 +243,13 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
 
 <script>
 {
-  // Cole aqui os links de checkout dos produtos criados na Kiwify (pay.kiwify.com.br/...). Vazio = botão "Em breve".
+  // VENDA DESLIGADA: todo "Assinar Premium" abre o checkout de TESTE (não cobra nada).
+  // Para ligar a venda (veja PREMIUM.md): cole os links da Kiwify em CHECKOUT e troque VENDA_LIGADA para true.
+  const VENDA_LIGADA = false;
+  // Links de checkout dos produtos criados na Kiwify (pay.kiwify.com.br/...). Com a venda ligada, vazio = "Em breve".
   const CHECKOUT = { premiumMensal: '', premiumAnual: '', professorMensal: '', professorAnual: '' };
-  // Enquanto não há link da Kiwify, "Assinar Premium" abre o checkout de TESTE do app no navegador (não cobra nada).
   const TEST_CHECKOUT = 'app/#/premium/assinar';
+  if (VENDA_LIGADA) document.getElementById('nota-teste').hidden = true;
   const PRICE = { premium: { m: 9.9, a: 79 }, professor: { m: 29, a: 239 } };
   const FREE = ['Metas, sequência de dias, XP e conquistas', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'IA do Study Quest: até 20 pedidos por dia', '1 redação ENEM corrigida e 1 simulado ENEM por semana'];
   const PREM = ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia, 10 vezes mais', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas: matéria mais fraca, acerto por trilha e tempo por dia', 'Correção de redação ENEM e simulados ENEM ilimitados (no grátis, 1 de cada por semana)', 'Ouvir a lição em voz alta', 'Escolha a cor do app: azul, roxo, laranja ou rosa', 'Avatares exclusivos e moldura dourada no perfil', 'Vale no computador e no celular com a mesma conta'];
@@ -266,7 +269,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
       const v = PRICE[k];
       $(p).innerHTML = annual ? brl(v.a) + ' <small>/ano</small>' : brl(v.m) + ' <small>/mês</small>';
       $(a).textContent = annual ? 'Sai por ' + brl(Math.round((v.a / 12) * 100) / 100) + ' por mês' : 'ou ' + brl(v.a) + ' por ano';
-      link($(c), CHECKOUT[k + (annual ? 'Anual' : 'Mensal')] || (k === 'premium' ? TEST_CHECKOUT : ''), label);
+      link($(c), VENDA_LIGADA ? CHECKOUT[k + (annual ? 'Anual' : 'Mensal')] : (k === 'premium' ? TEST_CHECKOUT : ''), label);
     }
   }
   $('bm').addEventListener('click', () => show(false));
