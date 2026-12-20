@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fmtMin } from '@sq/core';
 import { useProfile } from '../lib/settings';
+import { nameProblem } from '../lib/names';
 import { Button, Field, Input, Logo, cx } from '../ui/kit';
 
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -21,6 +22,7 @@ export function Onboarding() {
         <div className="space-y-5">
           <Field label="Como você quer ser chamado?">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome ou apelido" autoFocus maxLength={40} />
+            {nameProblem(name) && <p className="mt-1 text-sm text-danger-400">{nameProblem(name)}</p>}
           </Field>
           <Field group label="Meta diária de estudo" hint="Você pode mudar isso a qualquer momento. A sequência conta os dias em que a meta é cumprida.">
             <div className="flex flex-wrap gap-2">
@@ -44,7 +46,7 @@ export function Onboarding() {
             Seus dados ficam salvos <b>somente neste computador</b>. Nenhum material é enviado para a internet sem que você peça
             (por exemplo, ao gerar exercícios com uma IA que você mesmo configurar).
           </p>
-          <Button size="lg" className="w-full" onClick={() => save({ name: name.trim(), dailyGoalMinutes: goal, restWeekdays: rest, onboarded: true })}>
+          <Button size="lg" className="w-full" disabled={!!nameProblem(name)} onClick={() => save({ name: name.trim(), dailyGoalMinutes: goal, restWeekdays: rest, onboarded: true })}>
             Começar
           </Button>
         </div>

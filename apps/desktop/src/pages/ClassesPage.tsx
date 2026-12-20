@@ -1,3 +1,4 @@
+import { nameProblem } from '../lib/names';
 import { approvedPhotos } from '../lib/photo';
 import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
@@ -56,7 +57,8 @@ export function AuthForm() {
       if (r.needsConfirmation) setSent(true);
     },
   });
-  const valid = email.includes('@') && password.length >= 6 && (mode === 'in' || (name.trim() && consent));
+  const badName = mode === 'up' ? nameProblem(name) : null;
+  const valid = email.includes('@') && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
   if (sent) {
     return (
       <Card>
@@ -76,7 +78,7 @@ export function AuthForm() {
         ))}
       </div>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (valid) go.mutate(); }}>
-        {mode === 'up' && <Field label="Seu nome (aparece para o professor)"><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>}
+        {mode === 'up' && <Field label="Seu nome ou apelido (aparece para o professor)" hint={badName ? <span className="text-danger-400">{badName}</span> : undefined}><Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>}
         <Field label="E-mail"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" /></Field>
         <Field label="Senha" hint={mode === 'up' ? 'Pelo menos 6 caracteres.' : undefined}>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />

@@ -1,3 +1,4 @@
+import { nameProblem } from '../lib/names';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -111,7 +112,7 @@ function JoinCard({ xp, avatar, frame }: { xp: number; avatar: string; frame: st
     <Card className="space-y-4 p-5">
       <p className="text-sm text-ink-300">Entre no ranking para comparar seu XP com estudantes do Brasil e do seu estado. Aparecem seu apelido, estado, categoria, XP, avatar e sua foto, se ela já foi aprovada. Use um apelido, não o seu nome completo.</p>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Apelido"><Input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Ex.: MiguelSQ" /></Field>
+        <Field label="Apelido" hint={nameProblem(nickname) ? <span className="text-danger-400">{nameProblem(nickname)}</span> : undefined}><Input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Ex.: MiguelSQ" /></Field>
         <Field label="Estado">
           <Select value={state} onChange={(e) => setState(e.target.value)}>{UFS.map((u) => <option key={u} value={u}>{u}</option>)}</Select>
         </Field>
@@ -119,7 +120,7 @@ function JoinCard({ xp, avatar, frame }: { xp: number; avatar: string; frame: st
           <Select value={category} onChange={(e) => setCategory(e.target.value as CategoryId)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select>
         </Field>
       </div>
-      <Button loading={join.isPending} disabled={!nickname.trim()} onClick={() => join.mutate()}>Entrar no ranking com {xp.toLocaleString('pt-BR')} XP</Button>
+      <Button loading={join.isPending} disabled={!nickname.trim() || !!nameProblem(nickname)} onClick={() => join.mutate()}>Entrar no ranking com {xp.toLocaleString('pt-BR')} XP</Button>
     </Card>
   );
 }
