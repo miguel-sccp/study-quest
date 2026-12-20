@@ -2,6 +2,7 @@
 
 ## Não lançado
 ### Adicionado
+- Códigos de presente do Premium mais seguros: o servidor guarda só o hash de cada código (12 letras e números, como ABCD-EFGH-2345), cada código vale uma vez, e cada conta tem limite de tentativas erradas. O campo fica em Configurações → Premium → Resgatar código.
 - Versão web instalável na tela de início (iPhone: Compartilhar → Adicionar à Tela de Início; Android: Instalar app), com o ícone do Study Quest e abrindo em tela cheia, sem a barra do navegador.
 
 ### Corrigido
