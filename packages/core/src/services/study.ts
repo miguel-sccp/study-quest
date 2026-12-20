@@ -16,7 +16,7 @@ import { initialConceptState, MASTERY_TARGETS, reachedTarget, updateMastery } fr
 import { ACHIEVEMENTS, earnedAchievements, type AchievementDef, type AchievementStats } from '../engine/achievements';
 import { computeLessonStatuses, PASS_SCORE, BOSS_PASS_SCORE, type UnitView } from '../engine/progression';
 import { isDue, reviewPriority, scheduleReview } from '../engine/srs';
-import { computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
+import { computeFireStreak, computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
 import type { Repo, TrackTree } from '../storage/repo';
 import { addDaysKey, localDayKey } from '../util/dates';
 import { newId, nowIso } from '../util/id';
@@ -209,6 +209,10 @@ export class StudyService {
     }
     const goalDays = new Set([...minutesByDay].filter(([, m]) => m >= dailyGoalMinutes).map(([d]) => d));
     const streak = computeStreak(goalDays, today, new Set(restWeekdays));
+    const studyDays = new Set([...minutesByDay].filter(([, m]) => m >= 1).map(([d]) => d));
+    const fire = computeFireStreak(studyDays, today, new Set(restWeekdays));
+    const monthPrefix = today.slice(0, 7);
+    const minutesMonth = Math.round([...minutesByDay].filter(([d]) => d.startsWith(monthPrefix)).reduce((a, [, m]) => a + m, 0));
     const xpToday = (await this.repo.xpSince(startOfLocalDay(now).toISOString())).reduce((s, e) => s + e.amount, 0);
     const last7 = Array.from({ length: 7 }, (_, i) => {
       const d = addDaysKey(today, i - 6);
@@ -218,6 +222,8 @@ export class StudyService {
       xpTotal,
       level,
       streak,
+      fire,
+      minutesMonth,
       xpToday,
       minutesToday: Math.round(minutesByDay.get(today) ?? 0),
       dailyGoalMinutes,

@@ -135,7 +135,7 @@ function Sidebar() {
         </NavLink>
         <div className="flex items-baseline justify-between text-[13px]">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
-          <span className="text-ink-400" title="Sequência de dias com a meta cumprida">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+          <span className="text-ink-400" title="Ofensiva: dias de estudo seguidos (só zera no 3º dia sem estudar)">🔥 {s?.fire?.count ?? 0}</span>
         </div>
         <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
         <div className="mt-2 text-xs text-ink-400">
@@ -248,7 +248,7 @@ function MorePage() {
       <div className="rounded-2xl bg-ink-850 p-4">
         <div className="flex items-baseline justify-between text-sm">
           <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
-          <span className="text-ink-400">{s?.streak ?? 0} {s?.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+          <span className="text-ink-400">🔥 {s?.fire?.count ?? 0}</span>
         </div>
         <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
       </div>

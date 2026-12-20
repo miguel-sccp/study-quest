@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
-import { useProfile } from '../lib/settings';
+import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 
@@ -19,6 +19,7 @@ export function Dashboard() {
   const todayItems = summaries.flatMap((s) => (s.status?.todayItems ?? []).map((i) => ({ ...i, summary: s })));
   const recs = recommendations(summaries, reviewDue);
   const goalPct = stats.minutesToday / Math.max(1, stats.dailyGoalMinutes);
+  const monthGoalMin = (profile.monthlyGoalHours ?? DEFAULT_MONTHLY_GOAL_HOURS) * 60;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
@@ -29,11 +30,15 @@ export function Dashboard() {
           <p className="mt-1 text-[15px] text-ink-400">{subtitle(stats.minutesToday, stats.dailyGoalMinutes, todayItems.filter((i) => !i.done).length)}</p>
         </div>
         <div className="flex items-center gap-8">
-          <Stat value={`${stats.streak} ${stats.streak === 1 ? 'dia' : 'dias'}`} label="seguidos" />
+          <FireStat fire={stats.fire} />
           <Stat value={`${stats.xpToday} XP`} label="hoje" />
           <div className="flex items-center gap-3">
             <Ring value={goalPct} size={48} stroke={5} color={stats.goalMetToday ? 'var(--color-xp-500)' : undefined} />
             <Stat value={`${stats.minutesToday} min`} label={`de ${stats.dailyGoalMinutes} hoje`} />
+          </div>
+          <div className="flex items-center gap-3">
+            <Ring value={stats.minutesMonth / Math.max(1, monthGoalMin)} size={48} stroke={5} color={stats.minutesMonth >= monthGoalMin ? 'var(--color-xp-500)' : undefined} />
+            <Stat value={fmtMin(stats.minutesMonth)} label={`de ${fmtMin(monthGoalMin)} no mês`} />
           </div>
         </div>
       </header>
@@ -238,4 +243,19 @@ function recommendations(summaries: TrackSummary[], reviewDue: number) {
   }
   if (reviewDue >= 5) out.push({ text: 'Revisar agora ajuda a fixar o que você aprendeu antes de esquecer.', link: { to: '/revisar', label: 'Fazer revisão' } });
   return out.slice(0, 4);
+}
+
+/** Ofensiva (foguinho): dias de estudo seguidos, que só zera no 3º dia sem estudar. */
+function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: number } }) {
+  const hint = fire.count === 0 ? 'estude hoje para acender'
+    : fire.missed === 0 ? (fire.daysLeft >= 3 ? 'de ofensiva' : 'de ofensiva · estude hoje')
+    : `de ofensiva · ${fire.daysLeft === 0 ? 'estude hoje para não perder' : `estude em até ${fire.daysLeft} ${fire.daysLeft === 1 ? 'dia' : 'dias'}`}`;
+  return (
+    <div title="A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.">
+      <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
+        <span aria-hidden className={cx(fire.count === 0 && 'grayscale opacity-50')}>🔥</span>{fire.count}
+      </div>
+      <div className="text-[13px] text-ink-400">{hint}</div>
+    </div>
+  );
 }

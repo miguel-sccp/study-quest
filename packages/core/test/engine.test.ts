@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeLessonStatuses, computeStreak, initialConceptState, levelFromXp, reachedTarget, retrievability,
+  computeLessonStatuses, computeStreak, computeFireStreak, initialConceptState, levelFromXp, reachedTarget, retrievability,
   scheduleReview, updateMastery, xpForAnswer, type Lesson, type LessonProgress, type Unit,
 } from '../src';
 
@@ -109,4 +109,31 @@ describe('progression', () => {
     expect(computeLessonStatuses(units, p, strong).get('c')).toBe('available');
   });
   function base() { return { conceptId: 'c1', mastery: 0, stability: 0, dueAt: null, lastReviewAt: null, reps: 0, lapses: 0, distinctCorrect: 0 }; }
+});
+
+describe('ofensiva (foguinho)', () => {
+  const set = (...d: string[]) => new Set(d);
+  it('conta dias de estudo seguidos e aguenta até 2 dias sem estudar', () => {
+    // 1, 2, (3 e 4 sem estudo), 5 → continua: 3 dias de estudo
+    expect(computeFireStreak(set('2026-03-01', '2026-03-02', '2026-03-05'), '2026-03-05').count).toBe(3);
+  });
+  it('zera no 3º dia seguido sem estudo', () => {
+    expect(computeFireStreak(set('2026-03-01', '2026-03-02', '2026-03-06'), '2026-03-06').count).toBe(1);
+    expect(computeFireStreak(set('2026-03-01'), '2026-03-05').count).toBe(0);
+  });
+  it('hoje sem estudar ainda não perde, e diz quantos dias faltam', () => {
+    const r = computeFireStreak(set('2026-03-01', '2026-03-02'), '2026-03-03');
+    expect(r.count).toBe(2);
+    expect(r.daysLeft).toBe(2);
+    const r2 = computeFireStreak(set('2026-03-01', '2026-03-02'), '2026-03-04');
+    expect(r2.count).toBe(2);
+    expect(r2.daysLeft).toBe(1);
+  });
+  it('dia de descanso não conta como falta', () => {
+    // 2026-03-01 é domingo; descanso aos domingos
+    expect(computeFireStreak(set('2026-02-26', '2026-02-27', '2026-03-02'), '2026-03-02', new Set([0])).count).toBe(3);
+  });
+  it('sem estudo nenhum: zero', () => {
+    expect(computeFireStreak(new Set(), '2026-03-02').count).toBe(0);
+  });
 });
