@@ -30,3 +30,18 @@ describe('questões de provas reais', () => {
     }
   });
 });
+
+describe('banco do Enem 2023', () => {
+  it('20 questões sem repetir, 9 de natureza e 11 de matemática', () => {
+    const nums = REAL_QUESTIONS.map((x) => `${x.source.exam}-${x.source.year}-${x.source.number}`);
+    expect(new Set(nums).size).toBe(REAL_QUESTIONS.length);
+    expect(REAL_QUESTIONS.filter((x) => x.area === 'natureza')).toHaveLength(9);
+    expect(REAL_QUESTIONS.filter((x) => x.area === 'matematica')).toHaveLength(11);
+  });
+  it('gabarito oficial conferido em algumas questões', () => {
+    const letter = (n: number) => 'ABCDE'[REAL_QUESTIONS.find((x) => x.source.number === n)!.correct];
+    expect(letter(141)).toBe('E'); // 300 de 800 cartões = 3/8
+    expect(letter(142)).toBe('A'); // 112 500 L para 750 pessoas-dia = 150 L; economia de 50 L
+    expect(letter(159)).toBe('D'); // 10^6 larvas = 100 × 10^4 → 4 × 3 dias
+  });
+});
