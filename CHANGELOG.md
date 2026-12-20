@@ -1,6 +1,11 @@
 # Changelog
 
-## Não lançado
+## Não lançado (0.2.0 alfa)
+A 0.2.0 alfa marca o fim da fase 0.1: o app está quase completo para o teste com turmas de verdade.
+
+### Mudado
+- IA do Study Quest no plano grátis: até 7 usos por dia (antes 20). O Premium continua com 200 por dia.
+
 ### Adicionado
 - Abertura do app: "Study Quest" entra na tela com o gatinho ao lado (preto no tema escuro, branco no claro), um somzinho começa baixinho e cresce até um "pim", o gatinho fica laranja e a tela inicial aparece. Toque para pular.
 - Gatinho mascote (versão provisória) no início, ao lado do foguinho: preto ou branco com a ofensiva apagada, laranja quando ela acende, mais laranja quanto maior a ofensiva, até virar o gato de fogo aos 30 dias.
