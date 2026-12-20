@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Crown, Info, Lock, PenLine } from 'lucide-react';
+import { Camera, Crown, Info, Lock, PenLine } from 'lucide-react';
 import { ENEM_COMPETENCIES, ESSAY_MAX_CHARS, ESSAY_MIN_WORDS, countWords } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { FREE_PER_WEEK, gradeEssay, useEssays, useRefreshEnem, useWeeklyGate, type EssayRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
+import { photoToDataUrl, transcribeEssayPhoto } from '../lib/essayPhoto';
 import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { GUESSED_THEMES, PAST_ENEM_THEMES, decodeChoice, encodeChoice, themeText, type ThemeChoice } from '../lib/essayThemes';
 
@@ -24,6 +25,15 @@ export function EssayPage() {
   const [text, setText] = useState('');
   const [open, setOpen] = useState<EssayRecord | null>(null);
   const words = countWords(text);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const readPhoto = useMutation({
+    mutationFn: async (file: File) => transcribeEssayPhoto(await photoToDataUrl(file)),
+    onSuccess: (t) => {
+      setText(t.slice(0, ESSAY_MAX_CHARS));
+      toast('Pronto! Confira o texto lido e arrume o que a IA leu errado antes de corrigir.');
+    },
+    onError: (e) => toast(aiErrorText(e), 'danger'),
+  });
 
   const grade = useMutation({
     mutationFn: () => gradeEssay(repo, router, theme, text),
@@ -71,6 +81,12 @@ export function EssayPage() {
           {choice.kind === 'palpite' && (
             <p className="flex gap-2 text-sm text-ink-300"><Info className="mt-0.5 size-4 shrink-0" /> <span><b>Palpite:</b> {theme}. É um assunto em debate escolhido para treinar, não um tema oficial nem uma previsão garantida.</span></p>
           )}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3">
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPhoto.mutate(f); }} />
+            <Button size="sm" variant="secondary" loading={readPhoto.isPending} disabled={!aiSupported} onClick={() => photoInput.current?.click()}><Camera className="size-4" /> {readPhoto.isPending ? 'Lendo a foto…' : 'Ler redação de uma foto'}</Button>
+            <span className="min-w-0 flex-1 text-xs text-ink-400">Escreveu no papel? Tire uma foto da folha e a IA passa o texto para cá. A foto não é guardada, e ler a foto não gasta a correção da semana.</span>
+          </div>
           <Field label="Sua redação" hint={<span className={cx(words < ESSAY_MIN_WORDS && 'text-danger-400')}>{words} palavras{words < ESSAY_MIN_WORDS ? ` (mínimo ${ESSAY_MIN_WORDS})` : ''} · o ENEM pede de 7 a 30 linhas</span>}>
             <Textarea value={text} onChange={(e) => setText(e.target.value.slice(0, ESSAY_MAX_CHARS))} rows={16} placeholder="Introdução, desenvolvimento e conclusão com proposta de intervenção…" className="leading-relaxed" />
           </Field>
