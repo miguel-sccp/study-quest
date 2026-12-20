@@ -47,79 +47,49 @@ filtro por categoria (Geral, Linguagens, Matemática, Natureza, Humanas, Redaç�
 apelido, estado e categoria. Mostra avatar, moldura e a foto só se aprovada. O XP é contado no aparelho, então
 o servidor aceita no máximo 200.000 na primeira vez e depois até 3.000 por dia.
 
-## Depois: venda pela Kiwify
+## Depois: venda pela Kiwify (pronta, desligada)
 
-O código do Premium já está pronto: a tabela e as funções no Supabase, o webhook da Kiwify
-(`supabase/functions/kiwify`), a tela do Premium no app e a seção de planos do site.
-Falta só ligar as peças, nesta ordem.
+Já está tudo pronto e desligado: as tabelas e funções do Premium no Supabase (aplicadas em 19/12/2026),
+a função `kiwify` que recebe os avisos de compra e confere a assinatura, a tela do Premium no app e a
+seção de planos do site. Enquanto `VENDA_LIGADA = false` no site e `free_enabled = true` no banco, todo
+mundo usa o checkout de teste. Nada cobra ninguém.
 
-## 1. Criar as tabelas no Supabase
+### Quando você criar a conta na Kiwify
 
-No painel do projeto, abra **SQL Editor**, cole todo o arquivo
-`supabase/migrations/20261210000000_premium.sql` e clique em **Run**.
+1. **Abrir e verificar a conta** na Kiwify no nome de quem vai receber (é a Kiwify que pede os documentos).
+2. **Criar os produtos** (assinaturas). Preços que o site mostra (mude em `PRICE` no `apps/site/index.html`):
 
-Isso cria `premium_access` (quem tem Premium e até quando) e `premium_codes` (códigos de presente),
-e as funções `premium_grant`, `premium_revoke`, `premium_plan_for`, `redeem_premium_code` e
-`create_premium_codes`. O script pode rodar de novo sem estragar nada.
+   | Produto | Mensal | Anual |
+   |---|---|---|
+   | Study Quest Premium | R$ 9,90 | R$ 79 |
+   | Study Quest Professor | R$ 29 | R$ 239 |
 
-Para conferir:
+   O nome do produto do professor precisa ter a palavra **professor**: é assim que a função sabe o plano.
+3. **Criar o webhook** na Kiwify (Apps → Webhooks):
+   - URL: `https://kajvgoomxwnlutcnzrnc.supabase.co/functions/v1/kiwify`
+   - Eventos: Compra aprovada, Assinatura renovada, Reembolso, Chargeback, Assinatura cancelada,
+     Assinatura atrasada.
+4. **Cadastrar o segredo** no Supabase (Edge Functions → Secrets). Você mesmo cola o valor; ninguém mais
+   precisa ver. Um dos dois, conforme o que a sua conta da Kiwify mostrar:
+   - `KIWIFY_PUBLIC_KEY`: a chave pública dos webhooks (texto que começa com `-----BEGIN PUBLIC KEY-----`),
+     para a assinatura nova (cabeçalho `x-kiwify-digital-signature`, Ed25519).
+   - `KIWIFY_TOKEN`: o token do webhook, para a assinatura antiga (`?signature=` na URL).
+5. **Publicar a função de novo** (`supabase functions deploy kiwify`), porque a versão nova entende os dois
+   jeitos de assinatura.
+6. **Testar** com o botão de teste da Kiwify e olhar os logs da função `kiwify`: 200 = certo;
+   401 = assinatura não bateu (segredo errado); 503 = falta o segredo.
+7. **Ligar a venda:**
+   - No site (`apps/site/index.html`): cole os links `pay.kiwify.com.br/...` em `CHECKOUT` e troque
+     `VENDA_LIGADA` para `true`. O merge na `main` publica o site de novo.
+   - No banco: `update public.premium_config set free_enabled = false;` (o app volta a mostrar
+     "Assinar Premium" e abre o site; quem ativou o teste fica com o Premium até a data que tinha).
 
-```sql
-select to_regclass('public.premium_access'), to_regclass('public.premium_codes');
-```
+A pessoa compra com um e-mail na Kiwify e entra no app com o **mesmo e-mail**: o Premium aparece sozinho.
 
-## 2. Testar com um código (sem Kiwify)
-
-Ainda no SQL Editor:
+### Códigos de presente (já funcionam)
 
 ```sql
 select * from public.create_premium_codes(1, 7, 'premium', 'teste');
 ```
 
-No app, entre na sua conta, abra **Configurações → Premium**, digite o código e confira se o
-plano muda para Premium por 7 dias.
-
-## 3. Criar os produtos na Kiwify
-
-Crie as assinaturas na Kiwify (o site mostra estes preços; mude em `PRICE` no
-`apps/site/index.html` se quiser outros):
-
-| Produto | Mensal | Anual |
-|---|---|---|
-| Study Quest Premium | R$ 9,90 | R$ 79 |
-| Study Quest Professor | R$ 29 | R$ 239 |
-
-O nome do produto do professor precisa ter a palavra **professor**: é assim que o webhook sabe
-qual plano liberar.
-
-## 4. Ligar o webhook
-
-1. Na Kiwify: **Apps → Webhooks → Criar webhook**
-   - URL: `https://kajvgoomxwnlutcnzrnc.supabase.co/functions/v1/kiwify`
-   - Eventos: Compra aprovada, Assinatura renovada, Reembolso, Chargeback, Assinatura cancelada,
-     Assinatura atrasada
-   - Token: copie o token que aparece no formulário (se a Kiwify deixar digitar, use um texto
-     longo e aleatório).
-2. No Supabase: **Edge Functions → Secrets → Add secret**, nome `KIWIFY_TOKEN`, valor = esse
-   mesmo token.
-3. Use o botão de teste da Kiwify. Nos logs da função `kiwify` deve aparecer uma resposta 200.
-   Se aparecer 401 ("Assinatura inválida"), o token do Supabase não é o mesmo da Kiwify. Se
-   aparecer 503, falta o segredo `KIWIFY_TOKEN`.
-
-## 5. Colocar os links de compra no site
-
-Em `apps/site/index.html`, preencha `CHECKOUT` com os links `pay.kiwify.com.br/...` de cada
-produto. Enquanto um link estiver vazio, o botão mostra "Em breve". Ao fazer merge na `main`, o
-workflow **Site** publica a página de novo.
-
-## 6. Publicar a função `ia` de novo
-
-A função `ia` usa `premium_plan_for` para dar 200 pedidos por dia no Premium e 400 no Professor.
-Ela já funciona sem a tabela (todo mundo fica no grátis), mas depois do passo 1 ela passa a
-reconhecer o Premium sozinha. Publique de novo só se quiser o link novo do site na mensagem de
-limite: `supabase functions deploy ia`.
-
-## Reembolso e cancelamento
-
-- Reembolso ou chargeback: o Premium acaba na hora.
-- Cancelamento ou atraso: o Premium continua até o fim do período pago e depois acaba sozinho.
+A pessoa digita o código em Configurações → Premium.
