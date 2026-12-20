@@ -11,7 +11,7 @@ export function Dashboard() {
   const q = useDashboard();
   const titles = useTitles();
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
-  const { stats, summaries, reviewDue, exams } = q.data;
+  const { stats, summaries, reviewDue, mistakesDue, mistakesWaiting, exams } = q.data;
   const h = new Date().getHours();
   const greeting = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const todayRaw = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
@@ -90,6 +90,17 @@ export function Dashboard() {
                 {reviewDue > 0 && <Link to="/revisar"><Button size="sm">Revisar</Button></Link>}
               </div>
               {reviewDue === 0 && <div className="mt-2 text-[13px] text-ink-400">Nada pendente agora.</div>}
+            </Card>
+
+            <Card>
+              <div className="text-[13px] text-ink-400">Revisão dos erros</div>
+              <div className="mt-1 flex items-end justify-between gap-3">
+                <div><span className="text-[32px] font-bold leading-none tracking-tight">{mistakesDue}</span><span className="text-[15px] text-ink-400"> {mistakesDue === 1 ? 'questão' : 'questões'}</span></div>
+                {mistakesDue > 0 && <Link to="/praticar/erros?kind=mistakes"><Button size="sm">Refazer</Button></Link>}
+              </div>
+              <div className="mt-2 text-[13px] text-ink-400">
+                {mistakesDue === 0 && mistakesWaiting === 0 ? 'Nenhum erro pendente.' : mistakesWaiting > 0 ? `${mistakesWaiting} ${mistakesWaiting === 1 ? 'volta' : 'voltam'} nos próximos dias. Cada questão volta até você acertar.` : 'Cada questão volta até você acertar.'}
+              </div>
             </Card>
 
             <Card>

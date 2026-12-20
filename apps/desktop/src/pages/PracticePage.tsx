@@ -29,6 +29,10 @@ export function PracticePage({ review }: { review?: boolean }) {
       let pool: Question[] = [];
       let title = 'Prática';
       let unitIds: string[] = [];
+      if (kind === 'mistakes') {
+        const r = await study.mistakesQueue({ limit: 12 });
+        return { pool: r.questions, title: 'Revisão dos erros', concepts: await repo.getConceptStates(), goal: r.questions.length };
+      }
       if (kind === 'review_all') {
         const r = await study.reviewQueue({ limit: 12 });
         return { pool: r.questions, title: 'Revisão espaçada', concepts: await repo.getConceptStates(), goal: r.questions.length };
@@ -69,7 +73,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
 
   async function finish(r: QuizResult) {
     let bonus = 0;
-    if (r.answered >= 3 && (kind === 'review' || kind === 'review_all' || kind === 'final_review')) {
+    if (r.answered >= 3 && (kind === 'review' || kind === 'review_all' || kind === 'final_review' || kind === 'mistakes')) {
       await repo.addXp([{ id: newId('xp_'), amount: XP.reviewCompleted, reason: 'review_completed', refId: planItem ?? kind, createdAt: nowIso() }]);
       bonus += XP.reviewCompleted;
     }
@@ -89,11 +93,13 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       <div className="mx-auto max-w-lg px-6 py-16">
         <Empty
           icon={kind === 'review_all' ? <CheckCircle2 className="size-10 text-brand-400" /> : <RotateCcw className="size-10" />}
-          title={kind === 'review_all' ? 'Nada para revisar agora' : 'Ainda não há questões aqui'}
+          title={kind === 'review_all' ? 'Nada para revisar agora' : kind === 'mistakes' ? 'Nenhum erro para refazer agora' : 'Ainda não há questões aqui'}
           action={<Button onClick={back}>Voltar</Button>}
         >
           {kind === 'review_all'
             ? 'As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!'
+            : kind === 'mistakes'
+            ? 'As questões que você errou voltam aqui depois de alguns dias, até você acertar.'
             : 'Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.'}
         </Empty>
       </div>
@@ -121,7 +127,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       pool={data.pool}
       concepts={data.concepts}
       goal={data.goal}
-      context={kind.startsWith('review') || kind === 'final_review' ? 'review' : 'lesson'}
+      context={kind.startsWith('review') || kind === 'final_review' || kind === 'mistakes' ? 'review' : 'lesson'}
       sessionId={timer.sessionId.current}
       onFinish={finish}
       header={<button aria-label="Sair" onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
