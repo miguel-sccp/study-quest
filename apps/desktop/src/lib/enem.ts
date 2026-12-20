@@ -8,7 +8,10 @@ import { usePlan } from './premium';
 /** Redações corrigidas e simulados ENEM ficam só no aparelho (tabela de configurações). */
 export interface EssayRecord { id: string; createdAt: string; theme: string; essay: string; grade: EssayGrade }
 export interface EnemMockRecord {
-  id: string; createdAt: string; areas: EnemArea[]; questions: EnemQuestion[];
+  id: string; createdAt: string; areas: EnemArea[];
+  /** 'real' = questões de provas oficiais (lib/realExams.ts); sem valor = criadas pela IA. */
+  kind?: 'ia' | 'real';
+  questions: (EnemQuestion & { source?: { exam: string; year: number; booklet?: string; number: number; url: string } })[];
   answers: (number | null)[]; finishedAt: string | null; timeMs: number;
 }
 

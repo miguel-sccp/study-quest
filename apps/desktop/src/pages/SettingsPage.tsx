@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { Check, Cloud, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { useApp } from '../lib/app';
@@ -8,7 +8,8 @@ import { useProfile } from '../lib/settings';
 import { AVATARS, FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
 import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
-import { useSession } from '../lib/cloud';
+import { cloudConfigured, useSession } from '../lib/cloud';
+import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
@@ -25,6 +26,7 @@ export function SettingsPage() {
       <ProfileSettings />
       <PremiumSettings />
       <AiSettings />
+      <SyncSettings />
       <BackupSettings />
       <UpdateSettings />
       <PrivacyInfo />
@@ -201,6 +203,53 @@ function ProfileSettings() {
   );
 }
 
+function SyncSettings() {
+  const { repo, flush } = useApp();
+  const { session } = useSession();
+  const status = useSyncStatus();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!cloudConfigured || !session) return null;
+  const userId = session.user.id;
+  async function run(force?: 'conta' | 'aparelho') {
+    setBusy(true);
+    const s = await syncNow(repo, flush, userId, force);
+    await qc.invalidateQueries();
+    setBusy(false);
+    if (s.state === 'error') toast(s.message ?? 'Não deu para sincronizar.', 'danger');
+    else if (s.message && s.state === 'ok') toast(s.message);
+  }
+  return (
+    <section>
+      <SectionTitle>Progresso na conta</SectionTitle>
+      <Card className="space-y-3">
+        <p className="text-sm text-ink-300">
+          Seu progresso fica salvo na sua conta e aparece igual em qualquer aparelho em que você entrar. Só a sua conta vê essa cópia.
+          O texto dos PDFs e as IAs configuradas ficam só em cada aparelho.
+        </p>
+        <p className="flex items-center gap-2 text-sm">
+          <Cloud className="size-4 text-ink-400" />
+          {status.state === 'syncing' ? 'Sincronizando…'
+            : status.state === 'ok' ? `Tudo salvo${status.at ? ` às ${new Date(status.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}.`
+            : status.state === 'error' ? status.message
+            : status.state === 'conflict' ? status.message
+            : 'Ainda não sincronizou nesta abertura.'}
+        </p>
+        {status.state === 'conflict' ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" loading={busy} onClick={() => void run('conta')}>Usar o progresso da conta</Button>
+            <Button variant="secondary" loading={busy} onClick={() => void run('aparelho')}>Usar o deste aparelho</Button>
+            <p className="w-full text-xs text-ink-400">O progresso que não for escolhido é substituído. Se quiser guardar os dois, exporte um backup antes.</p>
+          </div>
+        ) : (
+          <Button variant="secondary" loading={busy || status.state === 'syncing'} onClick={() => void run()}>Sincronizar agora</Button>
+        )}
+      </Card>
+    </section>
+  );
+}
+
 function BackupSettings() {
   const { repo, flush } = useApp();
   const qc = useQueryClient();
@@ -310,7 +359,7 @@ function PrivacyInfo() {
     <section>
       <SectionTitle>Privacidade</SectionTitle>
       <Card className="space-y-2 text-sm text-ink-300">
-        <p>• Materiais, progresso e estatísticas ficam apenas neste computador. Não há conta online nem coleta de dados.</p>
+        <p>• Seu progresso e estatísticas ficam neste aparelho e numa cópia na sua conta, que só você vê. Os arquivos dos materiais e o texto dos PDFs ficam só no aparelho.</p>
         <p>• A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.</p>
         <p>• Trechos do material só são enviados a um serviço de IA quando você pede uma geração ou explicação e configurou um provedor. O app sempre avisa antes.</p>
         <p>• Arquivos importados nunca são executados: apenas o texto é lido.</p>

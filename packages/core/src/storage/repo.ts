@@ -549,15 +549,36 @@ export class Repo {
     return { format: 'study-quest-backup', version: Number(v[0]?.value ?? 0), createdAt: nowIso(), tables };
   }
 
+  /**
+   * Tabelas que vão para a conta (sincronização entre aparelhos). Ficam de fora: o texto das
+   * páginas dos PDFs (grande e só serve para gerar conteúdo) e as IAs configuradas neste aparelho.
+   */
+  static readonly SYNC_TABLES = Repo.BACKUP_TABLES.filter((t) => !['material_page', 'ai_provider', 'ai_usage'].includes(t));
+
+  /** Cópia do progresso para a conta: igual ao backup, só com as SYNC_TABLES. */
+  async exportSync(): Promise<{ format: 'study-quest-backup'; version: number; createdAt: string; tables: Record<string, Row[]> }> {
+    const b = await this.exportBackup();
+    const tables: Record<string, Row[]> = {};
+    for (const t of Repo.SYNC_TABLES) tables[t] = b.tables[t] ?? [];
+    return { ...b, tables };
+  }
+
   /** Restores a backup, replacing all data, atomically (all or nothing). */
-  async importBackup(backup: unknown): Promise<void> {
+  async importBackup(backup: unknown, opts: { onlyTables?: readonly string[] } = {}): Promise<void> {
     const b = backup as { format?: string; version?: number; tables?: Record<string, Row[]> };
     if (!b || b.format !== 'study-quest-backup' || typeof b.tables !== 'object' || !b.tables) throw new Error('Arquivo de backup inválido.');
     const v = await this.db.select<{ value: string }>("SELECT value FROM meta WHERE key = 'schema_version'");
     if ((b.version ?? 0) > Number(v[0]?.value ?? 0)) throw new Error('Backup criado por uma versão mais nova do Study Quest.');
+    const replace: readonly string[] = opts.onlyTables ? Repo.BACKUP_TABLES.filter((t) => opts.onlyTables!.includes(t)) : Repo.BACKUP_TABLES;
+    // Páginas dos PDFs que ficam neste aparelho: apagar o material apaga as páginas em cascata,
+    // então guardo e devolvo as do material que continua existindo.
+    const keepPages = replace.includes('material') && !replace.includes('material_page')
+      ? (await this.db.select('SELECT * FROM material_page')).filter((r) =>
+          (b.tables!.material ?? []).some((m) => m.id === r.material_id))
+      : [];
     const stmts: Statement[] = [{ sql: 'PRAGMA defer_foreign_keys = ON' }];
-    for (const t of [...Repo.BACKUP_TABLES].reverse()) if (t !== 'meta') stmts.push({ sql: `DELETE FROM ${t}` });
-    for (const t of Repo.BACKUP_TABLES) {
+    for (const t of [...replace].reverse()) if (t !== 'meta') stmts.push({ sql: `DELETE FROM ${t}` });
+    for (const t of replace) {
       const rows = b.tables[t];
       if (!Array.isArray(rows)) continue;
       const cols = await this.columnsOf(t);
@@ -571,8 +592,10 @@ export class Repo {
         });
       }
     }
+    for (const r of keepPages)
+      stmts.push({ sql: 'INSERT OR IGNORE INTO material_page (material_id, page, text, confidence) VALUES (?,?,?,?)', params: [r.material_id ?? null, r.page ?? null, r.text ?? null, r.confidence ?? null] });
     // Backups from before the ready AI existed must not remove it.
-    if ((b.version ?? 0) < 3) stmts.push({ sql: BUILTIN_AI_INSERT });
+    if (replace.includes('ai_provider') && (b.version ?? 0) < 3) stmts.push({ sql: BUILTIN_AI_INSERT });
     await this.db.batch(stmts);
   }
 
