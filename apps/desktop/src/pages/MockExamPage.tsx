@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
-import { expectedAnswerText, grade, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
+import { blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, grade, tidyMath, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -213,8 +213,8 @@ function MockReport({ data }: { data: Data }) {
                 {!a && <Badge>em branco</Badge>}
               </summary>
               <div className="mt-3 space-y-2 border-t border-ink-700 pt-3 text-sm">
-                <Markdown>{q.prompt}</Markdown>
-                {q.type === 'fill_blank' && <p className="text-ink-200">{q.template.replace(/\{\{\d+\}\}/g, '_____')}</p>}
+                <Markdown>{tidyMath(q.prompt)}</Markdown>
+                {q.type === 'fill_blank' && <Markdown className="text-ink-200">{blankTemplateToMarkdown(q.template, q.blanks.length)}</Markdown>}
                 <div><b>Resposta esperada:</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
                 {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{f}</p>)}
                 {q.explanation && <Markdown className="text-ink-300">{q.explanation}</Markdown>}
@@ -230,7 +230,7 @@ function MockReport({ data }: { data: Data }) {
 
 /** One-line summary for the correction list (fill-in-the-blank prompts are generic, so show the sentence). */
 function questionSummary(q: Question): string {
-  if (q.type === 'fill_blank') return q.template.replace(/[*`#$]/g, '').replace(/\{\{\d+\}\}/g, '___').slice(0, 160);
+  if (q.type === 'fill_blank') return blankTemplateToPlain(q.template, q.blanks.length).replace(/[*`#]/g, '').slice(0, 160);
   return q.prompt.replace(/[*_$`#]/g, '').slice(0, 160);
 }
 

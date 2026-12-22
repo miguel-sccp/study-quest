@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, Crown, Lock, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
@@ -8,11 +8,13 @@ import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 import { Cat } from '../ui/Cat';
 import { playFire } from '../lib/sound';
+import { openPremiumSite, usePlan } from '../lib/premium';
 
 export function Dashboard() {
   const { profile } = useProfile();
   const q = useDashboard();
   const titles = useTitles();
+  const premium = !!usePlan();
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   const { stats, summaries, reviewDue, mistakesDue, mistakesWaiting, exams } = q.data;
   const h = new Date().getHours();
@@ -96,13 +98,17 @@ export function Dashboard() {
             </Card>
 
             <Card>
-              <div className="text-[13px] text-ink-400">Revisão dos erros</div>
+              <div className="flex items-center gap-1.5 text-[13px] text-ink-400">Revisão dos erros {!premium && <span className="inline-flex items-center gap-1 text-xs"><Lock className="size-3" /> Premium</span>}</div>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <div><span className="text-[32px] font-bold leading-none tracking-tight">{mistakesDue}</span><span className="text-[15px] text-ink-400"> {mistakesDue === 1 ? 'questão' : 'questões'}</span></div>
-                {mistakesDue > 0 && <Link to="/praticar/erros?kind=mistakes"><Button size="sm">Refazer</Button></Link>}
+                {premium
+                  ? mistakesDue > 0 && <Link to="/praticar/erros?kind=mistakes"><Button size="sm">Refazer</Button></Link>
+                  : <Button size="sm" variant="secondary" onClick={() => void openPremiumSite()}><Crown className="size-3.5" /> Torne-se Premium</Button>}
               </div>
               <div className="mt-2 text-[13px] text-ink-400">
-                {mistakesDue === 0 && mistakesWaiting === 0 ? 'Nenhum erro pendente.' : mistakesWaiting > 0 ? `${mistakesWaiting} ${mistakesWaiting === 1 ? 'volta' : 'voltam'} nos próximos dias. Cada questão volta até você acertar.` : 'Cada questão volta até você acertar.'}
+                {!premium
+                  ? 'No Premium, cada questão que você errou volta depois de alguns dias, até você acertar.'
+                  : mistakesDue === 0 && mistakesWaiting === 0 ? 'Nenhum erro pendente.' : mistakesWaiting > 0 ? `${mistakesWaiting} ${mistakesWaiting === 1 ? 'volta' : 'voltam'} nos próximos dias. Cada questão volta até você acertar.` : 'Cada questão volta até você acertar.'}
               </div>
             </Card>
 

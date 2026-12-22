@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
-import type { Answer, Question } from '@sq/core';
+import { splitBlankTemplate, tidyMath, type Answer, type Question } from '@sq/core';
 import { InlineMd, Markdown } from './Markdown';
+import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea } from './kit';
 
 /** Deterministic shuffle so options keep their order while a question is on screen. */
@@ -47,8 +48,8 @@ export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputPr
           <Markdown>{q.context}</Markdown>
         </div>
       )}
-      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{q.prompt}</Markdown>}
-      {q.type === 'fill_blank' && q.prompt && <div className="text-[15px] text-ink-400">{q.prompt}</div>}
+      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{tidyMath(q.prompt)}</Markdown>}
+      {q.type === 'fill_blank' && q.prompt && <div className="text-[15px] text-ink-400"><InlineMd inherit>{tidyMath(q.prompt)}</InlineMd></div>}
       <Body key={q.id} q={q} locked={locked} onChange={onChange} onSubmit={onSubmit} />
     </div>
   );
@@ -160,13 +161,14 @@ function TrueFalse({ q, locked, onChange }: { q: Extract<Question, { type: 'true
 
 function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { type: 'fill_blank' }>; locked: boolean; onChange: QuestionInputProps['onChange']; onKeyDown: (e: React.KeyboardEvent) => void }) {
   const [vals, setVals] = useState<string[]>(() => q.blanks.map(() => ''));
-  const parts = q.template.split(/(\{\{\d+\}\})/);
+  // Texto, pedaços de fórmula (desenhados com KaTeX) e lacunas, também quando a lacuna fica dentro da fórmula.
+  const segs = useMemo(() => splitBlankTemplate(q.template, q.blanks.length), [q.template, q.blanks.length]);
   return (
     <div className="text-[17px] leading-[2.6rem] text-ink-100">
-      {parts.map((p, i) => {
-        const m = p.match(/^\{\{(\d+)\}\}$/);
-        if (!m) return <span key={i}>{p}</span>;
-        const idx = Number(m[1]);
+      {segs.map((seg, i) => {
+        if (seg.kind === 'text') return <span key={i}>{seg.text}</span>;
+        if (seg.kind === 'math') return <MathBit key={i} tex={seg.tex} />;
+        const idx = seg.index;
         const width = Math.max(6, ...(q.blanks[idx]?.accepted ?? ['']).map((a) => a.length)) + 2;
         return (
           <input
@@ -189,6 +191,13 @@ function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { 
       })}
     </div>
   );
+}
+
+/** Pedaço de fórmula entre lacunas; se o KaTeX não conseguir, mostra texto legível (nunca o código). */
+function MathBit({ tex }: { tex: string }) {
+  const r = useMemo(() => renderMathFragment(tex), [tex]);
+  if ('html' in r) return <span className="mx-0.5 text-[1.05em]" dangerouslySetInnerHTML={{ __html: r.html }} />;
+  return <span className="mx-0.5">{r.text}</span>;
 }
 
 function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'ordering' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {

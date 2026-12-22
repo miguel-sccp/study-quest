@@ -102,6 +102,14 @@ export function realCount(areas: EnemArea[], bank: RealQuestion[] = REAL_QUESTIO
   return bank.filter((q) => areas.includes(q.area)).length;
 }
 
+/** Simulado completo (Premium): como no ENEM de verdade, até 45 questões por área. */
+export const FULL_PER_AREA = 45;
+
+/** Quantas questões o simulado terá: até `perArea` de cada área, dentro do que existe no banco. */
+export function realMockSize(areas: EnemArea[], perArea: number, bank: RealQuestion[] = REAL_QUESTIONS): number {
+  return areas.reduce((n, a) => n + Math.min(perArea, bank.filter((q) => q.area === a).length), 0);
+}
+
 /** Sorteia até `perArea` questões reais de cada área, sem repetir, e embaralha a ordem das áreas não. */
 export function pickRealQuestions(areas: EnemArea[], perArea: number, bank: RealQuestion[] = REAL_QUESTIONS, rand: () => number = Math.random): RealQuestion[] {
   const out: RealQuestion[] = [];
@@ -116,11 +124,11 @@ export function pickRealQuestions(areas: EnemArea[], perArea: number, bank: Real
   return out;
 }
 
-export async function createRealMock(repo: Repo, areas: EnemArea[], perArea: number): Promise<EnemMockRecord> {
+export async function createRealMock(repo: Repo, areas: EnemArea[], perArea: number, title?: string): Promise<EnemMockRecord> {
   const questions = pickRealQuestions(areas, perArea);
   if (!questions.length) throw new Error('Ainda não há questões de provas reais para essas áreas.');
   const used = [...new Set(questions.map((q) => q.area))];
-  const rec: EnemMockRecord = { id: newId('enem_'), createdAt: nowIso(), kind: 'real', areas: used, questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0 };
+  const rec: EnemMockRecord = { id: newId('enem_'), createdAt: nowIso(), kind: 'real', areas: used, questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0, ...(title ? { title } : {}) };
   await saveEnemMock(repo, rec);
   return rec;
 }

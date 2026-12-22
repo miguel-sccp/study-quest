@@ -8,7 +8,7 @@ import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { createEnemMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
 import { submitClassExam } from '../lib/teacher';
-import { createRealMock, realCount, sourceLabel } from '../lib/realExams';
+import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 
@@ -45,8 +45,10 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState<'ia' | 'real'>('ia');
   const realAvailable = realCount(areas);
+  const fullSize = realMockSize(areas, FULL_PER_AREA);
   const createReal = useMutation({
-    mutationFn: () => createRealMock(repo, areas, PER_AREA),
+    // Simulado completo (Premium): todas as questões reais das áreas, até 45 por área, como no ENEM.
+    mutationFn: (full: boolean) => (full ? createRealMock(repo, areas, FULL_PER_AREA, 'Simulado completo') : createRealMock(repo, areas, PER_AREA)),
     onSuccess: async (m) => { await refresh(); onOpen(m); },
     onError: (e) => toast(String((e as Error).message), 'danger'),
   });
@@ -85,10 +87,26 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           ))}
         </div>
         {mode === 'real' ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button loading={createReal.isPending} disabled={!areas.length || realAvailable === 0} onClick={() => createReal.mutate()}>
-              <ClipboardList className="size-4" /> Começar simulado · {Math.min(realAvailable, areas.length * PER_AREA)} questões
-            </Button>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button loading={createReal.isPending && !createReal.variables} disabled={!areas.length || realAvailable === 0 || createReal.isPending} onClick={() => createReal.mutate(false)}>
+                <ClipboardList className="size-4" /> Começar simulado · {realMockSize(areas, PER_AREA)} questões
+              </Button>
+              {gate.premium ? (
+                <Button variant="secondary" loading={createReal.isPending && !!createReal.variables} disabled={!areas.length || realAvailable === 0 || createReal.isPending} onClick={() => createReal.mutate(true)}>
+                  <ClipboardList className="size-4" /> Simulado completo · {fullSize} questões
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={() => void openPremiumSite()} title="Recurso do Premium">
+                  <Lock className="size-4" /> Simulado completo (Premium)
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-ink-400">
+              {gate.premium
+                ? `O completo usa todas as questões reais das áreas escolhidas, até ${FULL_PER_AREA} por área, como no ENEM.`
+                : <>O simulado completo, com todas as questões reais (até {FULL_PER_AREA} por área, como no ENEM), é do Premium. <button type="button" className="inline-flex items-center gap-1 font-semibold text-brand-400 hover:underline" onClick={() => void openPremiumSite()}><Crown className="size-3.5" /> Torne-se Premium</button></>}
+            </p>
             {realAvailable === 0 && <span className="text-sm text-ink-400">As questões das provas oficiais ainda estão sendo conferidas e entram numa próxima atualização.</span>}
           </div>
         ) : (
@@ -115,7 +133,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
               return (
                 <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
                   <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : 'Continuar'}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? `Turma · ${m.title ?? 'Simulado'}` : `${m.kind === 'real' ? 'Provas reais · ' : ''}${m.areas.map(label).join(', ')}`}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? `Turma · ${m.title ?? 'Simulado'}` : `${m.kind === 'real' ? `Provas reais${m.title ? ` (${m.title.toLowerCase()})` : ''} · ` : ''}${m.areas.map(label).join(', ')}`}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
                 </button>
               );

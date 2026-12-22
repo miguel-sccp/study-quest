@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REAL_QUESTIONS, pickRealQuestions, realCount, sourceLabel, type RealQuestion } from './realExams';
+import { FULL_PER_AREA, REAL_QUESTIONS, pickRealQuestions, realCount, realMockSize, sourceLabel, type RealQuestion } from './realExams';
 
 const q = (area: RealQuestion['area'], number: number): RealQuestion => ({
   area, topic: 't', text: `Questão ${number}`, options: ['a', 'b', 'c', 'd', 'e'], correct: 1, explanation: '',
@@ -17,6 +17,11 @@ describe('questões de provas reais', () => {
   it('conta o que existe para as áreas escolhidas', () => {
     expect(realCount(['matematica'], bank)).toBe(3);
     expect(realCount(['humanas'], bank)).toBe(0);
+  });
+  it('calcula o tamanho do simulado curto e do completo', () => {
+    expect(realMockSize(['matematica', 'natureza'], 2, bank)).toBe(3);
+    expect(realMockSize(['matematica', 'natureza', 'humanas'], FULL_PER_AREA, bank)).toBe(4);
+    expect(FULL_PER_AREA).toBe(45);
   });
   it('cita prova, ano, caderno e número', () => {
     expect(sourceLabel(bank[0]!.source)).toBe('Enem 2023, 2º dia, caderno 7 (azul), questão 136');

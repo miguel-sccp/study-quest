@@ -1,4 +1,4 @@
-import { repairLatexEscapes, tidyMath } from './mathText';
+import { blankTemplateToMarkdown, latexToReadable, normalizeBlankTemplate, repairLatexEscapes, tidyMath } from './mathText';
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
 import { normalizeText } from '../engine/text';
@@ -92,7 +92,7 @@ Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 q
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
-- fill_blank: "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]
+- fill_blank: "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
 - short_answer: "accepted": ["resposta", "variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
 - numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
 - ordering: "items": ["passo 1", "passo 2", "..."] (na ordem correta)
@@ -138,6 +138,18 @@ const strs = (v: unknown, max = 500): string[] => (Array.isArray(v) ? v.map((x) 
 /** Texto mostrado ao aluno: revisado para as contas aparecerem como fórmula (nunca usar em respostas corrigidas). */
 const prose = (v: unknown, max = 4000): string => tidyMath(str(v, max));
 const proses = (v: unknown, max = 500): string[] => strs(v, max).map(tidyMath);
+/**
+ * Respostas de lacuna que o aluno consegue digitar: se a IA escreveu LaTeX ("\\mathcal{S}"), a forma
+ * legível ("S") vem primeiro (é a mostrada como resposta esperada) e a original continua aceita.
+ */
+const typeableAnswers = (xs: string[]): string[] => {
+  const out: string[] = [];
+  for (const x of xs) {
+    const plain = /[\\$]/.test(x) ? latexToReadable(x.replace(/^\$+|\$+$/g, '')) : x;
+    for (const v of [plain, x]) if (v && !out.includes(v)) out.push(v);
+  }
+  return out;
+};
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : null);
 
 /** Generated text is shown as Markdown with HTML disabled; still drop tags and link/image syntax. */
@@ -342,8 +354,9 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       break;
     }
     case 'fill_blank': {
-      const template = str(q['template'], 2000);
-      const blanks = (Array.isArray(q['blanks']) ? q['blanks'] : []).map((b) => ({ accepted: Array.isArray(b) ? strs(b, 120) : strs([b], 120) }));
+      const blanks = (Array.isArray(q['blanks']) ? q['blanks'] : []).map((b) => ({ accepted: typeableAnswers(Array.isArray(b) ? strs(b, 120) : strs([b], 120)) }));
+      // Lacunas dentro de fórmula (\(\pi : {{0}}\)) e variantes (\boxed{}, \square, ___) viram o formato do app.
+      const template = normalizeBlankTemplate(str(q['template'], 2000), blanks.length);
       const marks = [...template.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
       if (!blanks.length || blanks.some((b) => !b.accepted.length)) throw new Error('lacuna sem resposta');
       if (marks.length !== blanks.length || marks.some((m, i) => m !== i)) throw new Error('marcadores {{n}} não correspondem às lacunas');
@@ -420,7 +433,7 @@ export function applyGeneratedLesson(lesson: Lesson, g: GeneratedLesson): Lesson
 
 export function buildTutorRequest(opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): AiRequest {
   const { q } = opts;
-  const statement = q.type === 'fill_blank' ? `${q.prompt}\n${q.template.replace(/\{\{\d+\}\}/g, '____')}` : q.prompt;
+  const statement = q.type === 'fill_blank' ? `${q.prompt}\n${blankTemplateToMarkdown(q.template, q.blanks.length, '____')}` : q.prompt;
   const content = `QUESTÃO:
 ${q.context ? q.context + '\n\n' : ''}${statement}
 ${q.type === 'multiple_choice' ? q.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o.text}`).join('\n') : ''}

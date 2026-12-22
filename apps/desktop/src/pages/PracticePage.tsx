@@ -7,6 +7,8 @@ import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
+import { usePlan } from '../lib/premium';
+import { PremiumLock } from '../ui/PremiumLock';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
 
@@ -18,13 +20,18 @@ export function PracticePage({ review }: { review?: boolean }) {
   const { mode } = useParams();
   const [params] = useSearchParams();
   const { repo, study } = useApp();
+  const nav = useNavigate();
   const unitId = params.get('unit');
   const trackId = params.get('track');
   const kind = review ? 'review_all' : (params.get('kind') ?? 'practice');
+  // Revisão dos erros é do Premium (os erros continuam guardados para quando a pessoa assinar).
+  const plan = usePlan();
+  const locked = kind === 'mistakes' && !plan;
 
   const q = useQuery({
     queryKey: ['practice', mode, unitId, trackId, kind],
     gcTime: 0,
+    enabled: !locked,
     queryFn: async () => {
       let pool: Question[] = [];
       let title = 'Prática';
@@ -56,6 +63,14 @@ export function PracticePage({ review }: { review?: boolean }) {
       return { pool, title, concepts, goal: Math.min(kind === 'final_review' ? 15 : 10, pool.length) };
     },
   });
+  if (locked)
+    return (
+      <div className="mx-auto max-w-lg px-6 py-16">
+        <PremiumLock title="A revisão dos erros é do Premium" action={<Button variant="secondary" onClick={() => nav('/')}>Voltar</Button>}>
+          As questões que você errou voltam depois de alguns dias, até você acertar. Seus erros continuam guardados.
+        </PremiumLock>
+      </div>
+    );
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   return <Runner key={`${unitId}${trackId}${kind}`} data={q.data} trackId={trackId} kind={kind} planId={params.get('plan')} planItem={params.get('item')} />;
 }

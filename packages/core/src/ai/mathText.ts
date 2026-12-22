@@ -88,3 +88,201 @@ export function tidyMath(text: string): string {
   s = s.replace(/R\$(?=\s?\d)/g, 'R\\$');
   return s.replace(/\n{3,}/g, '\n\n').trim();
 }
+
+// ── Lacunas dentro de fórmulas (questões "Complete") ─────────────────────────
+//
+// Formato fixo (o mesmo que o prompt pede à IA): fórmula entre $...$ e cada lacuna escrita como
+// {{n}}, também dentro da fórmula. Ex.: "A função de agente é $\pi : {{0}} \rightarrow {{1}}$."
+// A IA às vezes usa outros jeitos (\( \), \boxed{}, \square, ___); normalizeBlankTemplate converte
+// tudo para esse formato antes de mostrar ou corrigir, para nunca aparecer código LaTeX na tela.
+
+/** Pedaço de um modelo de lacunas: texto comum, fórmula (LaTeX sem $) ou a lacuna de índice `index`. */
+export type BlankSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'math'; tex: string; display: boolean }
+  | { kind: 'blank'; index: number };
+
+const BLANK_MARK = /\{\{(\d+)\}\}/g;
+/** Lacunas sem número que a IA às vezes escreve no lugar de {{n}}. */
+const ANON_BLANK = new RegExp(
+  [
+    String.raw`\\(?:boxed|fbox)\s*\{(?:\s|\\[,;:! ]|\\q?quad|\\phantom\{[^{}]*\}|\\hspace\{[^{}]*\}|\\square|\\Box|\?|_+)*\}`,
+    String.raw`\\underline\s*\{(?:\s|\\[,;:! ]|\\q?quad|\\phantom\{[^{}]*\}|\\hspace\{[^{}]*\}|\\_|_)*\}`,
+    String.raw`\\text\s*\{\s*(?:\\_|_){3,}\s*\}`,
+    String.raw`\\(?:square|Box)(?![a-zA-Z])`,
+    String.raw`(?:\\_){3,}`,
+    String.raw`_{3,}`,
+  ].join('|'),
+  'g',
+);
+/** Comandos que só "embrulham" a lacuna: \boxed{{{0}}} vira {{0}}. */
+const BLANK_WRAPPER = /\\(?:boxed|fbox|text|textbf|textit|textrm|mathrm|mathbf|mathit|underline|square)\s*\{\s*(\{\{\d+\}\})\s*\}/g;
+
+/**
+ * Deixa o modelo de uma questão "Complete" no formato do app: fórmulas em $...$ e lacunas {{n}}.
+ * Aceita \( \), \[ \], {{ 0 }}, \{\{0\}\}, \boxed{{{0}}}, e lacunas sem número (\boxed{}, \square, ___),
+ * que recebem os números que faltam, na ordem em que aparecem. Com `blankCount`, só numera
+ * lacunas sem número enquanto faltar alguma (um \square de verdade numa questão completa fica).
+ */
+export function normalizeBlankTemplate(template: string, blankCount?: number): string {
+  if (!template) return template;
+  let s = template;
+  s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, b: string) => `$$${b.trim()}$$`);
+  s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, b: string) => `$${b.trim()}$`);
+  s = s.replace(/\\\{\s*\\\{\s*(\d+)\s*\\\}\s*\\\}/g, '{{$1}}');
+  s = s.replace(/\{\{\s*(\d+)\s*\}\}/g, '{{$1}}');
+  const used = new Set([...s.matchAll(BLANK_MARK)].map((m) => Number(m[1])));
+  const limit = blankCount ?? Number.POSITIVE_INFINITY;
+  let next = 0;
+  s = s.replace(ANON_BLANK, (all) => {
+    if (used.size >= limit) return all;
+    while (used.has(next)) next++;
+    used.add(next);
+    return `{{${next}}}`;
+  });
+  for (let prev = ''; prev !== s; ) {
+    prev = s;
+    s = s.replace(BLANK_WRAPPER, '$1');
+  }
+  // Dinheiro: "R$ 10" não abre fórmula.
+  s = s.replace(/R\$(?=\s?\d)/g, 'R\\$');
+  return s;
+}
+
+function pushText(out: BlankSegment[], text: string) {
+  if (!text) return;
+  const last = out[out.length - 1];
+  if (last?.kind === 'text') last.text += text;
+  else out.push({ kind: 'text', text });
+}
+
+function splitAtBlanks(chunk: string, out: BlankSegment[], asMath: false | { display: boolean }) {
+  let pos = 0;
+  for (const m of chunk.matchAll(BLANK_MARK)) {
+    const piece = chunk.slice(pos, m.index);
+    if (asMath) {
+      if (piece.trim()) out.push({ kind: 'math', tex: piece.trim(), display: asMath.display });
+    } else pushText(out, piece);
+    out.push({ kind: 'blank', index: Number(m[1]) });
+    pos = m.index! + m[0].length;
+  }
+  const rest = chunk.slice(pos);
+  if (asMath) {
+    if (rest.trim()) out.push({ kind: 'math', tex: rest.trim(), display: asMath.display });
+  } else pushText(out, rest);
+}
+
+/**
+ * Quebra o modelo em texto, pedaços de fórmula e lacunas, para o app desenhar cada pedaço da
+ * fórmula com KaTeX e pôr as caixas de resposta entre eles. Fórmula sem lacuna fica inteira.
+ */
+export function splitBlankTemplate(template: string, blankCount?: number): BlankSegment[] {
+  const s = normalizeBlankTemplate(template, blankCount);
+  const out: BlankSegment[] = [];
+  let text = '';
+  let i = 0;
+  const flush = () => {
+    splitAtBlanks(text, out, false);
+    text = '';
+  };
+  while (i < s.length) {
+    const c = s[i]!;
+    if (c === '\\' && s[i + 1] === '$') {
+      text += '$';
+      i += 2;
+      continue;
+    }
+    if (c === '$') {
+      const display = s[i + 1] === '$';
+      const open = display ? 2 : 1;
+      let j = i + open;
+      let end = -1;
+      while (j < s.length) {
+        if (s[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (s[j] === '$' && (!display || s[j + 1] === '$')) {
+          end = j;
+          break;
+        }
+        j++;
+      }
+      const body = end > 0 ? s.slice(i + open, end) : '';
+      if (end > 0 && body.trim()) {
+        flush();
+        splitAtBlanks(body, out, { display });
+        i = end + open;
+        continue;
+      }
+      text += s.slice(i, i + open);
+      i += open;
+      continue;
+    }
+    text += c;
+    i++;
+  }
+  flush();
+  return out;
+}
+
+const READABLE_SYMBOLS: Record<string, string> = {
+  pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ',
+  sigma: 'σ', tau: 'τ', phi: 'φ', varphi: 'φ', omega: 'ω', rho: 'ρ', eta: 'η', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Pi: 'Π',
+  Gamma: 'Γ', Theta: 'Θ', Lambda: 'Λ', Phi: 'Φ',
+  rightarrow: '→', to: '→', leftarrow: '←', gets: '←', Rightarrow: '⇒', implies: '⇒', Leftarrow: '⇐', leftrightarrow: '↔',
+  Leftrightarrow: '⇔', iff: '⇔', mapsto: '↦',
+  times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥', neq: '≠', ne: '≠', approx: '≈',
+  equiv: '≡', sim: '~', infty: '∞', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', supset: '⊃', cup: '∪', cap: '∩',
+  emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃', neg: '¬', lnot: '¬', land: '∧', wedge: '∧', lor: '∨', vee: '∨',
+  sum: 'Σ', prod: 'Π', int: '∫', partial: '∂', nabla: '∇', sqrt: '√', circ: '°', degree: '°', ldots: '…', cdots: '⋯', dots: '…',
+  langle: '⟨', rangle: '⟩', mid: '|', perp: '⊥', parallel: '∥', angle: '∠', triangle: '△', prime: '′',
+};
+const READABLE_SETS: Record<string, string> = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
+
+/**
+ * Versão legível de um pedaço de LaTeX, para quando o KaTeX não consegue desenhar (pedaço quebrado
+ * pela lacuna, como "\frac{" e "}{2}"). Troca comandos por símbolos e tira barras e chaves, para o
+ * aluno nunca ver código.
+ */
+export function latexToReadable(tex: string): string {
+  const kept: string[] = [];
+  // \{ \} \$ \% … são caracteres de verdade: guardados antes de tirar as chaves.
+  let s = tex.replace(/\\([{}$%&#_])/g, (_, c: string) => `\u0001${kept.push(c) - 1}\u0002`);
+  s = s.replace(/\\mathbb\s*\{\s*([A-Z])\s*\}/g, (all, l: string) => READABLE_SETS[l] ?? l);
+  s = s.replace(/\\[dt]?frac\s*/g, '');
+  s = s.replace(/\}\s*\{/g, '/');
+  s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)(?![a-zA-Z])\s*/g, '');
+  s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm|mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname|vec|hat|bar|overline|underline|displaystyle|limits)(?![a-zA-Z])\s*/g, '');
+  s = s.replace(/\\\\/g, ' ');
+  s = s.replace(/\\[,;:! ]|\\q?quad(?![a-zA-Z])/g, ' ');
+  s = s.replace(/\\([a-zA-Z]+)/g, (_, name: string) => READABLE_SYMBOLS[name] ?? name);
+  s = s.replace(/[{}]/g, '').replace(/\\/g, '');
+  s = s.replace(/\u0001(\d+)\u0002/g, (_, i: string) => kept[Number(i)] ?? '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Modelo de lacunas como markdown para leitura (correção, resumo, tutor): fórmulas em $...$ e cada
+ * lacuna trocada por um traço (dentro da fórmula, um traço do próprio LaTeX).
+ */
+export function blankTemplateToMarkdown(template: string, blankCount?: number, blank = '\\_\\_\\_\\_\\_'): string {
+  return splitBlankTemplate(template, blankCount)
+    .map((seg, i, all) => {
+      if (seg.kind === 'text') return seg.text.replace(/\$/g, '\\$');
+      if (seg.kind === 'math') return `$${seg.tex}$`;
+      const inMath = all[i - 1]?.kind === 'math' || all[i + 1]?.kind === 'math';
+      return inMath && blank.startsWith('\\_') ? '$\\underline{\\qquad}$' : blank;
+    })
+    .join('')
+    .replace(/(?<!\\)\$\s*\$/g, ' ');
+}
+
+/** Modelo de lacunas em texto puro (resumo de uma linha): sem LaTeX, lacunas como ___. */
+export function blankTemplateToPlain(template: string, blankCount?: number): string {
+  return splitBlankTemplate(template, blankCount)
+    .map((seg) => (seg.kind === 'text' ? seg.text : seg.kind === 'math' ? ` ${latexToReadable(seg.tex)} ` : '___'))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

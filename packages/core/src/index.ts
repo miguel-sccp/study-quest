@@ -21,3 +21,4 @@ export * from './ai/router';
 export * from './ai/enem';
 export * from './ai/generate';
 export * from './ai/topic';
+export * from './ai/mathText';
