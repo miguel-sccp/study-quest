@@ -10,6 +10,7 @@
 - Botão "Reportar questão": segure 5 segundos e diga o motivo; a IA confere e, se tiver problema, troca a questão. Sem motivo, a questão fica e o aviso é guardado à parte.
 - Texto das questões não pode ser selecionado nem copiado; no Android, print bloqueado nas atividades da turma.
 - Nível da trilha: iniciante, avançado, super avançado ou "Deixa a IA decidir" (teste rápido de nível).
+- Tela de início depois de criar a conta: "Só quero estudar" (padrão), aluno ou professor. O professor escolhe a escola num catálogo ou escreve em "Outra"; uma escola escrita por 3 contas diferentes entra no catálogo sozinha.
 
 ### Corrigido
 - Foto de perfil aprovada não aparecia: o app bloqueava imagens vindas do servidor. Agora a foto aparece no perfil, no ranking e na turma.
