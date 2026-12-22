@@ -6,6 +6,7 @@ import { computeInsights, type Insights } from '../lib/insights';
 import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
 import { useSession } from '../lib/cloud';
 import { Badge, Button, Card, Progress, Spinner, cx } from '../ui/kit';
+import { PRICES, perMonth, priceLabel } from '../lib/prices';
 
 const BENEFITS = [
   { icon: Sparkles, title: `IA do Study Quest até ${DAILY_LIMIT.premium} vezes por dia`, text: `No grátis são ${DAILY_LIMIT.free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.` },
@@ -57,7 +58,7 @@ export function PremiumPage() {
         ) : (
           <>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Torne-se Premium</h1>
-            <p className="mt-2 max-w-xl text-[15px] opacity-90">10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de R$ 6,58 por mês no plano anual.</p>
+            <p className="mt-2 max-w-xl text-[15px] opacity-90">10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {priceLabel(perMonth(PRICES.premium.year ?? PRICES.premium.month * 12))} por mês no plano anual.</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" onClick={() => void openPremiumSite()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 font-semibold text-ink-950 hover:bg-white/90" style={{ color: '#111' }}>
                 <Crown className="size-4" /> Assinar Premium

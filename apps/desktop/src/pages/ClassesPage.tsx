@@ -10,6 +10,7 @@ import { useApp } from '../lib/app';
 import { SUBJECT_COLORS } from './Library';
 import { TEACHER_SEES, classExamToMock, myClassExams } from '../lib/teacher';
 import { saveEnemMock, useEnemMocks } from '../lib/enem';
+import { StudentBoard } from './TeacherPlanSections';
 import {
   cloudConfigured, createClass, deleteAccount, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
   myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
@@ -245,6 +246,7 @@ function JoinedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrac
       </ul>
       {get.error && <div className="mt-2"><ErrorBox error={get.error} /></div>}
       <StudentExams classId={c.id} />
+      <StudentBoard classId={c.id} />
     </Card>
   );
 }

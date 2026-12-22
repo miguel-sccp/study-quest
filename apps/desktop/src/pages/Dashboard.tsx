@@ -7,6 +7,7 @@ import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 import { Cat } from '../ui/Cat';
+import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { playFire } from '../lib/sound';
 import { openPremiumSite, usePlan } from '../lib/premium';
 
@@ -47,6 +48,8 @@ export function Dashboard() {
           </div>
         </div>
       </header>
+
+      <ClassTasksNotice />
 
       {summaries.length === 0 ? (
         <Empty

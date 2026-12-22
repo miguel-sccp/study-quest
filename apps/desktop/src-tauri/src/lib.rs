@@ -41,7 +41,7 @@ fn db_backup_now(db: State<'_, db::Db>) -> Result<String, String> {
 #[tauri::command]
 fn save_export(app: tauri::AppHandle, file_name: String, contents: String) -> Result<String, String> {
     let safe: String = file_name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
-    if safe.is_empty() || !safe.ends_with(".json") || safe.starts_with('.') {
+    if safe.is_empty() || !(safe.ends_with(".json") || safe.ends_with(".csv")) || safe.starts_with('.') {
         return Err("nome de arquivo inválido".into());
     }
     let dir = app.path().download_dir().or_else(|_| app.path().document_dir()).map_err(|e| e.to_string())?;
