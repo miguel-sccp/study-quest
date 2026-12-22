@@ -1,0 +1,119 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * Versão web no iPhone: em cada tela do app, nada pode passar da largura da tela
+ * (senão o Safari deixa arrastar a página para os lados), a página não pode rolar
+ * para o lado e os campos têm letra de 16px (menor que isso o Safari dá zoom sozinho).
+ * Também tira prévias de cada tela em test-results/previas-iphone/ (o CI guarda como artefato).
+ */
+
+const SHOTS = fileURLToPath(new URL('../test-results/previas-iphone/', import.meta.url));
+const SITE = new URL('../../site/index.html', import.meta.url).href;
+
+const PHONES = [
+  { name: 'iPhone SE', device: devices['iPhone SE (3rd gen)'] }, // 375 px
+  { name: 'iPhone 13', device: devices['iPhone 13'] }, // 390 px
+  { name: 'iPhone 15 Pro', device: devices['iPhone 15 Pro'] }, // 393 px
+  { name: 'iPhone 16 Pro Max', device: devices['iPhone 16 Pro Max'] }, // 440 px
+];
+
+const ROUTES: [string, string][] = [
+  ['/', 'inicio'],
+  ['/biblioteca', 'biblioteca'],
+  ['/turmas', 'turmas'],
+  ['/mais', 'mais'],
+  ['/estudar', 'estudar-um-tema'],
+  ['/importar', 'importar'],
+  ['/provas', 'provas'],
+  ['/enem', 'simulado-enem'],
+  ['/redacao', 'redacao'],
+  ['/conquistas', 'conquistas'],
+  ['/ranking', 'ranking'],
+  ['/amigos', 'amigos'],
+  ['/relatorio', 'relatorio'],
+  ['/premium', 'premium'],
+  ['/configuracoes', 'configuracoes'],
+];
+
+/** O que passa da largura da tela (fora de quadros que rolam sozinhos, como tabelas e código). */
+async function overflow(page: Page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth;
+    const scrollsX = (el: Element) => /(auto|scroll)/.test(getComputedStyle(el).overflowX);
+    const insideScroller = (el: Element) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (scrollsX(p)) return true;
+      return false;
+    };
+    const wide: string[] = [];
+    for (const el of Array.from(document.querySelectorAll('#root *'))) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || getComputedStyle(el).position === 'fixed') continue;
+      if ((r.right > vw + 1 || r.left < -1) && !insideScroller(el)) {
+        const cls = typeof el.className === 'string' ? el.className.slice(0, 80) : '';
+        wide.push(`<${el.tagName.toLowerCase()} class="${cls}"> ${Math.round(r.left)}..${Math.round(r.right)}px "${(el.textContent ?? '').trim().slice(0, 40)}"`);
+        if (wide.length >= 5) break;
+      }
+    }
+    window.scrollTo(200, 0);
+    const root = document.getElementById('root')!;
+    root.scrollLeft = 200;
+    const main = document.querySelector('main');
+    if (main) main.scrollLeft = 200;
+    const moved = window.scrollX + root.scrollLeft + (main?.scrollLeft ?? 0);
+    const smallInputs = Array.from(document.querySelectorAll('input, textarea, select'))
+      .filter((el) => (el as HTMLElement).offsetParent && parseFloat(getComputedStyle(el).fontSize) < 16)
+      .map((el) => `${el.tagName.toLowerCase()}[${(el as HTMLInputElement).placeholder || (el as HTMLInputElement).name || (el as HTMLInputElement).type}] ${getComputedStyle(el).fontSize}`);
+    return { vw, wide, moved, smallInputs };
+  });
+}
+
+for (const phone of PHONES) {
+  test(`app web no ${phone.name}: tela reta, sem nada vazando e sem zoom nos campos`, async ({ browser }) => {
+    const ctx = await browser.newContext({ ...phone.device, baseURL: 'http://127.0.0.1:1420/' });
+    const page = await ctx.newPage();
+    const slug = phone.name.toLowerCase().replace(/\s+/g, '-');
+    mkdirSync(SHOTS, { recursive: true });
+
+    await page.goto('/');
+    const name = page.getByPlaceholder('Seu nome ou apelido');
+    await expect(name).toBeVisible();
+    const first = await overflow(page);
+    expect.soft(first.smallInputs, 'campos com letra menor que 16px (o iPhone dá zoom)').toEqual([]);
+    await page.screenshot({ path: `${SHOTS}${slug}-00-boas-vindas.png` });
+    await name.fill('Ana');
+    await page.getByRole('button', { name: 'Começar' }).click();
+    await expect(page.getByRole('navigation', { name: 'Navegação' })).toBeVisible();
+
+    let n = 1;
+    for (const [route, label] of ROUTES) {
+      await page.goto(`#${route}`);
+      await page.waitForTimeout(600);
+      const o = await overflow(page);
+      expect.soft(o.wide, `${route}: passa da largura de ${o.vw}px`).toEqual([]);
+      expect.soft(o.moved, `${route}: a tela foi para o lado`).toBe(0);
+      expect.soft(o.smallInputs, `${route}: campos com letra menor que 16px (o iPhone dá zoom)`).toEqual([]);
+      await page.screenshot({ path: `${SHOTS}${slug}-${String(n++).padStart(2, '0')}-${label}.png` });
+    }
+
+    // Tema escuro, para conferir contraste.
+    await page.goto('#/');
+    await page.getByRole('button', { name: 'Usar tema escuro' }).click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}${slug}-99-inicio-escuro.png` });
+    await ctx.close();
+  });
+}
+
+test('site (página de baixar) no iPhone: nada vazando para o lado', async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  mkdirSync(SHOTS, { recursive: true });
+  await page.goto(SITE);
+  await page.waitForTimeout(500);
+  const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
+  expect.soft(w.doc, 'o site passa da largura da tela').toBeLessThanOrEqual(w.vw);
+  await page.screenshot({ path: `${SHOTS}site-iphone-13.png`, fullPage: true });
+  await ctx.close();
+});

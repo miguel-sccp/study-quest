@@ -21,7 +21,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       disabled={disabled || loading}
       className={cx(
         'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold transition-[background,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45',
-        size === 'sm' && 'h-8 px-3.5 text-[13px]',
+        size === 'sm' && 'h-8 px-3.5 text-[13px] max-md:h-9',
         size === 'md' && 'h-10 px-4 text-sm',
         size === 'lg' && 'h-12 px-6 text-base',
         VARIANTS[variant],
@@ -95,13 +95,14 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" className={cx('animate-pop max-h-[90vh] w-full overflow-hidden rounded-2xl border border-ink-700 bg-ink-900 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col', wide ? 'max-w-3xl' : 'max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 grid place-items-end overscroll-contain bg-black/40 backdrop-blur-sm sm:place-items-center sm:p-4" onMouseDown={onClose}>
+      {/* No celular abre como "folha" que sobe de baixo (igual app); no computador, no meio da tela. */}
+      <div role="dialog" aria-modal="true" className={cx('animate-pop flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-ink-700 bg-ink-900 pb-[env(safe-area-inset-bottom)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] sm:max-h-[90dvh] sm:rounded-2xl sm:pb-0', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
           <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
           <button aria-label="Fechar" onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 px-5 pb-5 pt-3">{footer}</div>}
       </div>
     </div>
@@ -179,7 +180,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed right-5 top-5 z-[60] flex flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:top-5" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
             t.tone === 'danger' ? 'border-danger-500/30 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/30 text-xp-400' : t.tone === 'info' ? 'border-info-400/30 text-info-400' : 'border-brand-500/30 text-brand-300')}>

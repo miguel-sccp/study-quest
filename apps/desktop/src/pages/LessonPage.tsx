@@ -303,7 +303,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         )}
       </div>
 
-      {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-6 py-4 backdrop-blur-xl">
+      {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-6 sm:py-4">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           {!all && i > 0 ? (
             <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> Voltar</Button>

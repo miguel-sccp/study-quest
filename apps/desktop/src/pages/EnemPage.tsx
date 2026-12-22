@@ -214,7 +214,7 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
       <div className="mt-4 flex justify-end">
         <ReportQuestionButton key={i} target={{ kind: 'enem', q, replaceable: !official }} source={mock.kind === 'turma' ? 'turma' : official ? 'enem_real' : 'enem'} onReplaced={official ? undefined : replaceQuestion} />
       </div>
-      <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 py-4 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] border-t border-ink-700 bg-ink-900/90 px-4 py-3 backdrop-blur-xl md:bottom-0 md:py-4">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Button variant="secondary" disabled={i === 0} onClick={() => setI(i - 1)}><ArrowLeft className="size-4" /> Anterior</Button>
           <span className="hidden text-sm text-ink-400 sm:block">{answered} respondidas</span>
