@@ -23,6 +23,8 @@ create table if not exists public.account_info (
   role text not null check (role in ('professor', 'aluno', 'estudante')),
   school_id uuid references public.schools (id) on delete set null,
   school_name text check (school_name is null or char_length(school_name) <= 160),
+  -- Série do aluno: f1-5 (1º ao 5º ano), f6..f9 (6º ao 9º ano), 1/2/3 (série do médio) ou faculdade.
+  grade text constraint account_info_grade_check check (grade is null or grade in ('f1-5', 'f6', 'f7', 'f8', 'f9', '1', '2', '3', 'faculdade')),
   updated_at timestamptz not null default now()
 );
 alter table public.account_info enable row level security;
@@ -54,36 +56,43 @@ language sql stable security definer set search_path = '' as $$
    order by s.name limit 20;
 $$;
 
--- Salva o tipo de conta. Professor: p_school (do catálogo) ou p_other (nome digitado em "Outra").
-create or replace function public.set_account_info(p_role text, p_school uuid, p_other text, p_city text)
+-- Salva o tipo de conta. Aluno: a série (obrigatória). Professor: p_school (do catálogo) ou p_other (nome em "Outra").
+-- "Só quero estudar" (estudante): nada mais.
+create or replace function public.set_account_info(p_role text, p_school uuid, p_other text, p_city text, p_grade text)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := (select auth.uid());
-  sid uuid := p_school;
+  sid uuid;
   sname text;
   k text;
   n integer;
 begin
   if me is null then raise exception 'login'; end if;
   if p_role not in ('professor', 'aluno', 'estudante') then raise exception 'bad_role'; end if;
-  if sid is not null then
-    select s.name into sname from public.schools s where s.id = sid and s.listed;
-    if sname is null then raise exception 'school_not_found'; end if;
-  elsif char_length(trim(coalesce(p_other, ''))) between 2 and 160 then
-    sname := left(regexp_replace(trim(p_other), '\s+', ' ', 'g'), 160);
-    k := public.school_key(sname, p_city);
-    select s.id into sid from public.schools s where s.key = k;
-    if sid is null then
-      insert into public.schools (name, city, key, listed) values (sname, left(trim(coalesce(p_city, '')), 80), k, false)
-      on conflict (key) do nothing returning id into sid;
-      if sid is null then select s.id into sid from public.schools s where s.key = k; end if;
+  if p_role = 'aluno' and (p_grade is null or p_grade not in ('f1-5', 'f6', 'f7', 'f8', 'f9', '1', '2', '3', 'faculdade')) then raise exception 'grade_required'; end if;
+  if p_role = 'professor' then
+    sid := p_school;
+    if sid is not null then
+      select s.name into sname from public.schools s where s.id = sid and s.listed;
+      if sname is null then raise exception 'school_not_found'; end if;
+    elsif char_length(trim(coalesce(p_other, ''))) between 2 and 160 then
+      sname := left(regexp_replace(trim(p_other), '\s+', ' ', 'g'), 160);
+      k := public.school_key(sname, p_city);
+      select s.id into sid from public.schools s where s.key = k;
+      if sid is null then
+        insert into public.schools (name, city, key, listed) values (sname, left(trim(coalesce(p_city, '')), 80), k, false)
+        on conflict (key) do nothing returning id into sid;
+        if sid is null then select s.id into sid from public.schools s where s.key = k; end if;
+      end if;
+    else
+      raise exception 'school_required';
     end if;
-  elsif p_role = 'professor' then
-    raise exception 'school_required';
   end if;
-  insert into public.account_info as a (user_id, role, school_id, school_name) values (me, p_role, sid, sname)
-  on conflict (user_id) do update set role = excluded.role, school_id = excluded.school_id, school_name = excluded.school_name, updated_at = now();
+  insert into public.account_info as a (user_id, role, school_id, school_name, grade)
+  values (me, p_role, sid, sname, case when p_role = 'aluno' then p_grade end)
+  on conflict (user_id) do update set role = excluded.role, school_id = excluded.school_id, school_name = excluded.school_name,
+    grade = excluded.grade, updated_at = now();
   -- Escola digitada por 3 contas diferentes entra no catálogo.
   if sid is not null then
     select count(*) into n from public.account_info a where a.school_id = sid;
@@ -93,11 +102,11 @@ end;
 $$;
 
 create or replace function public.my_account_info()
-returns table (role text, school_name text)
+returns table (role text, school_name text, grade text)
 language sql stable security definer set search_path = '' as $$
-  select a.role, a.school_name from public.account_info a where a.user_id = (select auth.uid());
+  select a.role, a.school_name, a.grade from public.account_info a where a.user_id = (select auth.uid());
 $$;
 
 revoke all on function public.school_key(text, text) from public, anon, authenticated;
-revoke all on function public.search_schools(text), public.set_account_info(text, uuid, text, text), public.my_account_info() from public, anon;
-grant execute on function public.search_schools(text), public.set_account_info(text, uuid, text, text), public.my_account_info() to authenticated;
+revoke all on function public.search_schools(text), public.set_account_info(text, uuid, text, text, text), public.my_account_info() from public, anon;
+grant execute on function public.search_schools(text), public.set_account_info(text, uuid, text, text, text), public.my_account_info() to authenticated;

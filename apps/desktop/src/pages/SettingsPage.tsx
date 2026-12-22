@@ -17,6 +17,7 @@ import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
+import { AccountTypeSettings } from './AccountTypeSettings';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
 import { PremiumSettings } from './PremiumSettings';
@@ -30,6 +31,7 @@ export function SettingsPage() {
       <AppearanceSettings />
       <ProfileSettings />
       <UsernameSettings />
+      <AccountTypeSettings />
       <PremiumSettings />
       <AiSettings />
       <SyncSettings />

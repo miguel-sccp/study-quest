@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { accountFormError, DEFAULT_ROLE, ROLES, schoolLabel } from './accountType';
+import { accountFormError, GRADES, ROLES, schoolLabel } from './accountType';
 
 describe('tela de início (tipo de conta)', () => {
-  it('"Só quero estudar" vem marcado e aparece primeiro', () => {
-    expect(DEFAULT_ROLE).toBe('estudante');
-    expect(ROLES[0]!.label).toBe('Só quero estudar');
+  it('três opções, nenhuma marcada: precisa escolher', () => {
+    expect(ROLES.map((r) => r.label)).toEqual(['Sou aluno', 'Sou professor', 'Só quero estudar']);
+    expect(accountFormError(null, null, '')).toMatch(/Escolha/);
   });
-  it('professor precisa de escola; os outros não', () => {
+  it('aluno escolhe a série (fundamental, médio ou faculdade); "Só quero estudar" não pede nada', () => {
+    expect(GRADES.map((g) => g.id)).toEqual(['f1-5', 'f6', 'f7', 'f8', 'f9', '1', '2', '3', 'faculdade']);
+    expect(accountFormError('aluno', null, '', null)).toMatch(/série/);
+    expect(accountFormError('aluno', null, '', '3')).toBeNull();
     expect(accountFormError('estudante', null, '')).toBeNull();
-    expect(accountFormError('aluno', null, '')).toBeNull();
+  });
+  it('professor precisa de escola', () => {
     expect(accountFormError('professor', null, ' ')).toMatch(/escola/);
     expect(accountFormError('professor', 'id', '')).toBeNull();
     expect(accountFormError('professor', null, 'EE Fulano')).toBeNull();

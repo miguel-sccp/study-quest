@@ -2,7 +2,7 @@ import { nameProblem } from '../lib/names';
 import { approvedPhotos } from '../lib/photo';
 import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, LogOut, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
@@ -119,6 +119,9 @@ function Classes() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['cloud'] });
   const [code, setCode] = useState('');
   const [newName, setNewName] = useState('');
+  // Professor recém-cadastrado chega aqui da tela de início: "Criar minha primeira turma" em destaque.
+  const [params] = useSearchParams();
+  const firstClass = params.get('primeira') === '1';
   const join = useMutation({
     mutationFn: () => joinClass(code),
     onSuccess: (c) => { setCode(''); refresh(); toast(`Você entrou na turma ${c.name}.`); },
@@ -144,10 +147,10 @@ function Classes() {
           {join.error && <div className="mt-2"><ErrorBox error={join.error} /></div>}
           <p className="mt-2 flex gap-1.5 text-xs text-ink-400"><Info className="mt-0.5 size-3.5 shrink-0" /> {TEACHER_SEES}</p>
         </Card>
-        <Card>
-          <h2 className="mb-2 font-semibold">Criar uma turma</h2>
+        <Card className={firstClass ? 'order-first border border-brand-500' : undefined}>
+          <h2 className="mb-2 font-semibold">{firstClass ? 'Criar minha primeira turma' : 'Criar uma turma'}</h2>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) create.mutate(); }}>
-            <Input placeholder="Nome (ex.: Biologia 2º A)" value={newName} maxLength={80} onChange={(e) => setNewName(e.target.value)} />
+            <Input placeholder="Nome (ex.: Biologia 2º A)" value={newName} maxLength={80} autoFocus={firstClass} onChange={(e) => setNewName(e.target.value)} />
             <Button type="submit" disabled={!newName.trim()} loading={create.isPending}><Plus className="size-4" /> Criar</Button>
           </form>
           {create.error && <div className="mt-2"><ErrorBox error={create.error} /></div>}
