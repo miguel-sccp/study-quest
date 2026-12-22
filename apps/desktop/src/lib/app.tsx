@@ -80,7 +80,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={state.services}>
       {state.notice && (
-        <div role="alert" className="fixed inset-x-0 top-0 z-[70] flex items-start gap-3 border-b border-xp-500/40 bg-ink-900 px-6 py-3 text-sm text-xp-400">
+        <div role="alert" className="fixed inset-x-0 top-0 z-[70] flex items-start gap-3 border-b border-xp-500/40 bg-ink-900 px-6 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm text-xp-400">
           <span className="flex-1">{state.notice}</span>
           <button className="text-ink-300 hover:text-ink-100" onClick={() => setState((s) => ({ ...s, notice: undefined }))}>Entendi</button>
         </div>

@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 // SQ_CHROMIUM lets CI/sandboxes point to a preinstalled browser.
 const executablePath = process.env.SQ_CHROMIUM || undefined;
@@ -10,10 +10,17 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:1420/',
-    viewport: { width: 1400, height: 900 },
-    launchOptions: executablePath ? { executablePath } : {},
     acceptDownloads: true,
     screenshot: 'only-on-failure',
   },
+  projects: [
+    {
+      name: 'computador',
+      testIgnore: /iphone\.spec\.ts/,
+      use: { browserName: 'chromium', viewport: { width: 1400, height: 900 }, launchOptions: executablePath ? { executablePath } : {} },
+    },
+    // Versão web no iPhone: WebKit (o motor do Safari) com tela, toque e densidade de iPhone.
+    { name: 'iphone', testMatch: /iphone\.spec\.ts/, use: { ...devices['iPhone 13'] } },
+  ],
   webServer: { command: 'pnpm dev', env: { VITE_E2E: '1' }, url: 'http://127.0.0.1:1420/', reuseExistingServer: true, timeout: 120_000 },
 });

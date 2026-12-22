@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado: versão web no celular (iPhone)
+
+### Corrigido
+- No iPhone a tela não mexe mais para os lados nem "quica": a página fica parada e só o conteúdo rola. A barra de cima e as abas de baixo ficam fixas.
+- O Safari não dá mais zoom sozinho ao tocar num campo (letra de 16px nos campos no celular), que deixava a tela torta.
+- Toque duplo não dá zoom sem querer (a pinça continua funcionando).
+- No Simulado ENEM pelo celular, a barra de Anterior/Próxima ficava por cima das abas de baixo.
+
+### Mudado
+- Versão web no celular mais parecida com o app: abas de baixo maiores com destaque na aba aberta, janelas que sobem de baixo como folha, avisos que respeitam o notch, barras que respeitam a área do notch e da barrinha de baixo do iPhone (também de lado), letras pequenas um pouco maiores e botões pequenos mais fáceis de tocar.
+- Teste novo no CI com o motor do Safari (WebKit) em tamanhos de iPhone (375, 390, 393 e 440 px): confere em cada tela que nada passa da largura, que a tela não vai para o lado e que os campos não dão zoom, e guarda as prévias como artefato.
+
 ## Não lançado (0.2.3 alfa): plano Professor
 
 ### Adicionado

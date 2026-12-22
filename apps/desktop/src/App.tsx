@@ -85,7 +85,7 @@ export function App() {
     <div className="flex h-full flex-col md:flex-row">
       {!focus && <Sidebar />}
       {!focus && <MobileTopBar />}
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain">
         {!focus && <UpdateBanner />}
         {!focus && <SyncConflictBanner />}
         <Routes>
@@ -126,7 +126,7 @@ function Sidebar() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   return (
-    <aside className="hidden w-60 shrink-0 flex-col md:flex border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
+    <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto md:flex border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
       <div className="mb-6 flex items-center gap-2.5 px-3">
         <Logo />
         <span className="text-[16px] font-semibold tracking-tight">Study Quest</span>
@@ -213,7 +213,7 @@ const TABS = [
 
 function MobileTopBar() {
   return (
-    <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
+    <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
       <Logo size={24} />
       <span className="flex-1 text-[15px] font-semibold tracking-tight">Study Quest</span>
       <PremiumButton compact />
@@ -224,10 +224,17 @@ function MobileTopBar() {
 
 function MobileTabBar() {
   return (
-    <nav className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Navegação" className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden">
       {TABS.map((n) => (
-        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px]', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
-          <n.icon className="size-5" strokeWidth={1.8} /> {n.label}
+        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('group flex h-[60px] flex-col items-center justify-center gap-1 text-[11px] leading-none', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
+          {({ isActive }) => (
+            <>
+              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
+                <n.icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
+              </span>
+              {n.label}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

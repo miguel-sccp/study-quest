@@ -45,8 +45,16 @@ jobs:
       - name: E2E (navegador)
         working-directory: apps/desktop
         run: |
-          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright install --with-deps chromium webkit
           pnpm e2e
+      # Prévias de cada tela no tamanho de iPhone (sempre, para conferir o visual).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: previas-iphone
+          path: apps/desktop/test-results/previas-iphone
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

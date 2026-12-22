@@ -96,10 +96,47 @@
 html, body, #root {
   height: 100%;
 }
+/* Tela parada no celular (iPhone/Safari): a página em si nunca rola nem "quica";
+   quem rola é só a área de conteúdo do app. Sem isso, arrastar o dedo mexia a tela
+   inteira (barra de cima e abas junto) e ela ia para os lados. */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* Toque duplo não dá zoom (pinça continua funcionando) e não há atraso no toque. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#root {
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+}
 body {
   @apply bg-ink-900 text-ink-100 font-sans antialiased;
   font-feature-settings: 'cv11', 'ss01';
   letter-spacing: -0.006em;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- Celular (telas estreitas ou de toque) ---- */
+@media (max-width: 767px), (pointer: coarse) {
+  /* O Safari do iPhone dá zoom sozinho em campos com letra menor que 16px e a tela
+     fica torta para o lado. Com 16px ele não dá zoom. */
+  input, textarea, select { font-size: 16px; }
+}
+@media (max-width: 767px) {
+  /* Letras pequenas do computador ficam um pouco maiores e mais nítidas no celular. */
+  .text-\[10px\] { font-size: 11px; }
+  .text-\[11px\] { font-size: 12px; }
+  .text-\[12px\], .text-xs { font-size: 13px; }
+  .text-\[13px\] { font-size: 14px; }
+  /* Tabelas, contas e código largos rolam dentro do próprio quadro, nunca a tela. */
+  table, pre, .katex-display { max-width: 100%; }
+  img, video, canvas { max-width: 100%; }
 }
 ::selection {
   @apply bg-brand-500/30;
