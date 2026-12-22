@@ -11,12 +11,16 @@
 - Texto das questões não pode ser selecionado nem copiado; no Android, print bloqueado nas atividades da turma.
 - Nível da trilha: iniciante, avançado, super avançado ou "Deixa a IA decidir" (teste rápido de nível).
 
+### Corrigido
+- Foto de perfil aprovada não aparecia: o app bloqueava imagens vindas do servidor. Agora a foto aparece no perfil, no ranking e na turma.
+
 ### Mudado
+- A foto de perfil é decidida só pela IA de moderação: segura aparece, imprópria ou duvidosa é recusada, sem fila para ninguém. Se a IA não responder, o app pede de novo sozinho. Com 10 denúncias graves (nudez, nazismo ou racismo), a foto é recusada na hora.
 - Preços: Premium R$ 19,90 por mês ou R$ 149 por ano; Professor R$ 39,90 por mês por professor.
 - Só no Premium agora: revisão dos erros, relatório do mês e o novo simulado completo (até 45 questões por área). Continua grátis: lições, ofensiva, amigos, 7 usos de IA por dia, simulado curto de provas reais e 1 redação e 1 simulado da IA por semana.
 - No plano grátis, quem cria turma pode ter 1 turma com até 30 alunos.
 
-## 0.2.2 alfa
+## 0.2.2 alfa (20/12/2026)
 
 ### Adicionado
 - Raças do gatinho no Premium: laranja tigrado, siamês, persa, frajola, tricolor, azul-russo, preto e branco. Escolha em Configurações → Aparência e sons. A escolha fica neste aparelho; sem Premium volta o gatinho padrão.
