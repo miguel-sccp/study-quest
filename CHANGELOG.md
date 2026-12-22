@@ -1,6 +1,14 @@
 # Changelog
 
-## Não lançado (0.2.2 alfa)
+## Não lançado (0.2.3 alfa)
+
+### Corrigido
+- Foto de perfil aprovada não aparecia: o app bloqueava imagens vindas do servidor. Agora a foto aparece no perfil, no ranking e na turma.
+
+### Mudado
+- A foto de perfil é decidida só pela IA de moderação: segura aparece, imprópria ou duvidosa é recusada, sem fila para ninguém. Se a IA não responder, o app pede de novo sozinho. Com 10 denúncias graves (nudez, nazismo ou racismo), a foto é recusada na hora.
+
+## 0.2.2 alfa (20/12/2026)
 
 ### Adicionado
 - Raças do gatinho no Premium: laranja tigrado, siamês, persa, frajola, tricolor, azul-russo, preto e branco. Escolha em Configurações → Aparência e sons. A escolha fica neste aparelho; sem Premium volta o gatinho padrão.

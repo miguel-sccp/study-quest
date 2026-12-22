@@ -1,11 +1,14 @@
 // Study Quest — moderação de foto de perfil por IA.
 // O app chama esta função logo depois de enviar a foto. Ela baixa a foto da própria pessoa (bucket privado "fotos"),
-// pergunta ao Llama Guard 4 (no Groq) se a imagem é segura e grava: segura = aprovada, imprópria = recusada.
-// Se a IA falhar ou faltar a chave, a foto continua pendente (escondida) e nada aparece para os outros.
+// pergunta ao Llama Guard 4 (no Groq) se a imagem é segura e grava: segura = aprovada; imprópria ou resposta
+// estranha = recusada. A decisão é só da IA, ninguém precisa moderar à mão.
+// Se a IA falhar ou faltar a chave, a foto continua pendente (escondida), o erro fica gravado e o app tenta de novo.
 //
 // Segredos (Painel → Edge Functions → Secrets):
 //   GROQ_MODERACAO_KEY   obrigatório: uma chave do Groq só para a moderação (console.groq.com → API Keys)
 //   SQ_MODERACAO_MODEL   opcional (padrão meta-llama/llama-guard-4-12b)
+
+import { verdictToStatus } from './verdict.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -17,13 +20,6 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-/** "safe" = aprovada; "unsafe..." = recusada; qualquer outra resposta = pendente (o dono olha). */
-export function verdictToStatus(text: string): 'aprovada' | 'recusada' | 'pendente' {
-  const t = text.trim().toLowerCase();
-  if (t.startsWith('unsafe')) return 'recusada';
-  if (t === 'safe' || t.startsWith('safe\n') || t.startsWith('safe ')) return 'aprovada';
-  return 'pendente';
-}
 
 function base64(bytes: Uint8Array): string {
   let s = '';
@@ -55,7 +51,11 @@ Deno.serve(async (request) => {
   if (!userId) return json({ error: 'Entre na sua conta.' }, 401);
 
   const key = Deno.env.get('GROQ_MODERACAO_KEY');
-  if (!key) return json({ status: 'pendente', error: 'Falta o segredo GROQ_MODERACAO_KEY.' }, 503);
+  if (!key) {
+    console.error('moderar-foto: falta o segredo GROQ_MODERACAO_KEY');
+    await rpc('ai_review_photo', { p_user: userId, p_status: 'pendente', p_verdict: 'erro: falta GROQ_MODERACAO_KEY' }).catch(() => undefined);
+    return json({ status: 'pendente', error: 'Falta o segredo GROQ_MODERACAO_KEY.' }, 503);
+  }
 
   const file = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos/${userId}/foto.jpg`, {
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
@@ -81,10 +81,11 @@ Deno.serve(async (request) => {
         }],
       }),
     });
-    if (!r.ok) throw new Error(`groq ${r.status}`);
+    if (!r.ok) throw new Error(`groq ${r.status}: ${(await r.text()).slice(0, 120)}`);
     verdict = String((await r.json()).choices?.[0]?.message?.content ?? '');
   } catch (err) {
     console.error('moderar-foto', err);
+    await rpc('ai_review_photo', { p_user: userId, p_status: 'pendente', p_verdict: `erro: ${String(err).slice(0, 150)}` }).catch(() => undefined);
     return json({ status: 'pendente', error: 'A IA de moderação não respondeu. A foto fica escondida por enquanto.' }, 502);
   }
 

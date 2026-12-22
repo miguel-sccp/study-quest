@@ -185,7 +185,7 @@ function FramePicker() {
   );
 }
 
-const PHOTO_STATUS = { pendente: 'Aguardando aprovação. Só você vê a foto até um moderador aprovar.', aprovada: 'Aprovada: aparece para os colegas de turma.', recusada: 'Recusada pela moderação. Envie outra foto.' } as const;
+const PHOTO_STATUS = { pendente: 'A IA de moderação ainda vai conferir a foto. Só você vê a foto até ela aprovar.', aprovada: 'Aprovada: aparece para os colegas de turma.', recusada: 'Recusada pela IA de moderação. Envie outra foto.' } as const;
 
 function PhotoSettings() {
   const { session } = useSession();
@@ -217,7 +217,7 @@ function PhotoSettings() {
         {mod.data && <Link to="/moderacao" className="text-sm text-brand-400 underline">Moderação de fotos</Link>}
       </div>
       <p className="mt-2 text-xs text-ink-400">
-        {photo.data ? PHOTO_STATUS[photo.data.status] : 'A foto passa por moderação antes de aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.'}
+        {photo.data ? PHOTO_STATUS[photo.data.status] : 'A IA de moderação confere a foto antes de ela aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.'}
       </p>
     </Field>
   );

@@ -4,7 +4,7 @@ import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
 /**
  * Foto de perfil com moderação (veja supabase/migrations/20261219100000_foto_e_molduras.sql).
  * A foto é reduzida para 256 px em JPEG aqui no aparelho (isso também tira localização e outros dados da câmera),
- * enviada para o bucket privado "fotos" e fica pendente até um moderador aprovar.
+ * enviada para o bucket privado "fotos" e fica escondida até a IA de moderação aprovar ou recusar (decisão só da IA).
  */
 
 export type PhotoStatus = 'pendente' | 'aprovada' | 'recusada';
@@ -68,6 +68,13 @@ export async function uploadProfilePhoto(file: File): Promise<void> {
   await cloud().functions.invoke('moderar-foto', { body: {} }).catch(() => undefined);
 }
 
+/** Foto ainda pendente (a IA falhou da outra vez): pede para a IA decidir de novo e devolve o status novo. */
+async function retryModeration(current: PhotoStatus): Promise<PhotoStatus> {
+  const r = await cloud().functions.invoke('moderar-foto', { body: {} }).catch(() => null);
+  const status = (r?.data as { status?: string } | null)?.status;
+  return status === 'aprovada' || status === 'recusada' ? status : current;
+}
+
 export async function removeProfilePhoto(): Promise<void> {
   const { data: u } = await cloud().auth.getUser();
   if (!u.user) return;
@@ -88,7 +95,8 @@ export function useMyPhoto() {
         if (missingTable(error.message)) return null;
         throw cloudError(error);
       }
-      const row = data as { path: string; status: PhotoStatus } | null;
+      let row = data as { path: string; status: PhotoStatus } | null;
+      if (row?.status === 'pendente') row = { ...row, status: await retryModeration(row.status) };
       return row ? { status: row.status, url: await signed(row.path) } : null;
     },
   });
