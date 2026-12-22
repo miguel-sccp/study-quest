@@ -30,13 +30,14 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
-      <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-5 sm:mb-10 sm:gap-6">
         <div>
           <div className="text-[15px] text-ink-400">{today}</div>
-          <h1 className="mt-1 text-[36px] font-bold leading-tight tracking-[-0.025em]">{greetingFor(titles.data, greeting, profile.name)}</h1>
+          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[36px]">{greetingFor(titles.data, greeting, profile.name)}</h1>
           <p className="mt-1 text-[15px] text-ink-400">{subtitle(stats.minutesToday, stats.dailyGoalMinutes, todayItems.filter((i) => !i.done).length)}</p>
         </div>
-        <div className="flex items-center gap-8">
+        {/* No celular vira um quadro 2x2 (antes os 4 números iam além da tela e ela mexia para o lado). */}
+        <div className="grid w-full grid-cols-2 items-center gap-4 rounded-2xl bg-ink-850 p-4 sm:flex sm:w-auto sm:gap-8 sm:bg-transparent sm:p-0">
           <FireStat fire={stats.fire} />
           <Stat value={`${stats.xpToday} XP`} label="hoje" />
           <div className="flex items-center gap-3">
