@@ -19,6 +19,10 @@ import { ChessBoard } from '../ui/ChessBoard';
 import { Translator } from '../ui/Translator';
 import { Calculator } from '../ui/Calculator';
 import { detectLessonTools, TOOL_NAMES, TOOL_PITCH, type ToolId } from '../lib/tools';
+import { useSecureScreen } from '../lib/secureScreen';
+import type { QuickCheck as QuickCheckData, ReportTarget } from '../lib/questionReport';
+import { NoCopy } from '../ui/NoCopy';
+import { ReportQuestionButton } from '../ui/ReportQuestion';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
 
@@ -90,6 +94,9 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   const timer = useStudyTimer(unit.trackId, lesson.id, status !== 'locked');
   const concepts = useMemo(() => view.concepts, [view]);
   const exit = () => nav(`/trilha/${unit.trackId}`);
+  // Trilha publicada pelo professor numa turma: no Android, sem print nem gravação de tela durante a lição.
+  const classTracks = useQuery({ queryKey: ['class-track-ids'], queryFn: async () => new Set((await repo.listClassTracks()).map((l) => l.trackId)) });
+  useSecureScreen(!!classTracks.data?.has(unit.trackId));
 
   async function finish(r: QuizResult | null) {
     const score = r ? r.score : 1;
@@ -187,8 +194,16 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
 function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishReading }: {
   lesson: Lesson; subtitle: string; onExit: () => void; questions: number; onPractice: () => void; onFinishReading: () => void;
 }) {
-  const steps = lesson.sections;
+  const { repo } = useApp();
+  // Pergunta rápida reportada que a IA refez entra no lugar (e fica guardada na lição).
+  const [sections, setSections] = useState(lesson.sections);
+  const steps = sections;
   const [i, setI] = useState(0);
+  async function replaceCheck(k: number, check: QuickCheckData) {
+    const next = sections.map((x, j) => (j === k ? { ...x, check } : x));
+    await repo.updateLessonContent({ ...lesson, sections: next });
+    setSections(next);
+  }
   // A lesson that is only the material's text reads as one page; generated lessons go step by step.
   const plain = lesson.status === 'needs_content';
   // Lição de matéria e tema que a IA ainda não escreveu.
@@ -264,10 +279,10 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         )}
         {steps.length === 0 && !toPrepare && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
         {toPrepare ? null : all ? (
-          <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} />)}</div>
+          <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} onReplaceCheck={(c) => replaceCheck(k, c)} />)}</div>
         ) : step ? (
           <div key={i} className="animate-fade-up">
-            <StepView s={step} />
+            <StepView s={step} onReplaceCheck={(c) => replaceCheck(i, c)} />
           </div>
         ) : null}
         {!toPrepare && tool === 'terminal' && tools.codeLang && <CodeTerminal initialLang={tools.codeLang} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTool(null)} />}
@@ -335,7 +350,7 @@ const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
   curiosity: 'text-boss-400',
 };
 
-function StepView({ s }: { s: LessonSection }) {
+function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void> }) {
   const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
     <section>
@@ -344,7 +359,12 @@ function StepView({ s }: { s: LessonSection }) {
         {s.external && <span className="font-normal text-ink-400">· complemento, não está no material</span>}
       </div>
       {s.kind === 'check' && s.check ? (
-        <QuickCheck check={s.check} />
+        <>
+          <QuickCheck key={s.check.prompt} check={s.check} />
+          <div className="mt-4 flex justify-end">
+            <ReportQuestionButton target={{ kind: 'check', check: s.check }} source="check" onReplaced={onReplaceCheck ? async (r: ReportTarget) => { if (r.kind === 'check') await onReplaceCheck(r.check); } : undefined} />
+          </div>
+        </>
       ) : (
         <>
           <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ?? KIND_LABEL[s.kind]}</h2>
@@ -412,7 +432,7 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
   const [picked, setPicked] = useState<number | null>(null);
   const right = picked === check.correct;
   return (
-    <div>
+    <NoCopy>
       <div className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-100"><InlineMd inherit>{check.prompt}</InlineMd></div>
       <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Opções">
         {check.options.map((o, k) => {
@@ -440,7 +460,7 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
           {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => setPicked(null)}>Tentar de novo</button>}
         </div>
       )}
-    </div>
+    </NoCopy>
   );
 }
 

@@ -28,6 +28,10 @@ import {
   type TopicOutline,
   topicFocusFromDescription,
   topicLevelFromDescription,
+  buildPlacementRequest,
+  parsePlacementTest,
+  type PlacementInput,
+  type PlacementQuestion,
 } from '@sq/core';
 import { isTauri } from '../platform/env';
 import { builtinChat } from './builtin-ai';
@@ -256,4 +260,10 @@ export async function outlineTopic(router: AiRouter, input: TopicInput): Promise
   const req = buildTopicOutlineRequest(input);
   const res = await router.chat('outline', req, { parse: (r) => parseTopicOutline(extractJson(r.text), input) });
   return { outline: res.value, providerName: res.providerName };
+}
+
+/** "Deixa a IA decidir": 1 pedido de IA com ~5 questões de múltipla escolha para achar o nível. */
+export async function placementTest(router: AiRouter, input: PlacementInput): Promise<PlacementQuestion[]> {
+  const res = await router.chat('placement', buildPlacementRequest(input), { parse: (r) => parsePlacementTest(extractJson(r.text), { rng: Math.random }) });
+  return res.value;
 }

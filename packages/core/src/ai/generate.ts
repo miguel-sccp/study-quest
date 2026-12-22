@@ -20,7 +20,7 @@ export interface LessonGenContext {
   pages: number[];
   /** Concepts already known for the unit (reused by name instead of duplicated). */
   existingConcepts: Concept[];
-  level?: 'beginner' | 'basic' | 'intermediate' | 'advanced';
+  level?: 'beginner' | 'basic' | 'intermediate' | 'advanced' | 'expert';
   /** Trilha montada a partir de matéria e tema, sem material: a IA ensina com o próprio conhecimento. */
   topic?: { subject: string; goal: string; focus?: string };
 }
@@ -36,7 +36,7 @@ export const MAX_SOURCE_CHARS_LOCAL = 8_000;
 
 export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: boolean; retryProblems?: string[] } = {}): AiRequest {
   const compact = !!opts.compact;
-  const level = { beginner: 'iniciante', basic: 'com noções básicas', intermediate: 'intermediário', advanced: 'avançado' }[ctx.level ?? 'basic'];
+  const level = { beginner: 'iniciante', basic: 'com noções básicas', intermediate: 'intermediário', advanced: 'avançado', expert: 'super avançado (já domina o básico; quer questões difíceis, de vestibulares concorridos)' }[ctx.level ?? 'basic'];
   const system = [
     'Você é um professor que prepara lições curtas, claras, corretas e interativas em português do Brasil para um estudante ' + level + '.',
     'A lição é mostrada em passos, um de cada vez: cada seção é um passo curto (no máximo 3 parágrafos curtos), com uma ideia só. Fale direto com o estudante, com exemplos concretos.',

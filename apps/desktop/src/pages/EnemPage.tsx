@@ -10,6 +10,10 @@ import { openPremiumSite } from '../lib/premium';
 import { submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { Markdown } from '../ui/Markdown';
+import { NoCopy } from '../ui/NoCopy';
+import { ReportQuestionButton } from '../ui/ReportQuestion';
+import { useSecureScreen } from '../lib/secureScreen';
+import type { ReportTarget } from '../lib/questionReport';
 import { Badge, Button, Card, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 
 const PER_AREA = 5;
@@ -150,17 +154,32 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   const toast = useToast();
   const refresh = useRefreshEnem();
   const [answers, setAnswers] = useState(mock.answers);
+  // Questão criada pela IA que foi reportada e refeita entra no lugar. Oficiais e do professor não mudam.
+  const [questions, setQuestions] = useState(mock.questions);
   const [i, setI] = useState(Math.max(0, answers.findIndex((a) => a == null)));
   const started = useRef(Date.now());
-  const q = mock.questions[i]!;
+  const q = questions[i]!;
   const answered = answers.filter((a) => a != null).length;
+  // Simulado passado pelo professor: no Android, sem print nem gravação de tela.
+  useSecureScreen(mock.kind === 'turma');
+  const official = mock.kind === 'real' || mock.kind === 'turma' || !!q.source;
 
   // Guarda as respostas a cada mudança (dá para fechar e continuar depois).
-  useEffect(() => { void saveEnemMock(repo, { ...mock, answers }); }, [answers]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void saveEnemMock(repo, { ...mock, questions, answers }); }, [answers, questions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function replaceQuestion(r: ReportTarget) {
+    if (r.kind !== 'enem') return;
+    const k = i;
+    const nextQ = questions.map((x, j) => (j === k ? r.q : x));
+    const nextA = answers.map((x, j) => (j === k ? null : x));
+    await saveEnemMock(repo, { ...mock, questions: nextQ, answers: nextA });
+    setQuestions(nextQ);
+    setAnswers(nextA);
+  }
   useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [i]);
 
   async function finish() {
-    const done = { ...mock, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
+    const done = { ...mock, questions, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
     await saveEnemMock(repo, done);
     if (done.classExamId) {
       const correct = done.questions.filter((q, k) => done.answers[k] === q.correct).length;
@@ -177,9 +196,10 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
         <span>{label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
-        <span className="tabular-nums">{i + 1} de {mock.questions.length}</span>
+        <span className="tabular-nums">{i + 1} de {questions.length}</span>
       </div>
-      <Progress value={answered / mock.questions.length} className="mb-6" />
+      <Progress value={answered / questions.length} className="mb-6" />
+      <NoCopy>
       <Markdown className="text-[16px]">{q.text}</Markdown>
       <div className="mt-6 space-y-2" role="radiogroup" aria-label="Alternativas">
         {q.options.map((o, k) => (
@@ -190,11 +210,15 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
           </button>
         ))}
       </div>
+      </NoCopy>
+      <div className="mt-4 flex justify-end">
+        <ReportQuestionButton key={i} target={{ kind: 'enem', q, replaceable: !official }} source={mock.kind === 'turma' ? 'turma' : official ? 'enem_real' : 'enem'} onReplaced={official ? undefined : replaceQuestion} />
+      </div>
       <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 py-4 backdrop-blur-xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Button variant="secondary" disabled={i === 0} onClick={() => setI(i - 1)}><ArrowLeft className="size-4" /> Anterior</Button>
           <span className="hidden text-sm text-ink-400 sm:block">{answered} respondidas</span>
-          {i < mock.questions.length - 1 ? (
+          {i < questions.length - 1 ? (
             <Button onClick={() => setI(i + 1)}>Próxima <ArrowRight className="size-4" /></Button>
           ) : (
             <Button onClick={() => void finish()}><Flag className="size-4" /> Finalizar</Button>

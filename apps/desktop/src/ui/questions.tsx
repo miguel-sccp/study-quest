@@ -4,6 +4,7 @@ import { splitBlankTemplate, tidyMath, type Answer, type Question } from '@sq/co
 import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea } from './kit';
+import { NoCopy } from './NoCopy';
 
 /** Deterministic shuffle so options keep their order while a question is on screen. */
 function seededShuffle<T>(xs: T[], seed: string): T[] {
@@ -41,8 +42,9 @@ export interface QuestionInputProps {
 
 /** Renders the statement and the right input for each question type. Emits a complete Answer or null. */
 export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputProps) {
+  // Texto da questão não pode ser selecionado nem copiado; os campos de resposta continuam normais.
   return (
-    <div className="space-y-5">
+    <NoCopy className="space-y-5">
       {q.context && (
         <div className="rounded-xl border border-ink-700 bg-ink-900/70 p-4 text-sm">
           <Markdown>{q.context}</Markdown>
@@ -51,7 +53,7 @@ export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputPr
       {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{tidyMath(q.prompt)}</Markdown>}
       {q.type === 'fill_blank' && q.prompt && <div className="text-[15px] text-ink-400"><InlineMd inherit>{tidyMath(q.prompt)}</InlineMd></div>}
       <Body key={q.id} q={q} locked={locked} onChange={onChange} onSubmit={onSubmit} />
-    </div>
+    </NoCopy>
   );
 }
 

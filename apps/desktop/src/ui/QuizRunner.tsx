@@ -6,6 +6,9 @@ import { QuestionInput, TYPE_LABEL } from './questions';
 import { Markdown } from './Markdown';
 import { Badge, Button, Progress, cx } from './kit';
 import { TutorButton } from './Tutor';
+import { NoCopy } from './NoCopy';
+import { ReportQuestionButton } from './ReportQuestion';
+import type { ReportTarget } from '../lib/questionReport';
 
 export interface QuizResult {
   score: number;
@@ -35,7 +38,7 @@ export function QuizRunner({
   onFinish: (r: QuizResult) => void;
   header?: React.ReactNode;
 }) {
-  const { study } = useApp();
+  const { study, repo } = useApp();
   const session = useMemo(() => new PracticeSession(pool, concepts, { goal }), [pool, concepts, goal]);
   const [q, setQ] = useState<Question | null>(() => session.next());
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -79,6 +82,20 @@ export function QuizRunner({
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Questão reportada que a IA refez: guarda (mesmo id) e mostra a nova no lugar, do zero. */
+  async function replaceCurrent(r: ReportTarget) {
+    if (r.kind !== 'question') return;
+    await repo.upsertQuestion(r.q);
+    session.replace(r.q);
+    setQ(r.q);
+    setAnswer(null);
+    setResult(null);
+    setTries(0);
+    setHints(0);
+    setPhase('answer');
+    setInputKey((k) => k + 1);
   }
 
   function retry() {
@@ -128,13 +145,14 @@ export function QuizRunner({
           <Badge tone="neutral">{TYPE_LABEL[q.type]}</Badge>
           {q.origin === 'heuristic' && <Badge tone="info">do material</Badge>}
           {q.origin === 'ai' && <Badge tone="boss">gerada por IA</Badge>}
+          <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake')}>
           <QuestionInput q={q} locked={phase !== 'answer'} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
 
         {phase === 'answer' && q.hints.length > 0 && (
-          <div className="mt-6">
+          <NoCopy className="mt-6">
             {hints > 0 && (
               <ul className="mb-2 space-y-1.5">
                 {q.hints.slice(0, hints).map((h, i) => <li key={i} className="flex gap-2 rounded-lg bg-xp-500/10 px-3 py-2 text-sm text-xp-400"><Lightbulb className="mt-0.5 size-4 shrink-0" /><Markdown className="[&_p]:my-0 text-xp-400">{h}</Markdown></li>)}
@@ -145,11 +163,11 @@ export function QuizRunner({
                 <Lightbulb className="mr-1 inline size-4" /> {hints ? 'Outra dica' : 'Pedir uma dica'} <span className="text-xs">(vale menos XP)</span>
               </button>
             )}
-          </div>
+          </NoCopy>
         )}
 
         {phase === 'self' && q.type === 'essay' && (
-          <div className="mt-6 animate-fade-up rounded-2xl border border-ink-600 bg-ink-850 p-5">
+          <NoCopy className="mt-6 animate-fade-up rounded-2xl border border-ink-600 bg-ink-850 p-5">
             <div className="mb-2 text-sm font-semibold text-ink-200">Compare com a resposta esperada</div>
             <Markdown className="text-sm">{q.modelAnswer}</Markdown>
             {q.rubric.length > 0 && (
@@ -164,7 +182,7 @@ export function QuizRunner({
                 <Button key={o.v} variant="secondary" size="sm" onClick={() => answer && submit({ ...(answer as Extract<Answer, { type: 'essay' }>), selfScore: o.v })}>{o.l}</Button>
               ))}
             </div>
-          </div>
+          </NoCopy>
         )}
       </div>
 
@@ -172,7 +190,7 @@ export function QuizRunner({
         <div className="mx-auto flex max-w-3xl items-start gap-4">
           {phase === 'feedback' && result ? (
             <>
-              <div className="min-w-0 flex-1 animate-fade-up">
+              <NoCopy className="min-w-0 flex-1 animate-fade-up">
                 <div className={cx('flex items-center gap-2 text-lg font-bold', result.correct ? 'text-brand-300' : 'text-danger-400')}>
                   {result.correct ? <CheckCircle2 className="size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? 'Agora sim!' : 'Correto!') : result.score > 0 ? `Parcialmente correto (${Math.round(result.score * 100)}%)` : canRetry ? 'Ainda não…' : 'Não foi dessa vez'}
@@ -187,7 +205,7 @@ export function QuizRunner({
                   {showAnswer && q.type === 'numeric' && q.solution && <details><summary className="cursor-pointer font-semibold text-ink-300">Ver resolução</summary><Markdown className="text-sm">{q.solution}</Markdown></details>}
                   {showAnswer && q.sourceRefs[0]?.page && <p className="flex items-center gap-1 text-xs text-ink-400"><FileText className="size-3.5" /> Fonte: material, página {q.sourceRefs[0].page}</p>}
                 </div>
-              </div>
+              </NoCopy>
               <div className="flex shrink-0 flex-col gap-2">
                 {canRetry ? (
                   <>

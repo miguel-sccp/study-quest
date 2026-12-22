@@ -2,6 +2,7 @@ mod ai;
 mod db;
 mod mobile_update;
 mod secrets;
+mod secure_screen;
 
 use serde_json::{Map, Value};
 use std::fs;
@@ -93,6 +94,12 @@ async fn mobile_update_check(app: tauri::AppHandle) -> Result<Option<mobile_upda
     mobile_update::check(&current).await
 }
 
+/// Android: no print/gravação de tela durante atividade do professor (see secure_screen.rs).
+#[tauri::command]
+fn set_secure_screen(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
+    secure_screen::set(&window, on)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
@@ -119,7 +126,8 @@ pub fn run() {
             ai_secret_status,
             ai_secret_delete,
             ai_chat,
-            ai_list_models
+            ai_list_models,
+            set_secure_screen
         ])
         .run(tauri::generate_context!())
         .expect("error while running Study Quest");

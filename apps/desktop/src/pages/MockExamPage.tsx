@@ -7,6 +7,8 @@ import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { QuestionInput } from '../ui/questions';
+import { ReportQuestionButton } from '../ui/ReportQuestion';
+import type { ReportTarget } from '../lib/questionReport';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Modal, Progress, Spinner, cx } from '../ui/kit';
 import type { MockConfig, MockResult } from './ExamsPage';
@@ -55,6 +57,9 @@ function MockRunner({ data }: { data: Data }) {
   const nav = useNavigate();
   const cfg = data.rec.config as MockConfig;
   const [idx, setIdx] = useState(0);
+  // Questões do simulado; uma questão reportada que a IA refez entra no lugar (mesmo id).
+  const [questions, setQuestions] = useState(data.questions);
+  const [version, setVersion] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Answer | null>>({});
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -77,7 +82,7 @@ function MockRunner({ data }: { data: Data }) {
   }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (n: number) => {
-    const q = data.questions[idx]!;
+    const q = questions[idx]!;
     qTimes.current[q.id] = (qTimes.current[q.id] ?? 0) + (Date.now() - perQuestionStart.current);
     perQuestionStart.current = Date.now();
     setIdx(n);
@@ -86,10 +91,10 @@ function MockRunner({ data }: { data: Data }) {
   async function finish() {
     if (busy) return;
     setBusy(true);
-    const q = data.questions[idx]!;
+    const q = questions[idx]!;
     qTimes.current[q.id] = (qTimes.current[q.id] ?? 0) + (Date.now() - perQuestionStart.current);
     const perQuestion: MockResult['perQuestion'] = [];
-    for (const qq of data.questions) {
+    for (const qq of questions) {
       const a = answers[qq.id];
       if (!a) {
         perQuestion.push({ questionId: qq.id, correct: false, score: 0 });
@@ -99,7 +104,7 @@ function MockRunner({ data }: { data: Data }) {
       const out = await study.answer(qq, a, { context: 'mock_exam', sessionId: timer.sessionId.current, timeMs: qTimes.current[qq.id] ?? 0, hintsUsed: 0, firstTry: true });
       perQuestion.push({ questionId: qq.id, correct: out.result.correct, score: out.result.score });
     }
-    const total = data.questions.length;
+    const total = questions.length;
     const score = total ? perQuestion.reduce((s, p) => s + p.score, 0) / total : 0;
     const result: MockResult = { score, correct: perQuestion.filter((p) => p.correct).length, total, timeMs: Date.now() - startedAt.current, perQuestion };
     await repo.saveMockExam({ ...data.rec, answers: answers as Record<string, unknown>, result, finishedAt: nowIso(), startedAt: new Date(startedAt.current).toISOString() });
@@ -110,8 +115,15 @@ function MockRunner({ data }: { data: Data }) {
     nav(`/simulado/${data.rec.id}`, { replace: true });
   }
 
-  const q = data.questions[idx]!;
-  const answered = data.questions.filter((x) => answers[x.id]).length;
+  const q = questions[idx]!;
+  async function replaceQuestion(r: ReportTarget) {
+    if (r.kind !== 'question') return;
+    await repo.upsertQuestion(r.q);
+    setQuestions((xs) => xs.map((x) => (x.id === r.q.id ? r.q : x)));
+    setAnswers((s) => ({ ...s, [r.q.id]: null }));
+    setVersion((v) => v + 1);
+  }
+  const answered = questions.filter((x) => answers[x.id]).length;
   return (
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 border-b border-ink-700 bg-ink-900/95 px-6 py-3 backdrop-blur">
@@ -124,23 +136,26 @@ function MockRunner({ data }: { data: Data }) {
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1 px-6 py-6">
         <div className="mb-5 flex flex-wrap gap-1.5">
-          {data.questions.map((x, i) => (
+          {questions.map((x, i) => (
             <button key={x.id} onClick={() => go(i)} aria-label={`Questão ${i + 1}`} className={cx('size-8 rounded-lg text-xs font-semibold', i === idx ? 'bg-info-400 text-ink-950' : answers[x.id] ? 'bg-ink-600 text-ink-100' : 'bg-ink-800 text-ink-400')}>{i + 1}</button>
           ))}
         </div>
-        <Progress value={answered / data.questions.length} className="mb-6" />
-        <div className="mb-3 text-sm font-semibold text-ink-400">Questão {idx + 1} de {data.questions.length}</div>
-        <QuestionInput key={q.id} q={q} locked={false} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
+        <Progress value={answered / questions.length} className="mb-6" />
+        <div className="mb-3 flex items-center gap-3 text-sm font-semibold text-ink-400">
+          <span>Questão {idx + 1} de {questions.length}</span>
+          <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source="mock_exam" onReplaced={replaceQuestion} />
+        </div>
+        <QuestionInput key={`${q.id}:${version}`} q={q} locked={false} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
         {q.type === 'essay' && <p className="mt-2 text-xs text-ink-400">Questões dissertativas não entram na nota automática.</p>}
       </div>
       <div className="sticky bottom-0 border-t border-ink-700 bg-ink-900 px-6 py-4">
         <div className="mx-auto flex max-w-4xl justify-between">
           <Button variant="ghost" disabled={idx === 0} onClick={() => go(idx - 1)}><ArrowLeft className="size-4" /> Anterior</Button>
-          {idx < data.questions.length - 1 ? <Button onClick={() => go(idx + 1)}>Próxima <ArrowRight className="size-4" /></Button> : <Button onClick={() => setConfirm(true)}>Entregar simulado</Button>}
+          {idx < questions.length - 1 ? <Button onClick={() => go(idx + 1)}>Próxima <ArrowRight className="size-4" /></Button> : <Button onClick={() => setConfirm(true)}>Entregar simulado</Button>}
         </div>
       </div>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Entregar simulado?" footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>Continuar respondendo</Button><Button loading={busy} onClick={finish}>Entregar</Button></>}>
-        <p className="text-sm text-ink-300">Você respondeu {answered} de {data.questions.length} questões.{answered < data.questions.length && ' Questões em branco contam como erradas.'}</p>
+        <p className="text-sm text-ink-300">Você respondeu {answered} de {questions.length} questões.{answered < questions.length && ' Questões em branco contam como erradas.'}</p>
       </Modal>
     </div>
   );
