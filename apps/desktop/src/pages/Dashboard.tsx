@@ -8,6 +8,7 @@ import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 import { Cat } from '../ui/Cat';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
+import { StreakReminder } from '../ui/StreakReminder';
 import { playFire } from '../lib/sound';
 import { openPremiumSite, usePlan } from '../lib/premium';
 
@@ -49,6 +50,7 @@ export function Dashboard() {
         </div>
       </header>
 
+      <StreakReminder fire={stats.fire} goalMetToday={stats.goalMetToday} />
       <ClassTasksNotice />
 
       {summaries.length === 0 ? (

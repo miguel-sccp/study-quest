@@ -10,6 +10,7 @@
 - Botão "Reportar questão": segure 5 segundos e diga o motivo; a IA confere e, se tiver problema, troca a questão. Sem motivo, a questão fica e o aviso é guardado à parte.
 - Texto das questões não pode ser selecionado nem copiado; no Android, print bloqueado nas atividades da turma.
 - Nível da trilha: iniciante, avançado, super avançado ou "Deixa a IA decidir" (teste rápido de nível).
+- Lembrete no fim do dia: a partir das 20h, quem tem ofensiva acesa e ainda não cumpriu a meta vê no Início "Falta pouco pra não perder sua ofensiva" (com o app aberto).
 - Tela de início depois de criar a conta: "Como você vai usar o Study Quest?", com "Sou aluno" (escolhe a série: fundamental, médio ou faculdade), "Sou professor" (escolhe a escola num catálogo ou escreve em "Outra") e "Só quero estudar". Nada vem marcado, e ninguém precisa de professor para usar o app. O professor cai direto em "Criar minha primeira turma". Dá para trocar em Configurações. Uma escola escrita em "Outra" por 3 contas diferentes entra no catálogo sozinha.
 
 ### Corrigido
