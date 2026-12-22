@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Crown, ExternalLink, RefreshCw } from 'lucide-react';
+import { Copy, Crown, ExternalLink, Gift, RefreshCw, Share2 } from 'lucide-react';
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { DAILY_LIMIT, openPremiumSite, planLabel, redeemPremiumCode, usePremium, useRefreshPremium } from '../lib/premium';
 import { useBuiltinUsageToday } from '../lib/builtin-ai';
+import { canEnterFriendCode, enterFriendCode, getReferralStatus, referralShareText } from '../lib/referral';
 import { Badge, Button, Card, Field, Input, SectionTitle, useToast } from '../ui/kit';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -70,9 +71,61 @@ export function PremiumSettings() {
               </Field>
               <Button type="submit" variant="secondary" loading={redeem.isPending} disabled={!code.trim()}>Ativar</Button>
             </form>
+            <ReferralCard userId={session.user.id} />
           </>
         )}
       </Card>
     </section>
+  );
+}
+
+/** "Chame um amigo": meu código (copiar/compartilhar) e o campo para digitar o código de quem me convidou. */
+function ReferralCard({ userId }: { userId: string }) {
+  const toast = useToast();
+  const [friend, setFriend] = useState('');
+  const status = useQuery({ queryKey: ['referral', userId], queryFn: getReferralStatus, retry: false, staleTime: 60_000 });
+  const submit = useMutation({
+    mutationFn: () => enterFriendCode(friend),
+    onSuccess: async () => {
+      setFriend('');
+      await status.refetch();
+      toast('Código do amigo salvo. Bons estudos juntos!');
+    },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  // Servidor ainda sem o "Chame um amigo" (ou sem internet): não mostra nada.
+  if (!status.data?.code) return null;
+  const s = status.data;
+  const copy = async () => {
+    await navigator.clipboard.writeText(s.code).catch(() => {});
+    toast('Código copiado.');
+  };
+  const share = async () => {
+    const text = referralShareText(s.code);
+    if (navigator.share) await navigator.share({ text }).catch(() => {});
+    else { await navigator.clipboard.writeText(text).catch(() => {}); toast('Convite copiado. Cole no WhatsApp ou onde preferir.'); }
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border border-ink-700 px-4 py-3">
+      <div className="flex items-center gap-2 font-medium"><Gift className="size-4 text-xp-500" /> Chame um amigo</div>
+      <p className="text-sm text-ink-400">
+        {s.rewardDays > 0 ? `Quando um amigo que usou seu código assinar o Premium, você ganha ${s.rewardDays} dias de Premium.` : 'Convide seus amigos para estudar com você.'}
+        {s.invited > 0 && ` ${s.invited} ${s.invited === 1 ? 'amigo usou' : 'amigos usaram'} seu código${s.rewarded > 0 ? `, ${s.rewarded} já ${s.rewarded === 1 ? 'rendeu' : 'renderam'} Premium para você` : ''}.`}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-lg bg-ink-800 px-3 py-1.5 font-mono text-lg font-semibold tracking-widest">{s.code}</span>
+        <Button size="sm" variant="secondary" onClick={() => void copy()}><Copy className="size-3.5" /> Copiar</Button>
+        <Button size="sm" variant="secondary" onClick={() => void share()}><Share2 className="size-3.5" /> Compartilhar</Button>
+      </div>
+      {canEnterFriendCode(s) && (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
+          <Field label="Um amigo te convidou? Digite o código dele" className="min-w-48 flex-1">
+            <Input value={friend} onChange={(e) => setFriend(e.target.value)} placeholder="Ex.: ABCD234" autoCapitalize="characters" autoComplete="off" maxLength={12} />
+          </Field>
+          <Button type="submit" variant="secondary" loading={submit.isPending} disabled={!friend.trim()}>Usar código</Button>
+        </form>
+      )}
+    </div>
   );
 }

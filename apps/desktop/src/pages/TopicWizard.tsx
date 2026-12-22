@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
-import { fmtMin, isLocalAiKind, normalizeText, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
+import { ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { fmtMin, isLocalAiKind, normalizeText, placementLevel, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
 import { useApp } from '../lib/app';
-import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, useAi } from '../lib/ai';
+import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, placementTest, useAi } from '../lib/ai';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { SUBJECT_COLORS } from './Library';
 import { Button, Card, Field, Input, Spinner, cx, useToast } from '../ui/kit';
+import { InlineMd } from '../ui/Markdown';
 
 /** Matérias comuns com temas de exemplo: só sugestões, o estudante pode digitar qualquer coisa. */
 export const COMMON_SUBJECTS: { name: string; topics: string[] }[] = [
@@ -21,12 +22,26 @@ export const COMMON_SUBJECTS: { name: string; topics: string[] }[] = [
   { name: 'Inglês', topics: ['Simple present', 'Past simple', 'Phrasal verbs', 'Leitura de textos'] },
 ];
 
-const LEVELS: { id: TopicLevel; hint: string }[] = [
-  { id: 'beginner', hint: 'Nunca vi' },
-  { id: 'basic', hint: 'Sei um pouco' },
-  { id: 'intermediate', hint: 'Quero fixar' },
-  { id: 'advanced', hint: 'Quero aprofundar' },
+/** Níveis para escolher (trilhas antigas com "básico" ou "intermediário" continuam funcionando). */
+const LEVEL_HINT: Partial<Record<TopicLevel, string>> = {
+  beginner: 'Nunca vi ou sei pouco',
+  advanced: 'Sei o básico, quero aprofundar',
+  expert: 'Quero desafio de vestibular',
+};
+type LevelChoice = TopicLevel | 'ai';
+const LEVELS: { id: LevelChoice; label: string; hint: string }[] = [
+  ...TOPIC_LEVELS_OFFERED.map((id) => ({ id, label: TOPIC_LEVEL_LABEL[id], hint: LEVEL_HINT[id] ?? '' })),
+  { id: 'ai', label: 'Deixa a IA decidir', hint: 'Teste rápido de 5 questões' },
 ];
+
+interface Placement {
+  questions: PlacementQuestion[];
+  answers: (number | null)[];
+  /** Questão atual; igual ao total quando o teste acabou. */
+  step: number;
+  /** Nível escolhido no fim (começa com o do resultado e o aluno pode trocar). */
+  level: TopicLevel;
+}
 
 const chip = (on: boolean) =>
   cx('rounded-full border px-4 py-2 text-sm font-medium transition-colors', on ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-ink-600 text-ink-300 hover:bg-ink-800');
@@ -41,7 +56,8 @@ export function TopicWizard() {
   const [subject, setSubject] = useState('');
   const [customSubject, setCustomSubject] = useState(false);
   const [topic, setTopic] = useState('');
-  const [level, setLevel] = useState<TopicLevel>('basic');
+  const [level, setLevel] = useState<LevelChoice>('beginner');
+  const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState<TopicSize>('short');
   const [focus, setFocus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,20 +75,50 @@ export function TopicWizard() {
   const first = providers.data?.[0];
   const ready = subject.trim().length > 1 && topic.trim().length > 2;
 
-  async function build() {
+  async function build(chosen: TopicLevel) {
     if (!ready) return;
     setBusy(true);
     setError(null);
-    const input: TopicInput = { subject: subject.trim(), topic: topic.trim(), level, size, focus: focus.trim() || undefined };
+    const input: TopicInput = { subject: subject.trim(), topic: topic.trim(), level: chosen, size, focus: focus.trim() || undefined };
     try {
       const r = await outlineTopic(router, input);
       setOutline({ input, data: r.outline, providerName: r.providerName });
       setTitle(r.outline.title);
+      setPlacement(null);
     } catch (e) {
       setError(aiErrorText(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  /** "Deixa a IA decidir": a IA manda as questões e o aluno responde aqui antes de montar a trilha. */
+  async function startPlacement() {
+    if (!ready) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const questions = await placementTest(router, { subject: subject.trim(), topic: topic.trim(), focus: focus.trim() || undefined });
+      setPlacement({ questions, answers: [], step: 0, level: 'beginner' });
+    } catch (e) {
+      setError(aiErrorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function answerPlacement(choice: number | null) {
+    if (!placement) return;
+    const answers = [...placement.answers];
+    answers[placement.step] = choice;
+    const step = placement.step + 1;
+    const done = step >= placement.questions.length;
+    setPlacement({
+      ...placement,
+      answers,
+      step,
+      level: done ? placementLevel(placementScore(placement.questions, answers), placement.questions.length) : placement.level,
+    });
   }
 
   async function create() {
@@ -160,6 +206,55 @@ export function TopicWizard() {
     );
   }
 
+  if (placement) {
+    const total = placement.questions.length;
+    const q = placement.questions[placement.step];
+    const back = () => { setPlacement(null); setError(null); };
+    if (q) {
+      return (
+        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
+          <button onClick={back} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> Voltar</button>
+          <div className="text-[13px] text-ink-400">Teste de nível · {topic.trim()} · questão {placement.step + 1} de {total}</div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-800"><div className="h-full bg-brand-500 transition-all" style={{ width: `${(placement.step / total) * 100}%` }} /></div>
+          <div className="mt-6 text-[20px] font-semibold leading-snug"><InlineMd inherit>{q.prompt}</InlineMd></div>
+          <div className="mt-5 space-y-2">
+            {q.options.map((o, i) => (
+              <button key={`${placement.step}-${i}`} type="button" onClick={() => answerPlacement(i)} className="flex w-full items-start gap-3 rounded-2xl border border-ink-600 px-4 py-3 text-left text-[15px] transition-colors hover:bg-ink-800">
+                <span className="shrink-0 font-semibold text-ink-400">{String.fromCharCode(65 + i)})</span>
+                <span className="min-w-0 flex-1"><InlineMd inherit>{o}</InlineMd></span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end">
+            <Button variant="ghost" onClick={() => answerPlacement(null)}>Não sei</Button>
+          </div>
+        </div>
+      );
+    }
+    const right = placementScore(placement.questions, placement.answers);
+    const suggested = placementLevel(right, total);
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
+        <button onClick={back} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> Voltar</button>
+        <div className="text-[13px] text-ink-400">Você acertou {right} de {total}</div>
+        <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">Seu nível: <span className="text-brand-400">{TOPIC_LEVEL_LABEL[suggested]}</span></h1>
+        <p className="mt-1 text-[15px] text-ink-400">A trilha vai ser montada nesse nível. Se preferir, troque aqui:</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {TOPIC_LEVELS_OFFERED.map((l) => (
+            <button key={l} type="button" onClick={() => setPlacement({ ...placement, level: l })} className={cx(chip(placement.level === l), 'capitalize')}>{TOPIC_LEVEL_LABEL[l]}</button>
+          ))}
+        </div>
+        {error && <p className="mt-4 whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
+        <div className="mt-6 flex items-center justify-end gap-3">
+          {busy && <span className="text-[13px] text-ink-400">Montando a trilha… leva uns segundos.</span>}
+          <Button size="lg" loading={busy} onClick={() => void build(placement.level)}><Sparkles className="size-4" /> Montar trilha</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const go = () => (level === 'ai' ? startPlacement() : build(level));
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
       <h1 className="text-[28px] font-bold leading-tight tracking-tight">Estudar um tema</h1>
@@ -177,7 +272,7 @@ export function TopicWizard() {
         </Field>
 
         <Field label="Tema" hint={suggestions.length ? undefined : 'Escreva o assunto que você quer aprender.'}>
-          <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ex.: Equações do 2º grau" maxLength={140} onKeyDown={(e) => { if (e.key === 'Enter') void build(); }} />
+          <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ex.: Equações do 2º grau" maxLength={140} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} />
           {suggestions.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {suggestions.map((t) => (
@@ -191,7 +286,7 @@ export function TopicWizard() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {LEVELS.map((l) => (
               <button key={l.id} type="button" onClick={() => setLevel(l.id)} className={cx('rounded-2xl border px-3 py-2.5 text-left transition-colors', level === l.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-600 hover:bg-ink-800')}>
-                <div className="text-sm font-semibold capitalize">{TOPIC_LEVEL_LABEL[l.id]}</div>
+                <div className={cx('flex items-center gap-1 text-sm font-semibold', l.id !== 'ai' && 'capitalize')}>{l.id === 'ai' && <Wand2 className="size-3.5 text-brand-400" />}{l.label}</div>
                 <div className="text-xs text-ink-400">{l.hint}</div>
               </button>
             ))}
@@ -218,14 +313,18 @@ export function TopicWizard() {
         ) : (
           <div className="flex items-start gap-2 rounded-2xl bg-ink-850 px-5 py-4 text-[13px] text-ink-300">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
-            <div>Será enviado a <b className="text-ink-100">{first.name}</b>{isLocalAiKind(first.kind) ? ' (no seu computador)' : ''} somente a matéria, o tema, o nível e o foco. Montar a trilha usa 1 pedido de IA, e cada lição usa mais 1 quando você abrir.</div>
+            {level === 'ai' ? (
+              <div>Será enviado a <b className="text-ink-100">{first.name}</b>{isLocalAiKind(first.kind) ? ' (no seu computador)' : ''} somente a matéria, o tema e o foco para o teste de nível (suas respostas ficam no app), e depois o nível para montar a trilha. O teste usa 1 pedido de IA, montar a trilha usa mais 1, e cada lição usa mais 1 quando você abrir.</div>
+            ) : (
+              <div>Será enviado a <b className="text-ink-100">{first.name}</b>{isLocalAiKind(first.kind) ? ' (no seu computador)' : ''} somente a matéria, o tema, o nível e o foco. Montar a trilha usa 1 pedido de IA, e cada lição usa mais 1 quando você abrir.</div>
+            )}
           </div>
         )}
 
         {error && <p className="whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
         <div className="flex items-center justify-end gap-3">
-          {busy && <span className="text-[13px] text-ink-400">Montando a trilha… leva uns segundos.</span>}
-          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={build}><Sparkles className="size-4" /> Montar trilha</Button>
+          {busy && <span className="text-[13px] text-ink-400">{level === 'ai' ? 'Preparando o teste de nível…' : 'Montando a trilha…'} leva uns segundos.</span>}
+          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={() => void go()}>{level === 'ai' ? <><Wand2 className="size-4" /> Fazer teste de nível</> : <><Sparkles className="size-4" /> Montar trilha</>}</Button>
         </div>
       </div>
     </div>

@@ -9,7 +9,9 @@ import { generateEnemQuestions } from '../lib/enem';
 import { usePlan } from '../lib/premium';
 import { pickRealQuestions, realCount } from '../lib/realExams';
 import { classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, type ClassExam } from '../lib/teacher';
-import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, cx, useToast } from '../ui/kit';
+import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
+import { ActivitiesSection, ClassSettingsCard, HeatmapSection, LessonsSection, RankingSection, StudentReportModal, StudentsCard, TeacherPlanUpsell, useClassBoard } from './TeacherPlanSections';
+import type { EnemQuestion } from '@sq/core';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -22,6 +24,8 @@ export function TeacherPanel() {
   const c = classes.data?.find((x) => x.id === id && x.mine);
   const overview = useQuery({ queryKey: ['cloud', 'teacher', id, 'overview'], enabled: !!c, queryFn: () => classOverview(id) });
   const subjects = useQuery({ queryKey: ['cloud', 'teacher', id, 'subjects'], enabled: !!c, queryFn: () => classSubjects(id) });
+  const board = useClassBoard(id);
+  const [reportFor, setReportFor] = useState<string | null>(null);
 
   if (classes.isLoading) return <div className="p-8"><Spinner /></div>;
   if (!c) return <div className="mx-auto max-w-3xl px-4 py-8 text-sm text-ink-300">Essa turma não é sua. <Link to="/turmas" className="text-brand-400 underline">Voltar para Turmas</Link></div>;
@@ -90,19 +94,32 @@ export function TeacherPanel() {
         </Card>
       </section>
 
-      <ClassExams classId={c.id} members={members.length} />
+      {board.data?.teacherPlan ? (
+        <>
+          <ClassSettingsCard classId={c.id} board={board.data} />
+          <StudentsCard classId={c.id} members={members} onOpen={setReportFor} />
+          <ActivitiesSection classId={c.id} board={board.data} />
+          <HeatmapSection classId={c.id} />
+          <RankingSection board={board.data} />
+          <LessonsSection classId={c.id} board={board.data} />
+          <StudentReportModal classId={c.id} userId={reportFor} onClose={() => setReportFor(null)} />
+        </>
+      ) : board.data && <TeacherPlanUpsell />}
+
+      <ClassExams classId={c.id} members={members.length} ownQuestions={!!board.data?.teacherPlan} />
     </div>
   );
 }
 
-function ClassExams({ classId, members }: { classId: string; members: number }) {
+function ClassExams({ classId, members, ownQuestions }: { classId: string; members: number; ownQuestions: boolean }) {
   const router = useAi();
   const qc = useQueryClient();
   const toast = useToast();
   const exams = useQuery({ queryKey: ['cloud', 'class-exams'], queryFn: myClassExams });
   const mine = (exams.data ?? []).filter((e) => e.classId === classId && e.isOwner);
   const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<'real' | 'ia'>('real');
+  const [kind, setKind] = useState<'real' | 'ia' | 'proprio'>('real');
+  const [own, setOwn] = useState<EnemQuestion[]>([]);
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [perArea, setPerArea] = useState(5);
   const [due, setDue] = useState('');
@@ -111,14 +128,15 @@ function ClassExams({ classId, members }: { classId: string; members: number }) 
   const toggle = (a: EnemArea) => setAreas((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]));
   const create = useMutation({
     mutationFn: async () => {
-      const questions = kind === 'real' ? pickRealQuestions(areas, perArea) : await generateEnemQuestions(router, areas, perArea, setStep);
+      const questions = kind === 'proprio' ? own : kind === 'real' ? pickRealQuestions(areas, perArea) : await generateEnemQuestions(router, areas, perArea, setStep);
       if (!questions.length) throw new Error('Nenhuma questão para essas áreas.');
-      await createClassExam({ classId, title: title.trim() || newClassExamTitle(mine.length + 1), kind, areas, questions, due: due || null });
+      await createClassExam({ classId, title: title.trim() || newClassExamTitle(mine.length + 1), kind, areas: kind === 'proprio' ? [...new Set(own.map((x) => x.area))] : areas, questions, due: due || null });
       return questions.length;
     },
     onSuccess: async (n) => {
       setTitle('');
       setDue('');
+      setOwn([]);
       await qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] });
       toast(`Simulado criado com ${n} questões. Ele já aparece para os alunos em Turmas.`);
     },
@@ -133,15 +151,16 @@ function ClassExams({ classId, members }: { classId: string; members: number }) 
         <Field label="Nome do simulado">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={newClassExamTitle(mine.length + 1)} maxLength={120} />
         </Field>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de questão">
-          {([['real', 'Provas reais', 'Questões oficiais do Enem, com gabarito oficial.'], ['ia', 'Criadas pela IA', 'Questões inéditas no estilo do ENEM.']] as const).map(([k, t, d]) => (
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Tipo de questão">
+          {([['real', 'Provas reais', 'Questões oficiais do Enem, com gabarito oficial.'], ['ia', 'Criadas pela IA', 'Questões inéditas no estilo do ENEM.'], ...(ownQuestions ? [['proprio', 'Minhas questões', 'Você escreve as questões e marca a certa.']] as const : [])] as const).map(([k, t, d]) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
               className={cx('rounded-xl border px-4 py-3 text-left', kind === k ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{t}</span><span className="block text-xs text-ink-400">{d}</span>
             </button>
           ))}
         </div>
-        <div className="grid gap-2 sm:grid-cols-2">
+        {kind === 'proprio' && <OwnQuestions list={own} onChange={setOwn} />}
+        <div className={cx('grid gap-2 sm:grid-cols-2', kind === 'proprio' && 'hidden')}>
           {ENEM_AREAS.map((a) => (
             <label key={a.id} className={cx('flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-2.5', areas.includes(a.id) ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700')}>
               <input type="checkbox" className="mt-1" checked={areas.includes(a.id)} onChange={() => toggle(a.id)} />
@@ -150,7 +169,7 @@ function ClassExams({ classId, members }: { classId: string; members: number }) 
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Questões por área">
+          <Field label="Questões por área" className={kind === 'proprio' ? 'hidden' : undefined}>
             <Select value={String(perArea)} onChange={(e) => setPerArea(Number(e.target.value))}>
               {[2, 3, 5, 8, 10].map((n) => <option key={n} value={n}>{n}</option>)}
             </Select>
@@ -160,7 +179,7 @@ function ClassExams({ classId, members }: { classId: string; members: number }) 
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button loading={create.isPending} disabled={!areas.length || (kind === 'real' && available === 0)} onClick={() => create.mutate()}>
+          <Button loading={create.isPending} disabled={kind === 'proprio' ? own.length === 0 : !areas.length || (kind === 'real' && available === 0)} onClick={() => create.mutate()}>
             <ClipboardList className="size-4" /> Criar simulado
           </Button>
           {kind === 'real' && <span className="text-sm text-ink-400">{available} questões reais disponíveis nessas áreas.</span>}
@@ -189,7 +208,7 @@ function ExamRow({ e, members }: { e: ClassExam; members: number }) {
         <div className="min-w-0 flex-1">
           <div className="font-medium">{e.title}</div>
           <div className="text-xs text-ink-400">
-            {e.kind === 'real' ? 'Provas reais' : 'Criadas pela IA'} · criado em {fmtDate(e.createdAt)}{e.due ? ` · prazo ${fmtDate(`${e.due}T12:00:00`)}` : ''}
+            {e.kind === 'real' ? 'Provas reais' : e.kind === 'proprio' ? 'Questões do professor' : 'Criadas pela IA'} · criado em {fmtDate(e.createdAt)}{e.due ? ` · prazo ${fmtDate(`${e.due}T12:00:00`)}` : ''}
           </div>
         </div>
         <Badge>{e.doneCount ?? 0} de {members} fizeram{e.avgPct != null ? ` · média ${e.avgPct}%` : ''}</Badge>
@@ -217,5 +236,46 @@ function ExamRow({ e, members }: { e: ClassExam; members: number }) {
         </ul>
       ))}
     </Card>
+  );
+}
+
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+/** Editor das questões do próprio professor (5 alternativas, uma certa). */
+function OwnQuestions({ list, onChange }: { list: EnemQuestion[]; onChange: (l: EnemQuestion[]) => void }) {
+  const [q, setQ] = useState<EnemQuestion>({ area: 'linguagens', topic: '', text: '', options: ['', '', '', '', ''], correct: 0, explanation: '' });
+  const ok = q.text.trim().length > 3 && q.options.filter((o) => o.trim()).length >= 2 && !!q.options[q.correct]?.trim();
+  const add = () => {
+    const options = q.options.map((o) => o.trim()).filter(Boolean);
+    const correct = options.indexOf(q.options[q.correct]!.trim());
+    onChange([...list, { ...q, text: q.text.trim(), topic: q.topic.trim() || 'Questão do professor', options, correct, explanation: q.explanation.trim() }]);
+    setQ({ ...q, text: '', options: ['', '', '', '', ''], correct: 0, explanation: '' });
+  };
+  return (
+    <div className="space-y-3 rounded-xl bg-ink-850 p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Área">
+          <Select value={q.area} onChange={(e) => setQ({ ...q, area: e.target.value as EnemArea })}>{ENEM_AREAS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</Select>
+        </Field>
+        <Field label="Assunto (opcional)"><Input value={q.topic} maxLength={80} onChange={(e) => setQ({ ...q, topic: e.target.value })} /></Field>
+      </div>
+      <Field label="Enunciado"><Textarea rows={3} maxLength={3000} value={q.text} onChange={(e) => setQ({ ...q, text: e.target.value })} /></Field>
+      {q.options.map((o, i) => (
+        <label key={i} className="flex items-center gap-2 text-sm">
+          <input type="radio" name="certa" checked={q.correct === i} onChange={() => setQ({ ...q, correct: i })} aria-label={`Alternativa ${LETTERS[i]} é a certa`} />
+          <span className="w-4 font-semibold">{LETTERS[i]}</span>
+          <Input value={o} maxLength={600} onChange={(e) => setQ({ ...q, options: q.options.map((x, j) => (j === i ? e.target.value : x)) })} />
+        </label>
+      ))}
+      <Field label="Explicação da resposta (opcional)"><Input value={q.explanation} maxLength={1500} onChange={(e) => setQ({ ...q, explanation: e.target.value })} /></Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="secondary" disabled={!ok} onClick={add}>Adicionar questão</Button>
+        <span className="text-sm text-ink-400">{list.length} {list.length === 1 ? 'questão' : 'questões'} no simulado. Marque a bolinha da alternativa certa.</span>
+      </div>
+      {list.length > 0 && (
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          {list.map((x, i) => <li key={i}><span className="line-clamp-1">{x.text}</span> <button type="button" className="text-xs text-ink-400 hover:text-danger-400" onClick={() => onChange(list.filter((_, j) => j !== i))}>tirar</button></li>)}
+        </ol>
+      )}
+    </div>
   );
 }

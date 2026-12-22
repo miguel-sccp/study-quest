@@ -38,7 +38,9 @@ const MESSAGES: [RegExp, string][] = [
   [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
   [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'],
   [/class_not_found/i, 'Nenhuma turma com esse código. Confira as letras e números.'],
-  [/too_many_classes/i, 'Você chegou ao limite de 50 turmas.'],
+  [/too_many_classes/i, 'Você chegou ao limite de turmas.'],
+  [/free_class_limit/i, 'Você chegou ao limite de turmas do plano grátis. Com o plano Professor, turmas sem limite.'],
+  [/class_full/i, 'Essa turma está cheia. Peça ao professor para assinar o plano Professor.'],
   [/failed to fetch|network|load failed/i, 'Sem conexão com a internet (ou o servidor não respondeu).'],
   [/unable to validate email|invalid.*email/i, 'E-mail inválido.'],
 ];

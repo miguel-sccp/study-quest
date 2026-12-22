@@ -1,3 +1,4 @@
+import { PRICES } from './prices';
 /**
  * Checkout de teste do Premium (enquanto a venda pela Kiwify não está ligada).
  * Só confere o FORMATO do que a pessoa digitou, aqui no aparelho. Nada disto é salvo, registrado
@@ -29,10 +30,14 @@ export const SAMPLE_CHECKOUT: Omit<CheckoutForm, 'method'> = {
 };
 
 export const PLANS = {
-  mensal: { label: 'Premium mensal', price: 9.9 },
-  anual: { label: 'Premium anual', price: 79 },
+  mensal: { label: 'Premium mensal', price: PRICES.premium.month },
+  anual: { label: 'Premium anual', price: PRICES.premium.year ?? PRICES.premium.month * 12 },
 } as const;
 export type PlanKey = keyof typeof PLANS;
+export const TEACHER_PLANS = {
+  mensal: { label: 'Professor mensal', price: PRICES.professor.month },
+  ...(PRICES.professor.year ? { anual: { label: 'Professor anual', price: PRICES.professor.year } } : {}),
+} as Record<string, { label: string; price: number }>;
 
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const digits = (s: string) => s.replace(/\D/g, '');

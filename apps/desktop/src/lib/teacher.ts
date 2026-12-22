@@ -12,13 +12,13 @@ import type { EnemMockRecord } from './enem';
 export interface ClassMemberStats { userId: string; name: string; username: string | null; weekXp: number; lastWeekXp: number; lastSeen: string | null }
 export interface ClassSubject { subject: string; answered: number; wrong: number; students: number; wrongPct: number }
 export interface ClassExam {
-  id: string; classId: string; className: string; title: string; kind: 'real' | 'ia'; areas: EnemArea[]; due: string | null; createdAt: string;
+  id: string; classId: string; className: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; due: string | null; createdAt: string;
   isOwner: boolean; questions: EnemMockRecord['questions'] | null; myCorrect: number | null; myTotal: number | null; doneCount: number | null; avgPct: number | null;
 }
 export interface ClassExamResult { userId: string; name: string; username: string | null; correct: number; total: number; finishedAt: string }
 
 /** O que aparece para o aluno antes de entrar numa turma. */
-export const TEACHER_SEES = 'O professor da turma vê seu nome, quanto XP você fez na semana, as matérias em que você mais erra no mês e suas notas nos simulados da turma.';
+export { TEACHER_SEES_PLUS as TEACHER_SEES } from './teacherPlan';
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await cloud().rpc(fn, args);
@@ -43,7 +43,7 @@ export async function classSubjects(classId: string): Promise<ClassSubject[]> {
 
 export async function myClassExams(): Promise<ClassExam[]> {
   const rows = await call<{
-    id: string; class_id: string; class_name: string; title: string; kind: 'real' | 'ia'; areas: EnemArea[]; due: string | null; created_at: string;
+    id: string; class_id: string; class_name: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; due: string | null; created_at: string;
     is_owner: boolean; questions: EnemMockRecord['questions'] | null; my_correct: number | null; my_total: number | null; done_count: number | null; avg_pct: number | null;
   }[]>('my_class_exams');
   return (rows ?? []).map((r) => ({
@@ -58,7 +58,7 @@ export async function classExamResults(examId: string): Promise<ClassExamResult[
   return (rows ?? []).map((r) => ({ userId: r.user_id, name: r.display_name, username: r.username, correct: r.correct, total: r.total, finishedAt: r.finished_at }));
 }
 
-export async function createClassExam(a: { classId: string; title: string; kind: 'real' | 'ia'; areas: EnemArea[]; questions: EnemMockRecord['questions']; due: string | null }): Promise<string> {
+export async function createClassExam(a: { classId: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; questions: EnemMockRecord['questions']; due: string | null }): Promise<string> {
   return call<string>('create_class_exam', { p_class: a.classId, p_title: a.title, p_kind: a.kind, p_areas: a.areas, p_questions: a.questions, p_due: a.due });
 }
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });

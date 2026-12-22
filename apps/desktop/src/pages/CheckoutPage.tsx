@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CreditCard, Crown, FlaskConical, QrCode, Wallet } from 'lucide-react';
 import { useSession } from '../lib/cloud';
 import { claimFreePremium, usePremiumOffer, useRefreshPremium } from '../lib/premium';
-import { BRAND_LABEL, brl, cardBrand, cardRequired, checkoutErrors, EMPTY_CHECKOUT, PLANS, SAMPLE_CHECKOUT, type CheckoutForm, type PayMethod, type PlanKey } from '../lib/checkout';
+import { BRAND_LABEL, brl, cardBrand, cardRequired, checkoutErrors, EMPTY_CHECKOUT, PLANS, SAMPLE_CHECKOUT, TEACHER_PLANS, type CheckoutForm, type PayMethod } from '../lib/checkout';
+import { useQuery } from '@tanstack/react-query';
+import { claimFreeTeacher, teacherOffer } from '../lib/teacherPlan';
+import { cloudConfigured } from '../lib/cloud';
 import { Button, Card, Field, Input, cx, useToast } from '../ui/kit';
 
 /**
@@ -25,22 +28,28 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '
 
 export function CheckoutPage() {
   const { session } = useSession();
-  const offer = usePremiumOffer();
+  const [params] = useSearchParams();
+  const teacher = params.get('plano') === 'professor';
+  const premiumOffer = usePremiumOffer();
+  const tOffer = useQuery({ queryKey: ['teacher-offer'], enabled: cloudConfigured && teacher, queryFn: teacherOffer });
+  const offer = teacher ? tOffer : premiumOffer;
+  const plans: Record<string, { label: string; price: number }> = teacher ? TEACHER_PLANS : PLANS;
+  const planName = teacher ? 'plano Professor' : 'Premium';
   const refresh = useRefreshPremium();
   const toast = useToast();
   const nav = useNavigate();
-  const [plan, setPlan] = useState<PlanKey>('mensal');
+  const [plan, setPlan] = useState<string>('mensal');
   const [form, setForm] = useState<CheckoutForm>(EMPTY_CHECKOUT);
   const [tried, setTried] = useState(false);
   const errors = checkoutErrors(form);
   const set = (k: keyof CheckoutForm) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const pay = useMutation({
-    mutationFn: claimFreePremium,
+    mutationFn: () => (teacher ? claimFreeTeacher() : claimFreePremium()),
     onSuccess: async (r) => {
       await refresh();
-      toast(`Premium ativado até ${date(r.until)}. Nada foi cobrado.`);
-      nav('/premium');
+      toast(`${teacher ? 'Plano Professor ativado' : 'Premium ativado'} até ${date(r.until)}. Nada foi cobrado.`);
+      nav(teacher ? '/turmas' : '/premium');
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
@@ -73,13 +82,13 @@ export function CheckoutPage() {
           <div className="font-semibold">Modo de teste: nada é cobrado</div>
           <p className="text-ink-300">
             Não use dados reais. Telefone, CPF e cartão não são salvos nem enviados: servem só para testar a tela e são apagados ao confirmar.
-            Você ganha {days} dias de Premium de graça.
+            Você ganha {days} dias de {planName} de graça.
           </p>
           <button type="button" className="mt-2 text-brand-400 underline" onClick={() => setForm((f) => ({ ...f, ...SAMPLE_CHECKOUT }))}>Preencher com dados de exemplo</button>
         </div>
       </div>
 
-      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><Crown className="size-6 text-xp-500" /> Assinar Premium</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><Crown className="size-6 text-xp-500" /> Assinar {teacher ? "Professor" : "Premium"}</h1>
 
       {!session ? (
         <Card className="p-5 text-sm text-ink-300">
@@ -89,11 +98,11 @@ export function CheckoutPage() {
         <form className="space-y-5" onSubmit={submit} noValidate autoComplete="off">
           <Field label="Plano" group>
             <div className="grid grid-cols-2 gap-2">
-              {(Object.keys(PLANS) as PlanKey[]).map((k) => (
+              {Object.keys(plans).map((k) => (
                 <button key={k} type="button" onClick={() => setPlan(k)} aria-pressed={plan === k}
                   className={cx('rounded-xl border px-4 py-3 text-left', plan === k ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 hover:bg-ink-800')}>
-                  <div className="text-sm font-semibold">{PLANS[k].label}</div>
-                  <div className="text-xs text-ink-400">{brl(PLANS[k].price)}{k === 'mensal' ? ' por mês' : ' por ano'}</div>
+                  <div className="text-sm font-semibold">{plans[k]!.label}</div>
+                  <div className="text-xs text-ink-400">{brl(plans[k]!.price)}{k === 'mensal' ? ' por mês' : ' por ano'}</div>
                 </button>
               ))}
             </div>
@@ -139,7 +148,7 @@ export function CheckoutPage() {
           )}
 
           <Button type="submit" size="lg" className="w-full" loading={pay.isPending}>
-            Pagar {brl(PLANS[plan].price)} (teste, nada é cobrado)
+            Pagar {brl((plans[plan] ?? plans.mensal!).price)} (teste, nada é cobrado)
           </Button>
         </form>
       )}

@@ -1,6 +1,28 @@
 # Changelog
 
-## Não lançado (0.2.2 alfa)
+## Não lançado (0.2.3 alfa): plano Professor
+
+### Adicionado
+- Plano Professor (os alunos continuam de graça): turmas e alunos sem limite; atividades com tipo (tarefa, trabalho, prova, simulado, redação, aula) e valor opcional, somadas por bimestre (fecha por bimestre, padrão pela data); notas opcionais (o professor liga), cada aluno vê só as dele; boletim e planilha (CSV) para o diário da escola; tarefas com prazo que aparecem no Início do aluno; simulado com as questões do próprio professor; redações da turma com correção por competência da IA (a nota final é do professor); relatório por aluno; mapa de calor da turma; ranking só da turma (o professor liga); alerta de quem não estuda há 7 dias; banco de aulas (links por matéria viram trilha); "Empenho" (empenhado, não empenhado, sem opinião), que só o professor vê.
+- Teste grátis de 1 mês do plano Professor pelo checkout de teste (nada é cobrado; a venda pela Kiwify continua desligada).
+- 7 dias de Premium grátis para conta nova; "Chame um amigo": quem indica ganha 1 mês de Premium quando o amigo assina.
+- Fórmulas desenhadas de verdade (KaTeX), também com as lacunas de "Complete" dentro da fórmula.
+- Botão "Reportar questão": segure 5 segundos e diga o motivo; a IA confere e, se tiver problema, troca a questão. Sem motivo, a questão fica e o aviso é guardado à parte.
+- Texto das questões não pode ser selecionado nem copiado; no Android, print bloqueado nas atividades da turma.
+- Nível da trilha: iniciante, avançado, super avançado ou "Deixa a IA decidir" (teste rápido de nível).
+- Lembrete no fim do dia: a partir das 20h, quem tem ofensiva acesa e ainda não cumpriu a meta vê no Início "Falta pouco pra não perder sua ofensiva" (com o app aberto).
+- Tela de início depois de criar a conta: "Como você vai usar o Study Quest?", com "Sou aluno" (escolhe a série: fundamental, médio ou faculdade), "Sou professor" (escolhe a escola num catálogo ou escreve em "Outra") e "Só quero estudar". Nada vem marcado, e ninguém precisa de professor para usar o app. O professor cai direto em "Criar minha primeira turma". Dá para trocar em Configurações. Uma escola escrita em "Outra" por 3 contas diferentes entra no catálogo sozinha.
+
+### Corrigido
+- Foto de perfil aprovada não aparecia: o app bloqueava imagens vindas do servidor. Agora a foto aparece no perfil, no ranking e na turma.
+
+### Mudado
+- A foto de perfil é decidida só pela IA de moderação: segura aparece, imprópria ou duvidosa é recusada, sem fila para ninguém. Se a IA não responder, o app pede de novo sozinho. Com 10 denúncias graves (nudez, nazismo ou racismo), a foto é recusada na hora.
+- Preços: Premium R$ 19,90 por mês ou R$ 149 por ano; Professor R$ 39,90 por mês por professor.
+- Só no Premium agora: revisão dos erros, relatório do mês e o novo simulado completo (até 45 questões por área). Continua grátis: lições, ofensiva, amigos, 7 usos de IA por dia, simulado curto de provas reais e 1 redação e 1 simulado da IA por semana.
+- No plano grátis, quem cria turma pode ter 1 turma com até 30 alunos.
+
+## 0.2.2 alfa (20/12/2026)
 
 ### Adicionado
 - Raças do gatinho no Premium: laranja tigrado, siamês, persa, frajola, tricolor, azul-russo, preto e branco. Escolha em Configurações → Aparência e sons. A escolha fica neste aparelho; sem Premium volta o gatinho padrão.

@@ -187,7 +187,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
       <a class="btn sec" id="cr" href="#">Assinar Professor</a>
     </div>
   </div>
-  <p class="note">Por enquanto o Premium está em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
+  <p class="note">Por enquanto o Premium e o plano Professor estão em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
 </div></section>
 
 <section class="band activate" id="ativar"><div class="wrap">
@@ -246,11 +246,12 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
   // Cole aqui os links de checkout dos produtos criados na Kiwify (pay.kiwify.com.br/...). Vazio = botão "Em breve".
   const CHECKOUT = { premiumMensal: '', premiumAnual: '', professorMensal: '', professorAnual: '' };
   // Enquanto não há link da Kiwify, "Assinar Premium" abre o checkout de TESTE do app no navegador (não cobra nada).
-  const TEST_CHECKOUT = 'app/#/premium/assinar';
-  const PRICE = { premium: { m: 9.9, a: 79 }, professor: { m: 29, a: 239 } };
-  const FREE = ['Metas, sequência de dias, XP e conquistas', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'IA do Study Quest: até 7 pedidos por dia', '1 redação ENEM corrigida e 1 simulado ENEM por semana'];
-  const PREM = ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia (no grátis, 7)', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas: matéria mais fraca, acerto por trilha e tempo por dia', 'Correção de redação ENEM e simulados ENEM ilimitados (no grátis, 1 de cada por semana)', 'Ouvir a lição em voz alta', 'Escolha a cor do app: azul, roxo, laranja ou rosa', 'Avatares exclusivos e moldura dourada no perfil', 'Vale no computador e no celular com a mesma conta'];
-  const PROF = ['Tudo do Premium', 'IA: até 400 pedidos por dia para preparar aulas', 'Crie turmas e publique trilhas para os alunos', 'Alunos da turma não pagam nada'];
+  const TEST_CHECKOUT = { premium: 'app/#/premium/assinar', professor: 'app/#/premium/assinar?plano=professor' };
+  // Preços: troque aqui (e em apps/desktop/src/lib/prices.ts, o app). Professor anual (pacote de escola): sem valor ainda (null).
+  const PRICE = { premium: { m: 19.9, a: 149 }, professor: { m: 39.9, a: null } };
+  const FREE = ['Lições, trilhas, metas, ofensiva, XP e conquistas', 'Amigos e desafios da semana', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'IA do Study Quest: até 7 pedidos por dia', 'Simulado curto de provas reais, 1 redação ENEM corrigida e 1 simulado da IA por semana'];
+  const PREM = ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia (no grátis, 7)', 'Revisão dos erros: as questões que você errou voltam até você acertar', 'Relatório do mês com a matéria em que você mais erra', 'Simulado completo (até 45 questões por área) e simulados da IA ilimitados', 'Correção de redação ENEM ilimitada', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas, ouvir a lição em voz alta e cores do app', 'Avatares, molduras e raças do gatinho exclusivas', '7 dias grátis para conta nova; chame um amigo e ganhe 1 mês quando ele assinar'];
+  const PROF = ['Tudo do Premium', 'Turmas sem limite e sem limite de alunos', 'Notas por atividade (trabalho, prova...) somadas por bimestre, e boletim em planilha', 'Tarefas com prazo: o app avisa o aluno', 'Simulado com as suas questões e redações da turma corrigidas com ajuda da IA', 'Relatório por aluno, mapa de calor, ranking da turma e alerta de quem sumiu', 'Banco de aulas: cole links e vira trilha', 'Alunos da turma não pagam nada e usam a IA com o limite do Premium', '1 mês de teste grátis'];
   const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
   const tick = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1fa463"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const list = (id, items) => { document.getElementById(id).innerHTML = items.map((t) => '<li>' + tick + '<span>' + t + '</span></li>').join(''); };
@@ -264,9 +265,10 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
     $('bm').setAttribute('aria-pressed', String(!annual)); $('ba').setAttribute('aria-pressed', String(annual));
     for (const [k, p, a, c, label] of [['premium', 'pp', 'pa', 'cp', 'Assinar Premium'], ['professor', 'pr', 'ra', 'cr', 'Assinar Professor']]) {
       const v = PRICE[k];
-      $(p).innerHTML = annual ? brl(v.a) + ' <small>/ano</small>' : brl(v.m) + ' <small>/mês</small>';
-      $(a).textContent = annual ? 'Sai por ' + brl(Math.round((v.a / 12) * 100) / 100) + ' por mês' : 'ou ' + brl(v.a) + ' por ano';
-      link($(c), CHECKOUT[k + (annual ? 'Anual' : 'Mensal')] || (k === 'premium' ? TEST_CHECKOUT : ''), label);
+      const yr = annual && v.a != null;
+      $(p).innerHTML = yr ? brl(v.a) + ' <small>/ano</small>' : brl(v.m) + ' <small>/mês</small>';
+      $(a).textContent = yr ? 'Sai por ' + brl(Math.round((v.a / 12) * 100) / 100) + ' por mês' : v.a != null ? 'ou ' + brl(v.a) + ' por ano' : (k === 'professor' ? 'Por professor. Pacote anual para escolas: em breve' : '');
+      link($(c), CHECKOUT[k + (yr ? 'Anual' : 'Mensal')] || TEST_CHECKOUT[k], label);
     }
   }
   $('bm').addEventListener('click', () => show(false));

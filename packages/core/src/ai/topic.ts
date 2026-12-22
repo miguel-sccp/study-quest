@@ -8,7 +8,9 @@ import { cleanMd } from './generate';
 // A IA monta o sumário da trilha (unidades e lições com um objetivo cada). O conteúdo de cada lição
 // é gerado depois, quando o estudante abre a lição, no mesmo formato das lições de material.
 
-export type TopicLevel = 'beginner' | 'basic' | 'intermediate' | 'advanced';
+// 'basic' e 'intermediate' não aparecem mais para escolher (desde a 0.2.3 são iniciante, avançado e
+// super avançado), mas continuam válidos para as trilhas já salvas com eles.
+export type TopicLevel = 'beginner' | 'basic' | 'intermediate' | 'advanced' | 'expert';
 export type TopicSize = 'short' | 'full';
 
 export const TOPIC_LEVEL_LABEL: Record<TopicLevel, string> = {
@@ -16,7 +18,11 @@ export const TOPIC_LEVEL_LABEL: Record<TopicLevel, string> = {
   basic: 'básico',
   intermediate: 'intermediário',
   advanced: 'avançado',
+  expert: 'super avançado',
 };
+
+/** Níveis oferecidos ao montar uma trilha nova. */
+export const TOPIC_LEVELS_OFFERED: TopicLevel[] = ['beginner', 'advanced', 'expert'];
 
 export interface TopicInput {
   subject: string;
@@ -53,6 +59,7 @@ export function buildTopicOutlineRequest(input: TopicInput): AiRequest {
   const system = [
     'Você é um professor experiente do ensino brasileiro que planeja trilhas de estudo curtas e bem ordenadas.',
     'Monte o sumário de uma trilha para um estudante de nível ' + TOPIC_LEVEL_LABEL[input.level] + ', do mais simples ao mais difícil, sem pular pré-requisitos.',
+    'Iniciante: comece do zero. Avançado: revise rápido o básico e aprofunde. Super avançado: só relembre o essencial e vá para aplicações e questões difíceis de vestibulares concorridos.',
     'Cada lição trata de uma ideia só e cabe em 10 a 20 minutos. Use conteúdo correto e consolidado (como nos livros didáticos, BNCC, ENEM e vestibulares quando fizer sentido).',
     'Se o tema não for de estudo ou não fizer sentido, ainda assim responda com o JSON, usando o tema educativo mais próximo.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
@@ -108,7 +115,8 @@ export function topicDescription(input: TopicInput): string {
 }
 
 export function topicLevelFromDescription(desc: string): TopicLevel | undefined {
-  const m = /Nível: (\p{L}+)/u.exec(desc);
+  // O rótulo pode ter mais de uma palavra ("super avançado"): vai até o próximo "·" ou o fim.
+  const m = /Nível: ([^·]+?)\s*(?:·|$)/u.exec(desc);
   return (Object.keys(TOPIC_LEVEL_LABEL) as TopicLevel[]).find((k) => TOPIC_LEVEL_LABEL[k] === m?.[1]);
 }
 

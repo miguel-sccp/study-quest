@@ -21,6 +21,8 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { MockExamPage } from './pages/MockExamPage';
 import { Onboarding } from './pages/Onboarding';
+import { AccountSetup } from './pages/AccountSetup';
+import { localRole, useAccountRole } from './lib/accountType';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
 import { PremiumPage } from './pages/PremiumPage';
@@ -67,6 +69,7 @@ export function App() {
   useWeekXpReporter(repo, userId, syncOn && synced);
   useSubjectStatsReporter(repo, userId, syncOn && synced);
   const accountReady = useAccountProfile(session, synced && !loading);
+  const accountRole = useAccountRole(userId);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
   if (!synced || !accountReady)
@@ -75,6 +78,8 @@ export function App() {
         <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Trazendo seu progresso da conta…</div>
       </div>
     );
+  // Tela de início (tipo de conta): só para quem tem conta e ainda não respondeu; sem internet não trava.
+  if (session && !localRole() && accountRole.data && !accountRole.data.error && !accountRole.data.role) return <AccountSetup />;
   if (!profile.onboarded) return <Onboarding />;
   return (
     <div className="flex h-full flex-col md:flex-row">

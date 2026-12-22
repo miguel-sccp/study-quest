@@ -87,6 +87,17 @@ export class PracticeSession {
     return null;
   }
 
+  /**
+   * Troca uma questão do conjunto pela versão nova com o mesmo id (ex.: questão reportada que a IA refez).
+   * Atualiza a própria lista recebida no construtor, para quem a guardou ver a questão nova.
+   */
+  replace(q: Question): boolean {
+    const i = this.pool.findIndex((x) => x.id === q.id);
+    if (i < 0) return false;
+    this.pool[i] = q;
+    return true;
+  }
+
   record(q: Question, result: GradeResult): void {
     const retry = this.current?.id === q.id ? this.current.retry : false;
     this.current = null;
