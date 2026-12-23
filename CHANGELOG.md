@@ -1,5 +1,16 @@
 # Changelog
 
+## Não lançado: cartão de Fórmula no celular
+
+### Corrigido
+- Comando ou código que a IA mandava como "fórmula" (ex.: `javac NomeDoArquivo.java`) aparecia como conta, em itálico, gigante e cortado no iPhone. Agora aparece como código, inteiro, quebrando a linha se precisar.
+- Fórmula comprida diminui sozinha até caber na largura do cartão; se nem assim couber, rola só dentro do cartão (antes o começo sumia para fora da tela).
+- Na legenda da fórmula, símbolo comprido (ex.: NomeDoArquivo) ficava em cima do texto. Agora o texto desce para a linha de baixo, e palavras inteiras aparecem em letra normal.
+
+### Mudado
+- A IA foi orientada a não usar o cartão de Fórmula para comandos e código (vão como bloco de código na explicação).
+- Teste de iPhone novo para o cartão de Fórmula.
+
 ## Não lançado: versão web no celular (iPhone)
 
 ### Corrigido

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
+import { formulaLooksLikeCode, symbolTex } from '../lib/formulaDisplay';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
 import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
@@ -385,22 +386,64 @@ function tex(src: string, display: boolean) {
 
 function FormulaCard({ formula, variables }: { formula: string; variables: { symbol: string; meaning: string }[] }) {
   const [on, setOn] = useState<number | null>(null);
+  const code = formulaLooksLikeCode(formula);
   return (
-    <div className="mt-5 overflow-hidden rounded-2xl bg-ink-850">
-      <div className="overflow-x-auto px-6 py-9 text-center text-[30px] text-ink-100" dangerouslySetInnerHTML={{ __html: tex(formula, true) }} />
+    <div className="mt-5 overflow-hidden rounded-2xl bg-ink-850" data-testid="formula-card">
+      {code ? (
+        // Comando ou código: letra de máquina, quebra a linha em vez de passar da tela.
+        <pre className="px-5 py-7 text-center font-mono text-[17px] leading-relaxed whitespace-pre-wrap text-ink-100 [overflow-wrap:anywhere] sm:px-6 sm:py-9 sm:text-[22px]"><code>{formula}</code></pre>
+      ) : (
+        <FitFormula formula={formula} />
+      )}
       {variables.length > 0 && (
         <ul className="divide-y divide-ink-700 border-t border-ink-700">
           {variables.map((v, k) => (
             <li key={k}>
               <button type="button" onMouseEnter={() => setOn(k)} onMouseLeave={() => setOn(null)} onFocus={() => setOn(k)} onBlur={() => setOn(null)}
-                className={cx('flex w-full items-center gap-5 px-6 py-3 text-left transition-colors', on === k && 'bg-ink-800')}>
-                <span className="w-16 shrink-0 text-center text-[19px] text-info-400" dangerouslySetInnerHTML={{ __html: tex(v.symbol, false) }} />
-                <span className="text-[15px] text-ink-200">{v.meaning}</span>
+                className={cx('flex w-full flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 text-left transition-colors sm:px-6', on === k && 'bg-ink-800')}>
+                {code ? (
+                  <code className="min-w-12 max-w-full shrink-0 font-mono text-[15px] text-info-400 [overflow-wrap:anywhere]">{v.symbol}</code>
+                ) : (
+                  <span className="min-w-12 max-w-full shrink-0 overflow-x-auto overflow-y-hidden text-center text-[19px] text-info-400" dangerouslySetInnerHTML={{ __html: tex(symbolTex(v.symbol), false) }} />
+                )}
+                <span className="min-w-[10rem] flex-1 text-[15px] text-ink-200">{v.meaning}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Fórmula grande que diminui sozinha até caber na largura do cartão (no celular); se nem assim couber, rola só dentro do cartão. */
+function FitFormula({ formula }: { formula: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(30);
+  const html = useMemo(() => tex(formula, true), [formula]);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const b = box.current, i = inner.current;
+      if (!b || !i) return;
+      let px = 30;
+      i.style.fontSize = `${px}px`;
+      const cs = getComputedStyle(b);
+      const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      while (px > 15 && i.scrollWidth > room) {
+        px -= 1;
+        i.style.fontSize = `${px}px`;
+      }
+      setSize(px);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [html]);
+  return (
+    <div ref={box} className="overflow-x-auto overflow-y-hidden px-5 py-7 text-ink-100 sm:px-6 sm:py-9">
+      <div ref={inner} style={{ fontSize: size }} className="mx-auto w-max min-w-full text-center [&_.katex-display]:my-0 [&_.katex-display]:overflow-visible" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
 }

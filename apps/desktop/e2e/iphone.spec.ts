@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const SHOTS = fileURLToPath(new URL('../test-results/previas-iphone/', import.meta.url));
 const SITE = new URL('../../site/index.html', import.meta.url).href;
+const FX = fileURLToPath(new URL('../../../packages/ingest/test/fixtures/', import.meta.url));
 
 const PHONES = [
   { name: 'iPhone SE', device: devices['iPhone SE (3rd gen)'] }, // 375 px
@@ -115,5 +116,65 @@ test('site (página de baixar) no iPhone: nada vazando para o lado', async ({ br
   const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
   expect.soft(w.doc, 'o site passa da largura da tela').toBeLessThanOrEqual(w.vw);
   await page.screenshot({ path: `${SHOTS}site-iphone-13.png`, fullPage: true });
+  await ctx.close();
+});
+
+test('cartão de Fórmula no iPhone: comando como código, fórmula cabe na tela, legenda sem sobrepor', async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices['iPhone SE (3rd gen)'], baseURL: 'http://127.0.0.1:1420/' });
+  const page = await ctx.newPage();
+  mkdirSync(SHOTS, { recursive: true });
+  await page.goto('/');
+  await page.getByPlaceholder('Seu nome ou apelido').fill('Ana');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.goto('#/importar');
+  await page.getByPlaceholder('Ex.: Biologia').fill('Programação');
+  await page.setInputFiles('[data-testid=file-input]', FX + 'apostila.pdf');
+  await page.getByRole('button', { name: 'Criar trilha' }).click({ timeout: 120_000 });
+  await page.waitForURL(/plano/);
+  const trackId = page.url().match(/trilha\/([^/]+)\/plano/)![1];
+  // Uma lição com as duas fórmulas que davam problema no iPhone.
+  const lessonId = await page.evaluate(async (id) => {
+    type Repo = { getTrackTree(id: string): Promise<{ lessons: { id: string; kind: string }[] }>; getLesson(id: string): Promise<Record<string, unknown>>; updateLessonContent(l: unknown): Promise<void> };
+    const repo = (window as unknown as { __sq: { repo: Repo } }).__sq.repo;
+    const tree = await repo.getTrackTree(id);
+    const l = await repo.getLesson(tree.lessons.find((x) => x.kind === 'lesson')!.id);
+    await repo.updateLessonContent({ ...l, status: 'ready', sections: [
+      { kind: 'formula', title: 'Comando de compilação', body: 'Use este comando para compilar.', formula: 'javac NomeDoArquivo.java',
+        variables: [{ symbol: 'javac', meaning: 'executável do compilador Java' }, { symbol: 'NomeDoArquivo', meaning: 'nome do arquivo fonte sem espaços, com extensão .java' }] },
+      { kind: 'formula', title: 'Fórmula de Bhaskara', body: 'Raízes da equação do 2º grau.', formula: 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\quad \\text{com} \\quad \\Delta = b^2 - 4ac \\geq 0',
+        variables: [{ symbol: '\\Delta', meaning: 'discriminante' }, { symbol: 'coeficiente', meaning: 'número que multiplica a variável' }] },
+    ] });
+    return l.id as string;
+  }, trackId);
+  await page.waitForTimeout(300);
+  await page.goto(`#/licao/${lessonId}`);
+  await page.getByRole('button', { name: 'Ver lição inteira' }).click();
+  const cards = page.getByTestId('formula-card');
+  await expect(cards).toHaveCount(2);
+  // O comando aparece como código (letra de máquina), inteiro, e não como conta.
+  await expect(cards.nth(0).locator('pre code')).toHaveText('javac NomeDoArquivo.java');
+  await expect(cards.nth(0).locator('.katex')).toHaveCount(0);
+  const problems = await page.evaluate(() => {
+    const out: string[] = [];
+    document.querySelectorAll('[data-testid=formula-card]').forEach((card, n) => {
+      const c = card.getBoundingClientRect();
+      card.querySelectorAll('pre, .katex-display, li button > *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width && (r.left < c.left - 1 || r.right > c.right + 1)) out.push(`cartão ${n + 1}: ${el.tagName} vai de ${Math.round(r.left)} a ${Math.round(r.right)} (cartão ${Math.round(c.left)}..${Math.round(c.right)})`);
+      });
+      const pre = card.querySelector('pre');
+      if (pre && pre.scrollWidth > pre.clientWidth + 1) out.push(`cartão ${n + 1}: o comando passa da largura`);
+      card.querySelectorAll('li button').forEach((b, k) => {
+        const [sym, text] = Array.from(b.children).map((x) => x.getBoundingClientRect());
+        const overlap = sym && text && sym.right > text.left + 1 && sym.bottom > text.top + 1 && text.bottom > sym.top + 1;
+        if (overlap) out.push(`cartão ${n + 1}, legenda ${k + 1}: símbolo em cima do texto`);
+      });
+    });
+    return out;
+  });
+  expect(problems).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}formula-iphone-se.png`, fullPage: false });
+  await cards.nth(1).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}formula-iphone-se-bhaskara.png` });
   await ctx.close();
 });
