@@ -119,6 +119,9 @@ export async function signOut(): Promise<void> {
   forgetPremium();
 }
 export async function deleteAccount(): Promise<void> {
+  // A foto de perfil fica no armazenamento, fora do banco: apaga antes (sem foto, não faz nada).
+  const { data: u } = await cloud().auth.getUser();
+  if (u.user) await cloud().storage.from('fotos').remove([`${u.user.id}/foto.jpg`]).catch(() => {});
   await run(cloud().rpc('delete_my_account'));
   await cloud().auth.signOut().catch(() => {});
   forgetPremium();

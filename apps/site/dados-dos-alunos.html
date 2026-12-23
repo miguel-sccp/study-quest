@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como tratamos os dados dos alunos · Study Quest</title>
+<meta name="description" content="Quais dados dos alunos o Study Quest coleta, como, para quê, onde ficam, quem vê, por quanto tempo e como apagar. Para alunos, responsáveis e escolas.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="./" aria-label="Study Quest, início"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/></svg>Study Quest</a>
+  <div class="links"><a href="privacidade.html">Privacidade</a><a href="dados-dos-alunos.html" aria-current="page">Dados dos alunos</a><a href="cookies.html">Cookies</a><a href="./#contato">Contato</a></div>
+</div></nav>
+
+<main><div class="wrap">
+  <p class="draft"><b>Rascunho para revisão.</b> Os trechos destacados em amarelo precisam ser preenchidos antes de valer. Este texto não foi revisado por advogado.</p>
+
+  <h1>Como tratamos os dados dos alunos</h1>
+  <p class="meta">Para alunos, pais, responsáveis e escolas · Última atualização: 23 de dezembro de 2026</p>
+
+  <p>Esta página mostra, de forma direta, cada dado de aluno que o Study Quest usa. Ela faz parte da <a href="privacidade.html">Política de Privacidade</a>, que tem os detalhes e as bases legais.</p>
+
+  <div class="box">
+    <h2>O mais importante</h2>
+    <ul>
+      <li>Os materiais que o aluno importa ficam no aparelho. Para usar o app é preciso ter conta.</li>
+      <li>Não pedimos endereço, telefone, CPF nem data de nascimento do aluno.</li>
+      <li>O professor vê o desempenho do aluno <b>na turma dele</b>, não o e-mail do aluno nem os materiais pessoais que o aluno importou.</li>
+      <li>Não há anúncios, não vendemos dados e não usamos dados de alunos para propaganda.</li>
+      <li>Contas de crianças com menos de 12 anos só funcionam depois que um dos pais ou o responsável autoriza, por um link enviado ao e-mail dele.</li>
+    </ul>
+  </div>
+
+  <h2>Cada dado, um por um</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Dado</th><th>Como coletamos</th><th>Para quê</th><th>Onde fica</th><th>Quem vê</th><th>Até quando</th></tr></thead>
+    <tbody>
+      <tr><td>E-mail e senha</td><td>O aluno digita ao criar a conta. A senha é guardada cifrada.</td><td>Login e recuperação da conta</td><td>Supabase (EUA)</td><td>Só o aluno. O professor e os colegas não veem o e-mail.</td><td>Até excluir a conta</td></tr>
+      <tr><td>Nome e nome de usuário</td><td>O aluno digita</td><td>Identificar o aluno na turma e entre amigos</td><td>Supabase (EUA)</td><td>Professor, colegas de turma e amigos</td><td>Até excluir a conta</td></tr>
+      <tr><td>Série</td><td>O aluno escolhe depois de criar a conta</td><td>Ajustar o conteúdo ao nível do aluno</td><td>Supabase (EUA)</td><td>Só o aluno</td><td>Até excluir a conta</td></tr>
+      <tr><td>Se tem 12 anos ou mais</td><td>O aluno responde depois de criar a conta</td><td>Saber se a conta precisa da autorização do responsável</td><td>Supabase (EUA)</td><td>Só o aluno</td><td>Até excluir a conta</td></tr>
+      <tr><td>E-mail do responsável e a autorização (menores de 12)</td><td>A criança informa o e-mail; o responsável autoriza ou não pelo link enviado a ele</td><td>Pedir e registrar o consentimento (LGPD, art. 14)</td><td>Supabase (EUA)</td><td>A criança vê o começo do e-mail; o responsável vê o nome da criança e o pedido</td><td>Até excluir a conta da criança</td></tr>
+      <tr><td>Foto de perfil (opcional)</td><td>O aluno envia. O app reduz a foto e tira a localização.</td><td>Mostrar o rosto ou avatar para a turma</td><td>Supabase (EUA), armazenamento privado. Moderação automática no Groq (EUA).</td><td>Antes de aprovada: o aluno e os moderadores. Depois: colegas, amigos e, se ele entrar no ranking, outros usuários.</td><td>Até o aluno trocar a foto ou excluir a conta</td></tr>
+      <tr><td>Progresso de estudo (trilhas, lições, respostas, XP, conquistas, simulados, plano)</td><td>Gerado enquanto o aluno estuda</td><td>Ensinar, revisar no momento certo e sincronizar entre aparelhos</td><td>No aparelho. Com conta, uma cópia no Supabase (EUA).</td><td>Só o aluno</td><td>Até excluir a conta ou apagar do aparelho</td></tr>
+      <tr><td>Turmas de que participa</td><td>O aluno entra com o código da turma</td><td>Funcionamento da turma</td><td>Supabase (EUA)</td><td>Professor e colegas da turma</td><td>Até sair da turma, o professor apagar a turma ou excluir a conta</td></tr>
+      <tr><td>XP da semana e quando estudou pela última vez</td><td>Calculado no aparelho e enviado ao servidor</td><td>Painel do professor, desafio entre amigos e ranking da turma</td><td>Supabase (EUA)</td><td>Professor. O XP também para amigos e, se o professor ligar o ranking da turma, colegas.</td><td>Até excluir a conta</td></tr>
+      <tr><td>Questões respondidas e erradas por matéria, por mês</td><td>Contado no aparelho e enviado, só de quem está em alguma turma</td><td>Mostrar ao professor em que matéria a turma precisa de reforço</td><td>Supabase (EUA)</td><td>Professor da turma</td><td>Até excluir a conta</td></tr>
+      <tr><td>Notas de simulados e atividades da turma</td><td>Simulados: corrigidos pelo app. Atividades: nota e comentário dados pelo professor.</td><td>Acompanhamento e boletim da turma</td><td>Supabase (EUA)</td><td>O aluno e o professor. Os colegas não.</td><td>Até o professor apagar a atividade ou a turma, ou excluir a conta</td></tr>
+      <tr><td>Redações entregues e correção da IA</td><td>O aluno escreve ou fotografa a redação e entrega na atividade. A foto vai ao Groq só para ler o texto e não é guardada.</td><td>Correção e nota da atividade</td><td>Texto e correção no Supabase (EUA)</td><td>O aluno e o professor</td><td>Até o professor apagar a atividade ou a turma, ou excluir a conta</td></tr>
+      <tr><td>Marcação de empenho</td><td>O professor marca "empenhado", "não empenhado" ou "sem opinião"</td><td>Anotação pedagógica do professor</td><td>Supabase (EUA)</td><td>Só o professor da turma. O aluno ou o responsável pode pedir para ver pelo canal de privacidade.</td><td>Até o professor apagar a turma ou excluir a conta</td></tr>
+      <tr><td>Amigos (opcional)</td><td>O aluno manda ou aceita pedidos pelo nome de usuário</td><td>Desafio semanal entre amigos</td><td>Supabase (EUA)</td><td>Os amigos aceitos</td><td>Até desfazer a amizade ou excluir a conta</td></tr>
+      <tr><td>Ranking (opcional)</td><td>O aluno escolhe entrar, com apelido, estado e categoria</td><td>Ranking nacional e por estado</td><td>Supabase (EUA)</td><td>Outros usuários com conta</td><td>Até sair do ranking ou excluir a conta</td></tr>
+      <tr><td>Pedidos à IA do Study Quest</td><td>O aluno pede uma lição, explicação, correção ou tradução</td><td>Gerar a resposta</td><td>O texto vai ao Groq (EUA) e não é guardado por nós. Guardamos só um contador por dia.</td><td>Ninguém no app</td><td>Contador: até excluir a conta</td></tr>
+      <tr><td>Código do terminal</td><td>O aluno escreve e roda um programa</td><td>Mostrar o resultado</td><td>O código vai ao Wandbox (Japão) e não é guardado. Guardamos só um contador por dia.</td><td>Ninguém no app</td><td>Contador: até excluir a conta</td></tr>
+      <tr><td>Questões reportadas</td><td>O aluno avisa que uma questão está errada</td><td>Corrigir o banco de questões</td><td>Supabase (EUA); análise pela IA no Groq (EUA)</td><td>Moderadores do Study Quest</td><td>Até excluir a conta</td></tr>
+      <tr><td>Dados técnicos de acesso (data, hora, endereço IP)</td><td>Registrados automaticamente pelo servidor e pelo serviço de login</td><td>Segurança e prevenção de abuso</td><td>Supabase (EUA)</td><td>Ninguém no app</td><td>Até 6 meses</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>O que o professor não vê</h2>
+  <ul>
+    <li>O e-mail e a série do aluno.</li>
+    <li>Os materiais que o aluno importou para estudar por conta própria e as respostas, questão por questão, fora dos simulados e atividades da turma.</li>
+    <li>O que o aluno pediu à IA fora das atividades da turma.</li>
+    <li>Amizades e dados do ranking geral.</li>
+  </ul>
+  <p>No app de Android, durante uma atividade da turma, o app bloqueia print e gravação de tela. Isso não coleta nenhum dado.</p>
+
+  <h2>Crianças e adolescentes</h2>
+  <p>Tratamos os dados de alunos menores de 18 anos sempre no melhor interesse deles (art. 14 da LGPD e Estatuto da Criança e do Adolescente). Para <b>menores de 12 anos</b>, a conta precisa do consentimento específico de um dos pais ou do responsável legal: o app pergunta a idade, a criança informa o e-mail do responsável, e ele recebe um link para ver o que o app guarda e autorizar ou não. Até lá a conta fica travada. Recursos que mostram o aluno a outras pessoas, como foto, amigos e ranking, são opcionais.</p>
+
+  <h2>Para escolas</h2>
+  <p>Quando uma escola ou um professor usa o Study Quest com uma turma, o professor decide quais atividades passa e quais notas dá, e o Study Quest guarda esses dados para que a turma funcione. <mark class="fill">[advogado: definir quem é controlador e quem é operador quando a escola contrata o plano Professor, e se haverá contrato de tratamento de dados com a escola]</mark> Escolas podem pedir informações ou um contrato de tratamento de dados pelo canal abaixo.</p>
+
+  <h2>Como ver, corrigir ou apagar</h2>
+  <ul>
+    <li><b>Excluir a conta:</b> no app, em Turmas, no quadro "Conta das turmas". Os dados da conta e a foto são apagados na hora.</li>
+    <li><b>Retirar a autorização (responsável):</b> pelo mesmo link do e-mail, tocando em "Não autorizo", ou pelo e-mail abaixo.</li>
+    <li><b>Sair de uma turma, do ranking ou desfazer amizades:</b> no próprio app.</li>
+    <li><b>Qualquer outro pedido</b> (ver todos os dados, inclusive o que o professor registrou, corrigir, receber uma cópia, retirar o consentimento): escreva para <a href="mailto:miguel.reis@hotmail.com.br">miguel.reis@hotmail.com.br</a> ou pelo WhatsApp <a href="https://wa.me/5511989393895">(11) 98939-3895</a>. Pais e responsáveis podem pedir em nome do filho ou da filha. Respondemos em até 15 dias.</li>
+    <li>Se não ficar satisfeito, você pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em gov.br/anpd.</li>
+  </ul>
+</div></main>
+
+<footer><div class="wrap"><span>© 2026 Study Quest</span><span class="flinks"><a href="./">Início</a><a href="privacidade.html">Privacidade</a><a href="dados-dos-alunos.html">Dados dos alunos</a><a href="cookies.html">Cookies</a><a href="./#contato">Contato</a></span></div></footer>
+</body>
+</html>

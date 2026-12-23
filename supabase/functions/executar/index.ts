@@ -75,6 +75,9 @@ Deno.serve(async (request) => {
   const auth = request.headers.get('Authorization') ?? '';
   const userId = auth.startsWith('Bearer ') ? await currentUser(auth) : null;
   if (!userId) return fail(401, 'login', 'Entre na sua conta para rodar código no terminalzinho.');
+  if (await rpc('needs_guardian', { p_user: userId }).catch(() => false) === true) {
+    return fail(403, 'responsavel', 'Falta seu responsável autorizar a sua conta. Veja o e-mail que mandamos para ele.');
+  }
 
   let body: { linguagem?: unknown; codigo?: unknown; entrada?: unknown };
   try {

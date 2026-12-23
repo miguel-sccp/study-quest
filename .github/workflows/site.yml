@@ -37,6 +37,8 @@ jobs:
       - name: Montar o site
         run: |
           cp apps/site/index.html site-out/index.html
+          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé) e a de autorização do responsável.
+          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/responsavel.html apps/site/legal.css site-out/
           cp apps/desktop/public/icon.svg site-out/icon.svg
           touch site-out/.nojekyll
           ls -la site-out site-out/app | head -40
