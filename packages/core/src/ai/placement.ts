@@ -50,8 +50,10 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number): string =>
   typeof v === 'string' || typeof v === 'number' ? tidyMath(cleanMd(String(v)).replace(/\s+/g, ' ').trim().slice(0, max)) : '';
+/** Tem pelo menos uma letra ou um número (de qualquer língua). */
+const hasContent = (s: string) => /[\p{L}\p{N}]/u.test(s);
 /** Tira "A)", "b.", "(c)" do começo de uma alternativa. */
-const stripLetter = (s: string) => s.replace(/^\(?[a-eA-E][).:-]\s+/, '').trim();
+const stripLetter = (s: string) => s.replace(/^\(?[a-eA-E][).:-](\s+|$)/, '').trim();
 
 function correctIndexOf(v: unknown, options: string[], rawOptions: string[]): number {
   if (typeof v === 'number' && Number.isInteger(v)) return v;
@@ -78,9 +80,12 @@ export function parsePlacementTest(raw: unknown, opts: { rng?: () => number } = 
   for (const q of list) {
     if (!isObj(q)) continue;
     const prompt = text(q['prompt'], 500);
-    if (!prompt) continue;
+    // Enunciado sem nenhuma letra ou número (vazio, só "?", só símbolos) não dá para responder.
+    if (!hasContent(prompt)) continue;
     const rawOptions = (Array.isArray(q['options']) ? q['options'] : []).map((o) => text(o, 200)).filter(Boolean);
     const options = rawOptions.map(stripLetter);
+    // Alternativa vazia (ex.: só "A)"): a questão sai inteira, porque a letra da certa pode ter mudado.
+    if (!options.every(hasContent)) continue;
     if (options.length < 2 || options.length > 6) continue;
     if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) continue;
     const correctIndex = correctIndexOf(q['correct'] ?? q['answer'], options, rawOptions);
