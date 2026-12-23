@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado (0.2.4): abas novas, videoaulas, animações e notificações
+## 0.2.4 alfa (23/12/2026): abas novas, videoaulas, animações e notificações
 
 ### Adicionado
 - Videoaulas: botão "Ver videoaula" no fim da lição (nunca no meio). Mostra 2 ou 3 canais da matéria e abre a busca do tema no YouTube, no navegador. Grátis para todos.
