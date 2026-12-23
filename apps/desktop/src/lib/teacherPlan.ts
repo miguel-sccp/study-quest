@@ -235,3 +235,9 @@ export function lessonTracks(lessons: ClassLesson[]): { subject: string; lessons
   }
   return [...out.entries()].map(([subject, ls]) => ({ subject, lessons: ls }));
 }
+
+/** Para as notificações: suas notas lançadas nas turmas (função my_class_grades, migração 20261227000000). */
+export async function myGrades(): Promise<{ activityId: string; title: string; className: string; grade: number; points: number | null }[]> {
+  const rows = await call<{ activity_id: string; title: string; class_name: string; grade: number; points: number | null }[]>('my_class_grades');
+  return (rows ?? []).map((r) => ({ activityId: r.activity_id, title: r.title, className: r.class_name, grade: Number(r.grade), points: r.points == null ? null : Number(r.points) }));
+}

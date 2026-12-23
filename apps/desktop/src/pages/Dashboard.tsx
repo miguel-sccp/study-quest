@@ -9,6 +9,7 @@ import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '
 import { Cat } from '../ui/Cat';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { StreakReminder } from '../ui/StreakReminder';
+import { NotificationInvite } from '../ui/NotificationSettings';
 import { playFire } from '../lib/sound';
 import { openPremiumSite, usePlan } from '../lib/premium';
 
@@ -53,6 +54,7 @@ export function Dashboard() {
 
       <StreakReminder fire={stats.fire} goalMetToday={stats.goalMetToday} />
       <ClassTasksNotice />
+      <NotificationInvite />
       <MobileShortcuts reviewCount={reviewDue} />
 
       {summaries.length === 0 ? (

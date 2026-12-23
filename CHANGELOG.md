@@ -1,5 +1,16 @@
 # Changelog
 
+## Não lançado (0.2.4): abas novas, videoaulas, animações e notificações
+
+### Adicionado
+- Videoaulas: botão "Ver videoaula" no fim da lição (nunca no meio). Mostra 2 ou 3 canais da matéria e abre a busca do tema no YouTube, no navegador. Grátis para todos.
+- Notificações, que você liga em Configurações → Notificações (ou no convite do Início), cada tipo com sua chave: ofensiva (20h, se ela estiver para apagar), lembrete de estudar (no horário escolhido, se ainda não estudou), amigos (pedido novo, pedido aceito, amigo que passou você no desafio da semana), ranking (quando alguém passa você) e professor (atividade nova e nota lançada). No Android, ofensiva e lembrete de estudar chegam com o app fechado; o resto chega com o app aberto. Botão "Mandar uma de teste".
+- Banco: função `my_class_grades` (só leitura) para o aviso de nota lançada.
+
+### Mudado
+- Celular: sem a aba "Mais". Abas Início, Biblioteca, Turmas, Social e Perfil. O Início ganhou atalhos grandes (Estudar um tema, Provas, Simulado ENEM, Redação ENEM, Revisar); Social junta Ranking, Amigos e Conquistas; Perfil junta Premium, Relatório do mês e Configurações.
+- Mais animação: o texto da lição entra em sequência, fórmulas aparecem com fade e leve zoom, questão certa dá um pulinho, troca de tela com fade curto. Tudo abaixo de meio segundo e desligado quando o sistema pede menos movimento.
+
 ## Não lançado: versão web no celular (iPhone)
 
 ### Corrigido

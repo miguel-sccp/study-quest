@@ -38,6 +38,7 @@ import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
 import { useAccountProfile } from './lib/accountProfile';
 import { useBackgroundSync, useInitialSync, useSyncStatus } from './lib/sync';
+import { useNotifier } from './lib/useNotifier';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -70,6 +71,8 @@ export function App() {
   useSubjectStatsReporter(repo, userId, syncOn && synced);
   const accountReady = useAccountProfile(session, synced && !loading);
   const accountRole = useAccountRole(userId);
+  // Notificações (ofensiva, estudar, amigos, ranking, professor): só depois do onboarding e do progresso trazido.
+  useNotifier(userId, syncOn && synced && profile.onboarded);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
   if (!synced || !accountReady)
