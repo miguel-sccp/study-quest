@@ -23,6 +23,7 @@ import { useSecureScreen } from '../lib/secureScreen';
 import type { QuickCheck as QuickCheckData, ReportTarget } from '../lib/questionReport';
 import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
+import { VideoLessonButton } from '../ui/VideoLessons';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
 
@@ -301,6 +302,8 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             })}
           </div>
         )}
+        {/* Videoaula: só no último passo (nunca no meio da lição). */}
+        {!toPrepare && last && steps.length > 0 && <VideoLessonButton lesson={lesson} trackTitle={subtitle.split(' · ')[0] ?? ''} />}
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-6 sm:py-4">
