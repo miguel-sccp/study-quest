@@ -240,3 +240,30 @@ body {
 .sq-no-copy input, .sq-no-copy textarea, .sq-no-copy select, .sq-no-copy [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 /* Botão de segurar: sem menu do toque longo nem seleção. */
 .sq-hold { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+
+/* ── Animaçõezinhas (0.2.4): tudo curto, menos de meio segundo ───────────────────────────── */
+@keyframes sq-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sq-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sq-formula { from { opacity: 0; transform: scale(0.96); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes sq-correct { 0% { transform: scale(1); } 40% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes sq-check-pop { 0% { transform: scale(0.4) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+/* Elemento que entra subindo de leve (cards, atalhos, listas). */
+.sq-rise { animation: sq-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Troca de tela: só opacidade (transform aqui quebraria as barras fixas no rodapé das lições). */
+.sq-screen { animation: sq-fade 200ms ease-out both; }
+/* Lição: título, depois cada parágrafo/lista entra em sequência (no máximo 160 ms de espera). */
+.sq-lesson > h2 { animation: sq-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sq-lesson-text > * { animation: sq-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both; }
+.sq-lesson-text > :nth-child(2) { animation-delay: 100ms; }
+.sq-lesson-text > :nth-child(3) { animation-delay: 130ms; }
+.sq-lesson-text > :nth-child(n + 4) { animation-delay: 160ms; }
+/* Fórmulas (e comandos de código no cartão de fórmula): aparecem com um fade e um leve zoom. */
+.sq-lesson .katex-display, .sq-lesson pre { animation: sq-formula 380ms ease-out 80ms both; }
+/* Acertou: a questão dá um pulinho e o ícone de certo estala. */
+.sq-correct { animation: sq-correct 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.sq-check-pop { animation: sq-check-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-rise, .sq-screen, .sq-lesson > h2, .sq-lesson-text > *, .sq-lesson .katex-display, .sq-lesson pre, .sq-correct, .sq-check-pop,
+  .animate-fade-up, .animate-pop, .animate-shake { animation: none !important; }
+}

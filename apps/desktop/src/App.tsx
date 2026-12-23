@@ -88,6 +88,8 @@ export function App() {
       <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain">
         {!focus && <UpdateBanner />}
         {!focus && <SyncConflictBanner />}
+        {/* Troca de tela com um fade curto (a chave é a tela, não os filtros da URL). */}
+        <div key={loc.pathname} className="sq-screen h-full">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
@@ -116,6 +118,7 @@ export function App() {
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
+        </div>
       </main>
       {!focus && <MobileTabBar />}
     </div>
