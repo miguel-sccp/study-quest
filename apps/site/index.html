@@ -357,8 +357,8 @@ nav .links a{white-space:nowrap}
   $('ba').addEventListener('click', () => show(true));
   show(false);
   // Contato: preencha o que quiser mostrar. Vazio = o canal não aparece. Tudo vazio = "em breve".
-  // email: 'nome@dominio.com' · instagram: 'usuario' (sem @) · whatsapp: só números com DDI e DDD, ex.: '5511999999999'
-  const CONTATO = { email: '', instagram: '', whatsapp: '' };
+  // email: 'nome@dominio.com' · instagram: 'usuario' (sem @) · whatsapp: só números com DDI 55 e DDD
+  const CONTATO = { email: 'miguel.reis@hotmail.com.br', instagram: '', whatsapp: '5511989393895' };
   {
     const ico = {
       email: '<path d="M3 6.5h18v11H3z" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/><path d="m3.5 7 8.5 6.5L20.5 7" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -371,7 +371,9 @@ nav .links a{white-space:nowrap}
     const zap = String(CONTATO.whatsapp || '').replace(/\D/g, '');
     if (email) canais.push(['email', 'E-mail', email, 'mailto:' + email]);
     if (insta) canais.push(['instagram', 'Instagram', '@' + insta, 'https://instagram.com/' + encodeURIComponent(insta)]);
-    if (zap) canais.push(['whatsapp', 'WhatsApp', 'Mandar mensagem', 'https://wa.me/' + zap]);
+    // Mostra o número no formato (11) 98939-3895 quando é celular do Brasil; senão, "Mandar mensagem".
+    const zapTexto = /^55\d{11}$/.test(zap) ? '(' + zap.slice(2, 4) + ') ' + zap.slice(4, 9) + '-' + zap.slice(9) : 'Mandar mensagem';
+    if (zap) canais.push(['whatsapp', 'WhatsApp', zapTexto, 'https://wa.me/' + zap]);
     if (canais.length) {
       const box = $('canais');
       for (const [k, titulo, texto, href] of canais) {
