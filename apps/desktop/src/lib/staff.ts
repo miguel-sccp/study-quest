@@ -77,7 +77,7 @@ export async function lookupAccount(query: string): Promise<StaffAccount> {
   const q = query.trim();
   if (!q) throw new Error('Digite o nome de usuário ou o e-mail.');
   const rows = await call<Record<string, unknown>[]>('owner_lookup_account', { p_query: q });
-  if (!rows?.[0]) throw new Error(ERRORS[2][1]);
+  if (!rows?.[0]) throw new Error('Conta não encontrada. Confira o nome de usuário ou o e-mail.');
   return parseAccount(rows[0]);
 }
 export async function ownerSetPlan(userId: string, plan: StaffPlan): Promise<StaffPlan> {
