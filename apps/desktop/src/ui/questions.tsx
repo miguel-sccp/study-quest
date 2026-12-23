@@ -209,28 +209,40 @@ function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'order
     return s;
   });
   useEffect(() => onChange({ type: 'ordering', itemIds: items.map((i) => i.id) }), [items]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Etapa que acabou de mudar de lugar: fica destacada um instante, para o aluno ver o que aconteceu.
+  const [moved, setMoved] = useState<string | null>(null);
+  useEffect(() => {
+    if (!moved) return;
+    const t = setTimeout(() => setMoved(null), 700);
+    return () => clearTimeout(t);
+  }, [moved]);
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= items.length) return;
     const next = [...items];
     [next[i], next[j]] = [next[j]!, next[i]!];
     setItems(next);
+    setMoved(next[j]!.id);
   };
+  const arrow = 'grid size-10 place-items-center rounded-xl border border-ink-600 bg-ink-800 text-ink-200 hover:bg-ink-700 active:bg-ink-600 disabled:border-transparent disabled:bg-transparent disabled:opacity-25';
   return (
-    <ol className="space-y-2">
-      {items.map((it, i) => (
-        <li key={it.id} className={cx('flex items-center gap-3 rounded-xl border-2 px-3 py-2.5', locked ? (q.items[i]!.id === it.id ? 'border-brand-400/70' : 'border-danger-400/70') : 'border-ink-600 bg-ink-850')}>
-          <span className="w-6 text-center text-sm font-semibold text-ink-400">{i + 1}</span>
-          <span className="flex-1"><InlineMd>{it.text}</InlineMd></span>
-          {!locked && (
-            <span className="flex gap-1">
-              <button type="button" aria-label="Mover para cima" onClick={() => move(i, -1)} disabled={i === 0} className="rounded-lg p-1.5 text-ink-300 hover:bg-ink-700 disabled:opacity-25"><ArrowUp className="size-4" /></button>
-              <button type="button" aria-label="Mover para baixo" onClick={() => move(i, 1)} disabled={i === items.length - 1} className="rounded-lg p-1.5 text-ink-300 hover:bg-ink-700 disabled:opacity-25"><ArrowDown className="size-4" /></button>
-            </span>
-          )}
-        </li>
-      ))}
-    </ol>
+    <div>
+      {!locked && <p className="mb-2 text-[13px] text-ink-400">Use as setas para subir ou descer cada etapa até ficar na ordem certa (a 1ª no topo).</p>}
+      <ol className="space-y-2">
+        {items.map((it, i) => (
+          <li key={it.id} className={cx('flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 transition-colors duration-300', locked ? (q.items[i]!.id === it.id ? 'border-brand-400/70' : 'border-danger-400/70') : moved === it.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-600 bg-ink-850')}>
+            <span className="w-6 shrink-0 text-center text-sm font-semibold text-ink-400">{i + 1}</span>
+            <span className="min-w-0 flex-1"><InlineMd>{it.text}</InlineMd></span>
+            {!locked && (
+              <span className="flex shrink-0 gap-1.5">
+                <button type="button" aria-label="Subir esta etapa" onClick={() => move(i, -1)} disabled={i === 0} className={arrow}><ArrowUp className="size-5" /></button>
+                <button type="button" aria-label="Descer esta etapa" onClick={() => move(i, 1)} disabled={i === items.length - 1} className={arrow}><ArrowDown className="size-5" /></button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

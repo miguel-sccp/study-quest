@@ -71,7 +71,7 @@ export function HoldToReportButton({ onComplete, className }: { onComplete: () =
         type="button"
         aria-label="Reportar questão. Segure por 5 segundos."
         aria-describedby={hint ? 'sq-report-hint' : undefined}
-        className="sq-hold relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-ink-700 px-3 py-1 text-xs font-medium text-ink-400 hover:border-danger-500/60 hover:text-danger-400 focus-visible:outline-2 focus-visible:outline-danger-400"
+        className="sq-hold relative inline-flex items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-ink-700 px-3 py-1 text-xs font-medium text-ink-400 hover:border-danger-500/60 hover:text-danger-400 focus-visible:outline-2 focus-visible:outline-danger-400"
         onPointerDown={(e) => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           e.currentTarget.setPointerCapture?.(e.pointerId);

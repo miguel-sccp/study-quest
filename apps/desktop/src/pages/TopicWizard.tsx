@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2 } from 'lucide-react';
@@ -67,6 +67,12 @@ export function TopicWizard() {
   const [saving, setSaving] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const providers = useQuery({ queryKey: ['ai-active'], enabled: aiSupported, queryFn: () => router.activeProviders() });
+
+  // Cada troca de tela (formulário, questão do teste de nível, resultado, trilha) volta para o topo.
+  // Sem isso, no iPhone a área de rolagem ficava na posição do formulário (lá embaixo, perto do botão)
+  // e o Safari não corrigia ao encolher a tela: o enunciado e a 1ª alternativa ficavam escondidos em cima.
+  const view = outline ? 'outline' : placement ? `placement-${placement.step}` : 'form';
+  useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [view]);
 
   // Matérias do estudante primeiro, depois as comuns que ele ainda não tem.
   const mine = (subjects.data ?? []).map((s) => s.name);
