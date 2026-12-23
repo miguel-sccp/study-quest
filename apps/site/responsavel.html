@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Autorização do responsável · Study Quest</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="legal.css">
+<style>
+.card{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--card);margin:20px 0}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;font:600 16px system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+label.check input{width:20px;height:20px;margin-top:3px;flex:none}
+.ok{color:var(--gd);font-weight:700}
+.err{color:#d64545;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="./" aria-label="Study Quest, início"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/></svg>Study Quest</a>
+  <div class="links"><a href="privacidade.html">Privacidade</a><a href="dados-dos-alunos.html">Dados dos alunos</a><a href="./#contato">Contato</a></div>
+</div></nav>
+
+<main><div class="wrap">
+  <h1>Autorização do responsável</h1>
+  <p id="msg" class="meta">Carregando…</p>
+
+  <section id="ask" hidden>
+    <p><b id="child">A criança</b> criou uma conta no Study Quest, um app de estudos, e disse que tem menos de 12 anos. Pela Lei Geral de Proteção de Dados (art. 14), a conta só pode ser usada com a autorização de um dos pais ou do responsável legal.</p>
+    <div class="card">
+      <b>O que o Study Quest guarda nesta conta</b>
+      <ul>
+        <li>E-mail, nome, nome de usuário, série e uma cópia do progresso de estudo.</li>
+        <li>Se a criança entrar numa turma: o professor vê o nome, o XP da semana, as matérias com mais erros, as notas e as redações entregues.</li>
+        <li>Foto, amigos e ranking são opcionais. O ranking usa apelido, não o nome.</li>
+        <li>Pedidos à IA vão para o serviço Groq (EUA) só para gerar a resposta e não são guardados.</li>
+        <li>Não há anúncios e os dados não são vendidos nem usados para propaganda.</li>
+      </ul>
+      <p>Detalhes em <a href="dados-dos-alunos.html" target="_blank">Dados dos alunos</a> e na <a href="privacidade.html" target="_blank">Política de Privacidade</a>. Você pode retirar a autorização ou pedir para apagar a conta quando quiser, pelo e-mail <a href="mailto:miguel.reis@hotmail.com.br">miguel.reis@hotmail.com.br</a>.</p>
+      <label class="check"><input type="checkbox" id="iam"> <span>Sou pai, mãe ou responsável legal por <b id="child2">esta criança</b>.</span></label>
+      <div class="btns">
+        <button class="btn pri" id="yes" disabled>Autorizo a conta</button>
+        <button class="btn" id="no">Não autorizo</button>
+      </div>
+      <p id="err" class="err" hidden></p>
+    </div>
+  </section>
+</div></main>
+
+<footer><div class="wrap"><span>© 2026 Study Quest</span><span class="flinks"><a href="./">Início</a><a href="privacidade.html">Privacidade</a><a href="dados-dos-alunos.html">Dados dos alunos</a><a href="cookies.html">Cookies</a></span></div></footer>
+
+<script>
+(function () {
+  // Mesmo servidor e mesma chave pública do app (a chave só dá o que as regras do banco permitem).
+  var URL_ = 'https://kajvgoomxwnlutcnzrnc.supabase.co';
+  var KEY = 'sb_publishable_QfG_Aaji7ioJ2lZSxyAHGw_os-Cje52';
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $('msg');
+  function say(text, cls) { msg.textContent = text; msg.className = cls || 'meta'; }
+
+  // O link do e-mail traz a sessão depois do #. Lemos e tiramos da barra de endereço na hora.
+  var hash = new URLSearchParams(location.hash.slice(1));
+  var token = hash.get('access_token');
+  var child = new URLSearchParams(location.search).get('filho') || '';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+  if (hash.get('error') || hash.get('error_code')) {
+    say('Este link expirou ou já foi usado. Peça para a criança abrir o app e tocar em "Mandar de novo".', 'err');
+    return;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(child) || !token) {
+    say('Abra esta página pelo link do e-mail que o Study Quest mandou.');
+    return;
+  }
+
+  function call(path, body) {
+    return fetch(URL_ + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
+  }
+
+  call('/rest/v1/rpc/guardian_consent_info', { p_child: child }).then(function (rows) {
+    var row = rows && rows[0];
+    if (!row) { say('Este link não é para o e-mail com que você entrou. Confira se abriu o e-mail certo.', 'err'); return; }
+    var name = row.child_name || 'A criança';
+    $('child').textContent = name;
+    $('child2').textContent = row.child_name || 'esta criança';
+    if (row.status === 'confirmado') say('Você já autorizou esta conta. Se quiser retirar a autorização, toque em "Não autorizo".', 'ok');
+    else if (row.status === 'recusado') say('Você não autorizou esta conta. Se mudou de ideia, pode autorizar abaixo.');
+    else say('');
+    $('ask').hidden = false;
+  }).catch(function () {
+    say('Não conseguimos abrir o pedido. O link pode ter expirado: peça para a criança mandar de novo pelo app.', 'err');
+  });
+
+  $('iam').addEventListener('change', function () { $('yes').disabled = !this.checked; });
+  function answer(allow) {
+    $('yes').disabled = true; $('no').disabled = true; $('err').hidden = true;
+    call('/rest/v1/rpc/guardian_answer', { p_child: child, p_allow: allow }).then(function (ok) {
+      if (ok !== true) throw new Error('nao');
+      $('ask').hidden = true;
+      say(allow ? 'Pronto, a conta está autorizada. A criança já pode usar o Study Quest (no app, é só tocar em "Conferir").'
+                : 'Tudo bem, a conta não foi autorizada e continua travada. A criança pode pedir de novo pelo app.', allow ? 'ok' : 'meta');
+    }).catch(function () {
+      $('err').textContent = 'Não deu certo agora. Tente de novo em instantes.';
+      $('err').hidden = false;
+      $('yes').disabled = !$('iam').checked; $('no').disabled = false;
+    });
+  }
+  $('yes').addEventListener('click', function () { answer(true); });
+  $('no').addEventListener('click', function () { answer(false); });
+})();
+</script>
+</body>
+</html>

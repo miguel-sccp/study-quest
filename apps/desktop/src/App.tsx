@@ -22,6 +22,8 @@ import { ExamsPage } from './pages/ExamsPage';
 import { MockExamPage } from './pages/MockExamPage';
 import { Onboarding } from './pages/Onboarding';
 import { AccountSetup } from './pages/AccountSetup';
+import { GuardianGate } from './pages/GuardianGate';
+import { guardianBlocks, useGuardianStatus } from './lib/guardian';
 import { localRole, useAccountRole } from './lib/accountType';
 import { AchievementsPage } from './pages/AchievementsPage';
 import { ClassesPage } from './pages/ClassesPage';
@@ -64,7 +66,10 @@ export function App() {
   const { session, loading: sessionLoading } = useSession();
   const { repo, flush } = useApp();
   const userId = session?.user.id ?? null;
-  const syncOn = cloudConfigured && !!userId;
+  // Menor de 12 sem autorização do responsável: a conta não é usada (nem sincroniza) até ele autorizar.
+  const guardian = useGuardianStatus(userId);
+  const guardianBlocked = guardianBlocks(guardian.data?.status);
+  const syncOn = cloudConfigured && !!userId && !guardian.isLoading && !guardianBlocked;
   const synced = useInitialSync(repo, flush, userId, syncOn);
   useBackgroundSync(repo, flush, userId, syncOn);
   useWeekXpReporter(repo, userId, syncOn && synced);
@@ -75,6 +80,7 @@ export function App() {
   useNotifier(userId, syncOn && synced && profile.onboarded);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
+  if (session && guardian.isLoading) return null;
   if (!synced || !accountReady)
     return (
       <div className="grid h-full place-items-center text-ink-400">
@@ -83,6 +89,7 @@ export function App() {
     );
   // Tela de início (tipo de conta): só para quem tem conta e ainda não respondeu; sem internet não trava.
   if (session && !localRole() && accountRole.data && !accountRole.data.error && !accountRole.data.role) return <AccountSetup />;
+  if (session && guardianBlocked && guardian.data) return <GuardianGate info={guardian.data} />;
   if (!profile.onboarded) return <Onboarding />;
   return (
     <div className="flex h-full flex-col md:flex-row">

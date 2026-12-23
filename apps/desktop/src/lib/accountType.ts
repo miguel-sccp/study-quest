@@ -72,7 +72,8 @@ export function accountFormError(role: AccountRole | null, schoolId: string | nu
 
 export function useSaveAccountRole() {
   const qc = useQueryClient();
-  return async (role: AccountRole, schoolId: string | null, other: string, city: string, grade: Grade | null) => {
+  /** `then`: roda depois de salvar e antes de liberar a próxima tela (ex.: idade e autorização do responsável). */
+  return async (role: AccountRole, schoolId: string | null, other: string, city: string, grade: Grade | null, then?: () => Promise<void>) => {
     const prof = role === 'professor';
     const { error } = await cloud().rpc('set_account_info', {
       p_role: role, p_school: prof ? schoolId : null, p_other: prof && !schoolId ? other.trim() : null, p_city: prof ? city.trim() || null : null, p_grade: role === 'aluno' ? grade : null,
@@ -82,6 +83,7 @@ export function useSaveAccountRole() {
       if (/grade_required/.test(error.message)) throw new Error('Escolha sua série.');
       throw cloudError(error);
     }
+    if (then) await then();
     localStorage.setItem(DONE_KEY, role);
     qc.setQueriesData({ queryKey: ['account-role'] }, { role, error: false });
   };

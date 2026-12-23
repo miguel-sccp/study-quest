@@ -122,6 +122,10 @@ Deno.serve(async (request) => {
   const auth = request.headers.get('Authorization') ?? '';
   const userId = auth.startsWith('Bearer ') ? await currentUser(auth) : null;
   if (!userId) return fail(401, 'login', 'Entre na sua conta (menu Turmas) para usar a IA do Study Quest.');
+  // Conta de menor de 12 anos sem autorização do responsável: a IA espera (o app avisa).
+  if (await rpc('needs_guardian', { p_user: userId }).catch(() => false) === true) {
+    return fail(403, 'responsavel', 'Falta seu responsável autorizar a sua conta. Veja o e-mail que mandamos para ele.');
+  }
 
   let parsed: Req | string;
   try {

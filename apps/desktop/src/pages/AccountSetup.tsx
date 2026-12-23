@@ -3,6 +3,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Backpack, BookOpen, Check, GraduationCap } from 'lucide-react';
 import { accountFormError, GRADES, ROLES, schoolLabel, searchSchools, useSaveAccountRole, type AccountRole, type Grade } from '../lib/accountType';
 import { Button, ErrorBox, Field, Input, Logo, Spinner, cx } from '../ui/kit';
+import { useSession } from '../lib/cloud';
+import { guardianEmailError, sendGuardianEmail, setUnder12, useRefreshGuardian } from '../lib/guardian';
 
 const ICONS: Record<AccountRole, typeof Backpack> = { aluno: Backpack, professor: GraduationCap, estudante: BookOpen };
 /** Professor vai direto para "Criar minha primeira turma" depois desta tela. */
@@ -22,13 +24,26 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
   const [other, setOther] = useState(false);
   const [otherName, setOtherName] = useState('');
   const [city, setCity] = useState('');
+  // Idade (só na primeira vez, não em Configurações): menor de 12 precisa da autorização de um dos pais (LGPD art. 14).
+  const askAge = !embedded && (role === 'aluno' || role === 'estudante');
+  const [under12, setUnder12Answer] = useState<boolean | null>(null);
+  const [guardianEmail, setGuardianEmail] = useState('');
+  const { session } = useSession();
+  const refreshGuardian = useRefreshGuardian();
   const found = useQuery({ queryKey: ['schools', q.trim().toLowerCase()], enabled: role === 'professor' && !other && !schoolId && q.trim().length >= 2, queryFn: () => searchSchools(q), staleTime: 60_000 });
-  const problem = accountFormError(role, schoolId, other ? otherName : '', grade);
+  const problem = accountFormError(role, schoolId, other ? otherName : '', grade)
+    ?? (askAge && under12 === null ? 'Diga se você tem 12 anos ou mais.' : null)
+    ?? (askAge && under12 ? guardianEmailError(guardianEmail, session?.user.email) : null);
   const go = useMutation({
     mutationFn: async () => {
       // Primeira vez como professor: já abre "Criar minha primeira turma" (antes de sair desta tela).
       if (!embedded && role === 'professor') window.location.hash = FIRST_CLASS_ROUTE;
-      await save(role!, other ? null : schoolId, other ? otherName : '', other ? city : '', grade);
+      await save(role!, other ? null : schoolId, other ? otherName : '', other ? city : '', grade, askAge && under12 !== null ? async () => {
+        await setUnder12(under12);
+        // Se o e-mail falhar, a tela de espera deixa mandar de novo.
+        if (under12) await sendGuardianEmail(guardianEmail).catch(() => {});
+        await refreshGuardian();
+      } : undefined);
     },
     onSuccess: () => onDone?.(),
   });
@@ -101,6 +116,25 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
               <button type="button" className="text-sm text-brand-400 underline" onClick={() => setOther(false)}>Procurar na lista de novo</button>
             </>
           )}
+        </div>
+      )}
+
+      {askAge && (
+        <Field group label="Você tem 12 anos ou mais?">
+          <div className="flex flex-wrap gap-2">
+            {([[false, 'Tenho 12 ou mais'], [true, 'Tenho menos de 12']] as const).map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={under12 === v} onClick={() => setUnder12Answer(v)}
+                className={cx('rounded-full border px-4 py-2 text-sm font-medium', under12 === v ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>{label}</button>
+            ))}
+          </div>
+        </Field>
+      )}
+      {askAge && under12 && (
+        <div className="space-y-2">
+          <Field label="E-mail de um dos seus pais ou responsável">
+            <Input type="email" autoComplete="off" value={guardianEmail} maxLength={254} onChange={(e) => setGuardianEmail(e.target.value)} placeholder="nome@exemplo.com" />
+          </Field>
+          <p className="text-sm text-ink-400">Vamos mandar um link para ele ou ela autorizar. A conta fica liberada depois da autorização.</p>
         </div>
       )}
 
