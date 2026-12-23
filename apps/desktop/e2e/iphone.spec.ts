@@ -160,6 +160,9 @@ test('cartão de Fórmula no iPhone: comando como código, fórmula cabe na tela
       const c = card.getBoundingClientRect();
       card.querySelectorAll('pre, .katex-display, li button > *').forEach((el) => {
         const r = el.getBoundingClientRect();
+        // Fórmula longa demais mesmo na letra mínima: pode passar, mas só rolando dentro do cartão e com o começo visível.
+        const scrollBox = el.classList.contains('katex-display') ? el.closest('[data-formula-box]') : null;
+        if (scrollBox && r.left >= c.left - 1 && getComputedStyle(scrollBox).overflowX === 'auto') return;
         if (r.width && (r.left < c.left - 1 || r.right > c.right + 1)) {
           const p = el.parentElement!.getBoundingClientRect();
           out.push(`cartão ${n + 1}: ${el.tagName}.${String((el as HTMLElement).className).slice(0, 60)} "${(el.textContent ?? '').slice(0, 30)}" vai de ${Math.round(r.left)} a ${Math.round(r.right)} (pai ${Math.round(p.left)}..${Math.round(p.right)}, cartão ${Math.round(c.left)}..${Math.round(c.right)})`);

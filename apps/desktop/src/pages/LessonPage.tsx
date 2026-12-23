@@ -442,7 +442,7 @@ function FitFormula({ formula }: { formula: string }) {
     return () => ro.disconnect();
   }, [html]);
   return (
-    <div ref={box} className="overflow-x-auto overflow-y-hidden px-5 py-7 text-ink-100 sm:px-6 sm:py-9">
+    <div ref={box} data-formula-box className="overflow-x-auto overflow-y-hidden px-5 py-7 text-ink-100 sm:px-6 sm:py-9">
       <div ref={inner} style={{ fontSize: size }} className="mx-auto w-max min-w-full text-center [&_.katex-display]:my-0 [&_.katex-display]:overflow-visible" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
