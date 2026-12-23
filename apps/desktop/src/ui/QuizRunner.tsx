@@ -141,10 +141,11 @@ export function QuizRunner({
       </div>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-4 flex items-center gap-2">
-          <Badge tone="neutral">{TYPE_LABEL[q.type]}</Badge>
-          {q.origin === 'heuristic' && <Badge tone="info">do material</Badge>}
-          {q.origin === 'ai' && <Badge tone="boss">gerada por IA</Badge>}
+        {/* No celular as etiquetas não quebram no meio: se não couberem, o "Reportar questão" desce para a linha de baixo. */}
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Badge tone="neutral" className="whitespace-nowrap">{TYPE_LABEL[q.type]}</Badge>
+          {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">do material</Badge>}
+          {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">gerada por IA</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>

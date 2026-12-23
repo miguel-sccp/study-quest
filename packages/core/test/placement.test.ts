@@ -52,6 +52,17 @@ describe('teste de nível (Deixa a IA decidir)', () => {
     }
   });
 
+  it('descarta questão sem enunciado de verdade ou com alternativa vazia', () => {
+    const qs = parsePlacementTest({
+      questions: [
+        ...reply.questions.slice(0, 3),
+        { prompt: '  ?  ', options: ['1', '2', '3'], correct: 0, difficulty: 2 },
+        { prompt: 'Como se diz "bom dia"?', options: ['A) ', 'B) Good afternoon', 'C) Good night', 'D) Good morning'], correct: 'Good morning', difficulty: 2 },
+      ],
+    });
+    expect(qs.map((q) => q.prompt)).toEqual(['Quanto é 2 + 2?', 'Média', 'Difícil']);
+  });
+
   it('recusa respostas sem questões suficientes', () => {
     expect(() => parsePlacementTest({ questions: [reply.questions[0]] })).toThrow();
     expect(() => parsePlacementTest('oi')).toThrow();
