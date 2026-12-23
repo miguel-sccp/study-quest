@@ -24,6 +24,7 @@ import { useSecureScreen } from '../lib/secureScreen';
 import type { QuickCheck as QuickCheckData, ReportTarget } from '../lib/questionReport';
 import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
+import { VideoLessonButton } from '../ui/VideoLessons';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
 
@@ -302,6 +303,8 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             })}
           </div>
         )}
+        {/* Videoaula: só no último passo (nunca no meio da lição). */}
+        {!toPrepare && last && steps.length > 0 && <VideoLessonButton lesson={lesson} trackTitle={subtitle.split(' · ')[0] ?? ''} />}
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-6 sm:py-4">
@@ -354,7 +357,7 @@ const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
 function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void> }) {
   const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
-    <section>
+    <section className="sq-lesson">
       <div className={cx('flex items-center gap-2 text-[13px] font-semibold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
         {KIND_LABEL[s.kind] ?? 'Explicação'}
         {s.external && <span className="font-normal text-ink-400">· complemento, não está no material</span>}
@@ -370,7 +373,7 @@ function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c
         <>
           <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ?? KIND_LABEL[s.kind]}</h2>
           {s.kind === 'formula' && s.formula && <FormulaCard formula={s.formula} variables={s.variables ?? []} />}
-          {s.body && <Markdown className="mt-4 text-[17px] leading-8">{s.body}</Markdown>}
+          {s.body && <Markdown className="sq-lesson-text mt-4 text-[17px] leading-8">{s.body}</Markdown>}
           {s.kind === 'worked_example' && s.steps && <WorkedSteps steps={s.steps} />}
         </>
       )}
@@ -485,11 +488,12 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
               className={cx('flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] leading-6 text-ink-100 transition-colors',
                 state === 'idle' && 'border-ink-700 hover:border-ink-500 hover:bg-ink-850',
                 state === 'right' && 'border-brand-500 bg-brand-500/10',
+                state === 'right' && picked === k && 'sq-correct',
                 state === 'wrong' && 'animate-shake border-danger-500 bg-danger-500/10',
                 state === 'dim' && 'border-ink-700 opacity-50')}>
               <span className={cx('grid size-7 shrink-0 place-items-center rounded-full border text-[13px] font-semibold',
                 state === 'right' ? 'border-brand-500 bg-brand-500 text-on-brand' : state === 'wrong' ? 'border-danger-500 bg-danger-500 text-white' : 'border-ink-600 text-ink-300')}>
-                {state === 'right' ? <Check className="size-4" /> : String.fromCharCode(65 + k)}
+                {state === 'right' ? <Check className="sq-check-pop size-4" /> : String.fromCharCode(65 + k)}
               </span>
               <span className="min-w-0 flex-1"><InlineMd inherit>{o}</InlineMd></span>
             </button>

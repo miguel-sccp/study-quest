@@ -141,13 +141,14 @@ export function QuizRunner({
       </div>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-4 flex items-center gap-2">
-          <Badge tone="neutral">{TYPE_LABEL[q.type]}</Badge>
-          {q.origin === 'heuristic' && <Badge tone="info">do material</Badge>}
-          {q.origin === 'ai' && <Badge tone="boss">gerada por IA</Badge>}
+        {/* No celular as etiquetas não quebram no meio: se não couberem, o "Reportar questão" desce para a linha de baixo. */}
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Badge tone="neutral" className="whitespace-nowrap">{TYPE_LABEL[q.type]}</Badge>
+          {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">do material</Badge>}
+          {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">gerada por IA</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
-        <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake')}>
+        <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
           <QuestionInput q={q} locked={phase !== 'answer'} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
 
@@ -192,7 +193,7 @@ export function QuizRunner({
             <>
               <NoCopy className="min-w-0 flex-1 animate-fade-up">
                 <div className={cx('flex items-center gap-2 text-lg font-bold', result.correct ? 'text-brand-300' : 'text-danger-400')}>
-                  {result.correct ? <CheckCircle2 className="size-6" /> : <XCircle className="size-6" />}
+                  {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? 'Agora sim!' : 'Correto!') : result.score > 0 ? `Parcialmente correto (${Math.round(result.score * 100)}%)` : canRetry ? 'Ainda não…' : 'Não foi dessa vez'}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">

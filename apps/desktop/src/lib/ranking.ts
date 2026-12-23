@@ -60,3 +60,13 @@ export async function rankingTop(state: string | null, category: string | null):
   }
   return rows.map((r) => ({ pos: Number(r.pos), userId: r.user_id, nickname: r.nickname, state: r.state, category: r.category, xp: r.xp, avatar: r.avatar, frame: r.frame, photoUrl: r.photo_path ? urls.get(r.photo_path) ?? null : null, isMe: r.is_me }));
 }
+
+/** Para as notificações: sua posição no ranking geral (top 100) e quem está logo acima. Sem fotos, mais leve. */
+export async function myRankingPosition(): Promise<{ pos: number | null; above: string | null }> {
+  const { data, error } = await cloud().rpc('ranking_top', { p_state: null, p_category: null, p_limit: 100 });
+  if (error) throw cloudError(error);
+  const rows = (data ?? []) as { pos: number; nickname: string; is_me: boolean }[];
+  const i = rows.findIndex((r) => r.is_me);
+  if (i < 0) return { pos: null, above: null };
+  return { pos: rows[i]!.pos, above: i > 0 ? rows[i - 1]!.nickname : null };
+}

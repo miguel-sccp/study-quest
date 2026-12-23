@@ -1,6 +1,6 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BookOpen, CalendarCheck, ClipboardCheck, Crown, Download, PenLine, Home, Menu, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, Users } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Crown, Download, PenLine, Home, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, UserRound, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
@@ -38,6 +38,7 @@ import { LoginScreen, loginBypass } from './pages/LoginScreen';
 import { cloudConfigured, useSession } from './lib/cloud';
 import { useAccountProfile } from './lib/accountProfile';
 import { useBackgroundSync, useInitialSync, useSyncStatus } from './lib/sync';
+import { useNotifier } from './lib/useNotifier';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 
@@ -70,6 +71,8 @@ export function App() {
   useSubjectStatsReporter(repo, userId, syncOn && synced);
   const accountReady = useAccountProfile(session, synced && !loading);
   const accountRole = useAccountRole(userId);
+  // Notificações (ofensiva, estudar, amigos, ranking, professor): só depois do onboarding e do progresso trazido.
+  useNotifier(userId, syncOn && synced && profile.onboarded);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
   if (!synced || !accountReady)
@@ -88,6 +91,8 @@ export function App() {
       <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain">
         {!focus && <UpdateBanner />}
         {!focus && <SyncConflictBanner />}
+        {/* Troca de tela com um fade curto (a chave é a tela, não os filtros da URL). */}
+        <div key={loc.pathname} className="sq-screen h-full">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/biblioteca" element={<Library />} />
@@ -103,7 +108,9 @@ export function App() {
           <Route path="/conquistas" element={<AchievementsPage />} />
           <Route path="/configuracoes" element={<SettingsPage />} />
           <Route path="/turmas" element={<ClassesPage />} />
-          <Route path="/mais" element={<MorePage />} />
+          <Route path="/social" element={<SocialPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/mais" element={<Navigate to="/perfil" replace />} />
           <Route path="/premium" element={<PremiumPage />} />
           <Route path="/premium/assinar" element={<CheckoutPage />} />
           <Route path="/moderacao" element={<ModerationPage />} />
@@ -114,6 +121,7 @@ export function App() {
           <Route path="/redacao" element={<EssayPage />} />
           <Route path="/enem" element={<EnemPage />} />
         </Routes>
+        </div>
       </main>
       {!focus && <MobileTabBar />}
     </div>
@@ -203,12 +211,15 @@ function ThemeToggle() {
 }
 
 // ── Celular: barra de cima e abas embaixo (telas estreitas) ─────────────────
+// Sem a aba "Mais": tudo fica a no máximo um toque de uma aba. Atalhos grandes no Início (Dashboard),
+// Ranking/Amigos/Conquistas em Social, Premium/Relatório/Configurações em Perfil.
+// `also`: outras telas em que a aba fica acesa.
 const TABS = [
-  { to: '/', label: 'Início', icon: Home, end: true },
-  { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
+  { to: '/', label: 'Início', icon: Home, end: true, also: ['/estudar', '/provas', '/enem', '/redacao', '/importar'] },
+  { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen, also: ['/trilha'] },
   { to: '/turmas', label: 'Turmas', icon: Users },
-  { to: '/revisar', label: 'Revisar', icon: RotateCcw },
-  { to: '/mais', label: 'Mais', icon: Menu },
+  { to: '/social', label: 'Social', icon: Trophy, also: ['/ranking', '/amigos', '/conquistas'] },
+  { to: '/perfil', label: 'Perfil', icon: UserRound, also: ['/premium', '/relatorio', '/configuracoes', '/moderacao'] },
 ];
 
 function MobileTopBar() {
@@ -223,20 +234,22 @@ function MobileTopBar() {
 }
 
 function MobileTabBar() {
+  const { pathname } = useLocation();
+  const on = (t: (typeof TABS)[number]) =>
+    (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)) || !!t.also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
     <nav aria-label="Navegação" className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden">
-      {TABS.map((n) => (
-        <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('group flex h-[60px] flex-col items-center justify-center gap-1 text-[11px] leading-none', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
-          {({ isActive }) => (
-            <>
-              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
-                <n.icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
-              </span>
-              {n.label}
-            </>
-          )}
-        </NavLink>
-      ))}
+      {TABS.map((n) => {
+        const isActive = on(n);
+        return (
+          <NavLink key={n.to} to={n.to} end={n.end} aria-current={isActive ? 'page' : undefined} className={cx('group flex h-[60px] flex-col items-center justify-center gap-1 text-[11px] leading-none', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
+            <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
+              <n.icon className={cx('size-[22px] transition-transform duration-200', isActive && 'scale-110')} strokeWidth={isActive ? 2.2 : 1.8} />
+            </span>
+            {n.label}
+          </NavLink>
+        );
+      })}
     </nav>
   );
 }
@@ -251,40 +264,64 @@ function ThemeIcon() {
   );
 }
 
-function MorePage() {
+const SOCIAL = [
+  { id: 'ranking', label: 'Ranking', icon: Medal },
+  { id: 'amigos', label: 'Amigos', icon: UserPlus },
+  { id: 'conquistas', label: 'Conquistas', icon: Trophy },
+] as const;
+
+/** Aba Social (celular): Ranking, Amigos e Conquistas na mesma tela, trocando pelo seletor de cima. */
+function SocialPage() {
+  const [params, setParams] = useSearchParams();
+  const ver = SOCIAL.find((x) => x.id === params.get('ver'))?.id ?? 'ranking';
+  return (
+    <div>
+      <div role="tablist" aria-label="Social" className="mx-auto flex max-w-3xl gap-1 px-4 pt-4 sm:px-8">
+        {SOCIAL.map((x) => (
+          <button key={x.id} role="tab" aria-selected={ver === x.id} onClick={() => setParams({ ver: x.id }, { replace: true })}
+            className={cx('flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-medium transition-colors', ver === x.id ? 'bg-brand-500/15 text-brand-500' : 'text-ink-300 hover:bg-ink-800')}>
+            <x.icon className="size-4" /> {x.label}
+          </button>
+        ))}
+      </div>
+      <div key={ver} className="sq-screen">
+        {ver === 'ranking' ? <RankingPage /> : ver === 'amigos' ? <FriendsPage /> : <AchievementsPage />}
+      </div>
+    </div>
+  );
+}
+
+/** Aba Perfil (celular): quem você é, nível e ofensiva, e o resto do app (Premium, relatório, configurações). */
+function ProfilePage() {
   const { study } = useApp();
   const { profile } = useProfile();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   const items = [
     { to: '/premium', label: 'Premium e estatísticas', icon: Crown },
-    { to: '/estudar', label: 'Estudar um tema', icon: Sparkles },
-    { to: '/importar', label: 'Importar material', icon: Plus },
-    { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
-    { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
-    { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
-    { to: '/conquistas', label: 'Conquistas', icon: Trophy },
-    { to: '/ranking', label: 'Ranking', icon: Medal },
-    { to: '/amigos', label: 'Amigos', icon: UserPlus },
     { to: '/relatorio', label: 'Relatório do mês', icon: BarChart3 },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
   ];
   return (
     <div className="mx-auto max-w-md space-y-4 px-4 py-6">
-      <div className="rounded-2xl bg-ink-850 p-4">
-        <div className="flex items-baseline justify-between text-sm">
-          <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
-          <span className="text-ink-400">🔥 {s?.fire?.count ?? 0}</span>
+      <NavLink to="/configuracoes" className="flex items-center gap-3 rounded-2xl bg-ink-850 p-4">
+        <Avatar size={52} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[17px] font-semibold">{profile.name || 'Seu perfil'}</div>
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-ink-300">Nível {s?.level.level ?? 1}</span>
+            <span className="text-ink-400">🔥 {s?.fire?.count ?? 0}</span>
+          </div>
+          <Progress value={s?.level.progress ?? 0} className="mt-2" />
         </div>
-        <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
-      </div>
+      </NavLink>
       <nav className="overflow-hidden rounded-2xl bg-ink-850">
         {items.map((n) => (
           <NavLink key={n.to} to={n.to} className="flex h-12 items-center gap-3 border-b border-ink-700 px-4 text-[15px] last:border-0 hover:bg-ink-800">
-            <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> {n.label}
+            <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> <span className="flex-1">{n.label}</span> <ChevronRight className="size-4 text-ink-500" />
           </NavLink>
         ))}
-        {!isTauri && <DownloadLink className="flex h-12 items-center gap-3 px-4 text-[15px] hover:bg-ink-800 [&>svg]:size-5 [&>svg]:text-ink-300" />}
+        {!isTauri && <DownloadLink className="flex h-12 items-center gap-3 border-t border-ink-700 px-4 text-[15px] hover:bg-ink-800 [&>svg]:size-5 [&>svg]:text-ink-300" />}
       </nav>
     </div>
   );
