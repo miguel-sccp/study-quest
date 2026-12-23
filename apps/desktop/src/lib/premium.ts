@@ -11,7 +11,8 @@ import { isTauri, SITE_URL } from '../platform/env';
 export const PREMIUM_SITE_URL = `${SITE_URL}#planos`;
 
 export type PremiumPlan = 'premium' | 'professor';
-export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean }
+/** source 'moderador' = plano escolhido por um moderador ou pelo dono (sem prazo de verdade). */
+export interface PremiumStatus { plan: PremiumPlan | null; until: string | null; expired: boolean; source?: string | null }
 
 /** Pedidos de IA por dia em cada plano (iguais aos padrões da função "ia" no servidor). */
 export const DAILY_LIMIT: Record<'free' | PremiumPlan, number> = { free: 7, premium: 200, professor: 400 };
@@ -51,19 +52,19 @@ export function usePremium() {
     queryKey: ['premium', session?.user.id],
     enabled: cloudConfigured && !!session,
     queryFn: async (): Promise<PremiumStatus> => {
-      const { data, error } = await cloud().from('premium_access').select('plan, until').maybeSingle();
+      const { data, error } = await cloud().from('premium_access').select('plan, until, source').maybeSingle();
       if (error) {
         // Tabela ainda não criada no servidor: trata como grátis.
         if (/premium_access|does not exist|schema cache/i.test(error.message)) return { plan: null, until: null, expired: false };
         throw cloudError(error);
       }
-      const row = data as { plan: PremiumPlan; until: string } | null;
+      const row = data as { plan: PremiumPlan; until: string; source?: string } | null;
       if (!row) {
         saveCache({ plan: null, until: null, expired: false });
         return { plan: null, until: null, expired: false };
       }
       const active = Date.parse(row.until) > Date.now();
-      const status = { plan: active ? row.plan : null, until: row.until, expired: !active };
+      const status = { plan: active ? row.plan : null, until: row.until, expired: !active, source: row.source ?? null };
       saveCache(status);
       return status;
     },

@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado: dono e moderadores
+
+### Adicionado
+- Moderador troca o próprio plano (Grátis, Premium ou Professor) sem pagar, em Configurações → Premium. A troca substitui o plano que a conta tinha.
+- Dono do app, na tela Moderação → Dono: busca uma conta pelo nome de usuário ou e-mail, troca o plano dela e coloca ou tira moderadores. A conta do dono não pode ser tirada.
+- Moderação → Questões reportadas: as questões que os alunos reportaram com motivo, já separadas pela IA (Conferir, IA discorda, IA achou problema, IA resolveu). O moderador marca como revista.
+- Banco: tabela `plan_changes` (guarda o plano antigo antes de cada troca) e funções `set_my_plan`, `owner_*`, `list_question_reports`, `review_question_report`. Tudo conferido no servidor: quem não é moderador ou dono recebe erro.
+
 ## Não lançado: cartão de Fórmula no celular
 
 ### Corrigido
