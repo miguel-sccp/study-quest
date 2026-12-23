@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Quest Premium</title>
-<meta name="claude:search" content="Site de venda do Study Quest, um app de estudos com metas, gamificação e lições geradas por inteligência artificial. Mostra como o app funciona, um botão Torne-se Premium, os planos Grátis, Premium e Professor com botões de assinatura, como ativar o Premium e links de download para Windows, macOS, Linux e Android. Visual limpo em branco e verde-maçã, com um celular desenhado mostrando uma lição.">
+<meta name="claude:search" content="Site de venda do Study Quest, um app de estudos com metas, gamificação e lições geradas por inteligência artificial. Mostra como o app funciona, um botão Torne-se Premium, os planos Grátis, Premium e Professor com botões de assinatura, como ativar o Premium e links de download para Windows, macOS, Linux e Android, além das seções Quem somos (com o gatinho e a logo) e Entre em contato. Visual limpo em branco e verde-maçã, com um celular desenhado mostrando uma lição.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -113,12 +113,43 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
 @media(max-width:860px){.plans{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.activate .wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{width:min(270px,80%)}nav .links a:not(.btn){display:none}.dl{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.xpbar i{transition:none}}
+/* Quem somos e Contato */
+[hidden]{display:none!important}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.about p{color:var(--mute);font-size:17px;max-width:36em;margin:0 0 14px}
+.about p b{color:var(--ink)}
+.mascot{justify-self:center;width:min(360px,100%);border-radius:28px;background:var(--soft);padding:28px 24px 22px;display:grid;justify-items:center;gap:14px;text-align:center}
+.mascot .sq-cat{width:min(200px,60%);height:auto}
+.mascot .duo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.mascot .duo svg{width:36px;height:36px}
+.mascot small{color:var(--mute);font-size:14px;max-width:22em}
+.sq-cat .sq-cat-tail{transform-origin:84px 96px;animation:sq-tail 2.4s ease-in-out infinite}
+.sq-cat .sq-cat-eyes{transform-origin:60px 47px;animation:sq-blink 4.5s infinite}
+@keyframes sq-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+@keyframes sq-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.contact{background:var(--soft)}
+.contact .head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.contact .head .sq-cat{width:64px;height:64px;flex:none}
+.contact .head h2{margin:0}
+.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.chan a{display:flex;gap:16px;align-items:center;padding:22px;border-radius:20px;border:1px solid var(--line);text-decoration:none;background:var(--card)}
+.chan a:hover{border-color:var(--g)}
+.chan a svg{flex:none}
+.chan a span{color:var(--mute);font-size:15px;display:block;overflow-wrap:anywhere}
+.soon{padding:22px;border-radius:20px;border:1px dashed var(--line);background:var(--card);color:var(--mute);max-width:40em;margin:0}
+footer .flinks{display:flex;gap:16px;flex-wrap:wrap}
+footer .flinks a{text-decoration:none}
+footer .flinks a:hover{color:var(--ink)}
+nav .links a{white-space:nowrap}
+@media(max-width:1100px){nav .wrap{height:auto;min-height:60px;padding-top:8px;padding-bottom:8px}nav .links{gap:6px 14px;font-size:14px;justify-content:flex-end}}
+@media(max-width:860px){.about .wrap{grid-template-columns:minmax(0,1fr)}.chan{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sq-cat .sq-cat-tail,.sq-cat .sq-cat-eyes{animation:none}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#topo" aria-label="Study Quest, início"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Study Quest</a>
-  <div class="links"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="app/">Usar no navegador</a><a href="#baixar">Baixar</a><a href="#duvidas">Dúvidas</a><a class="btn pri nav-cta" href="#planos">Torne-se Premium</a></div>
+  <div class="links"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="app/">Usar no navegador</a><a href="#baixar">Baixar</a><a href="#duvidas">Dúvidas</a><a href="#sobre">Quem somos</a><a href="#contato">Contato</a><a class="btn pri nav-cta" href="#planos">Torne-se Premium</a></div>
 </div></nav>
 
 <header class="hero" id="topo"><div class="wrap">
@@ -239,7 +270,58 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
   <details><summary>Posso usar minha própria IA?</summary><p>No Premium, sim, no app baixado (Windows, Mac, Linux ou Android). Em Configurações dá para cadastrar uma chave do Groq ou usar o Ollama no computador, sem o limite diário do Study Quest. No navegador, só a IA do Study Quest.</p></details>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Study Quest</span><span>Pagamentos processados pela Kiwify</span></div></footer>
+<section class="band about" id="sobre"><div class="wrap">
+  <div>
+    <h2>Quem somos</h2>
+    <p>O Study Quest é um app de estudos criado pelo <b>Miguel</b>, estudante de TI. A ideia é transformar qualquer assunto, ou o seu próprio material, em lições curtas com explicação, exemplo e exercício, e deixar o estudo com cara de jogo: XP, níveis, ofensiva e conquistas.</p>
+    <p>Ele serve pra quem estuda sozinho, pra quem está se preparando pro ENEM e pra professores que querem acompanhar a turma. Funciona no navegador, no Windows, no Mac, no Linux e no Android.</p>
+    <p>O app ainda está em <b>versão alfa</b> e recebe novidades com frequência.</p>
+  </div>
+  <div class="mascot">
+    <svg class="sq-cat" viewBox="0 0 120 120" role="img" aria-label="Gatinho do Study Quest">
+      <path class="sq-cat-tail" d="M84 100 C104 100 108 84 102 72 C99 66 94 68 96 74 C100 84 96 92 84 92 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 106 C30 84 38 66 60 64 C82 66 90 84 84 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M48 104 C46 90 52 80 60 80 C68 80 74 90 72 104 Z" fill="#fac183"/>
+      <ellipse cx="50" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <ellipse cx="70" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <path d="M30 44 L32 18 L48 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M90 44 L88 18 L72 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M35 36 L36 25 L44 31 Z" fill="#fcaa82"/>
+      <path d="M85 36 L84 25 L76 31 Z" fill="#fcaa82"/>
+      <ellipse cx="60" cy="48" rx="31" ry="25" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <g class="sq-cat-eyes"><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="72" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="49" cy="46" rx="1.8" ry="4" fill="#111"/><ellipse cx="73" cy="46" rx="1.8" ry="4" fill="#111"/><circle cx="50" cy="44" r="1.2" fill="#fff"/><circle cx="74" cy="44" r="1.2" fill="#fff"/></g>
+      <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482"/>
+      <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke="#a04910" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke="#a04910" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <div class="duo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Study Quest</div>
+    <small>Esse é o gatinho do Study Quest. Ele acompanha a sua ofensiva: fica laranja quando você estuda e, com 30 dias seguidos, vira gato de fogo.</small>
+  </div>
+</div></section>
+
+<section class="band contact" id="contato"><div class="wrap">
+  <div class="head"><svg class="sq-cat" viewBox="0 0 120 120" aria-hidden="true">
+      <path class="sq-cat-tail" d="M84 100 C104 100 108 84 102 72 C99 66 94 68 96 74 C100 84 96 92 84 92 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 106 C30 84 38 66 60 64 C82 66 90 84 84 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M48 104 C46 90 52 80 60 80 C68 80 74 90 72 104 Z" fill="#fac183"/>
+      <ellipse cx="50" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <ellipse cx="70" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <path d="M30 44 L32 18 L48 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M90 44 L88 18 L72 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M35 36 L36 25 L44 31 Z" fill="#fcaa82"/>
+      <path d="M85 36 L84 25 L76 31 Z" fill="#fcaa82"/>
+      <ellipse cx="60" cy="48" rx="31" ry="25" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
+      <g class="sq-cat-eyes"><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="72" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="49" cy="46" rx="1.8" ry="4" fill="#111"/><ellipse cx="73" cy="46" rx="1.8" ry="4" fill="#111"/><circle cx="50" cy="44" r="1.2" fill="#fff"/><circle cx="74" cy="44" r="1.2" fill="#fff"/></g>
+      <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482"/>
+      <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke="#a04910" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke="#a04910" stroke-width="1.4" stroke-linecap="round"/>
+    </svg><h2>Entre em contato</h2></div>
+  <p class="sub">Dúvida, ideia, problema no app ou quer levar o Study Quest pra sua escola? Fala com a gente.</p>
+  <div class="chan" id="canais" hidden></div>
+  <p class="soon" id="canais-breve">Os canais de contato aparecem aqui em breve.</p>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Study Quest</span><span class="flinks"><a href="#sobre">Quem somos</a><a href="#contato">Contato</a></span><span>Pagamentos processados pela Kiwify</span></div></footer>
 
 <script>
 {
@@ -274,6 +356,37 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
   $('bm').addEventListener('click', () => show(false));
   $('ba').addEventListener('click', () => show(true));
   show(false);
+  // Contato: preencha o que quiser mostrar. Vazio = o canal não aparece. Tudo vazio = "em breve".
+  // email: 'nome@dominio.com' · instagram: 'usuario' (sem @) · whatsapp: só números com DDI e DDD, ex.: '5511999999999'
+  const CONTATO = { email: '', instagram: '', whatsapp: '' };
+  {
+    const ico = {
+      email: '<path d="M3 6.5h18v11H3z" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/><path d="m3.5 7 8.5 6.5L20.5 7" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/>',
+      instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.2" fill="#1fa463"/>',
+      whatsapp: '<path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.4 18.6z" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.3 8.6c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.4.9 1.2 1.7 2.1 2.1l.6-.5c.2-.1.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .6-.6.9-.6.3-1.8.4-3.5-.9-1.7-1.3-2.7-2.8-2.9-3.8-.1-.9.1-1.5.4-2z" fill="#1fa463"/>'
+    };
+    const canais = [];
+    const email = String(CONTATO.email || '').trim();
+    const insta = String(CONTATO.instagram || '').trim().replace(/^@/, '');
+    const zap = String(CONTATO.whatsapp || '').replace(/\D/g, '');
+    if (email) canais.push(['email', 'E-mail', email, 'mailto:' + email]);
+    if (insta) canais.push(['instagram', 'Instagram', '@' + insta, 'https://instagram.com/' + encodeURIComponent(insta)]);
+    if (zap) canais.push(['whatsapp', 'WhatsApp', 'Mandar mensagem', 'https://wa.me/' + zap]);
+    if (canais.length) {
+      const box = $('canais');
+      for (const [k, titulo, texto, href] of canais) {
+        const a = document.createElement('a');
+        a.href = href;
+        if (k !== 'email') { a.target = '_blank'; a.rel = 'noopener'; }
+        a.innerHTML = '<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true">' + ico[k] + '</svg><div><h3></h3><span></span></div>';
+        a.querySelector('h3').textContent = titulo;
+        a.querySelector('span').textContent = texto;
+        box.appendChild(a);
+      }
+      box.hidden = false;
+      $('canais-breve').hidden = true;
+    }
+  }
   requestAnimationFrame(() => { $('xp').style.width = '68%'; });
   // Botões de download já apontam para o arquivo da versão mais nova com nome fixo (latest/download/...).
   // Se a API do GitHub responder, mostra também o número da versão e o tamanho.
