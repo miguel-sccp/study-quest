@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, Crown, Lock, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
@@ -9,6 +9,7 @@ import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '
 import { Cat } from '../ui/Cat';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { StreakReminder } from '../ui/StreakReminder';
+import { NotificationInvite } from '../ui/NotificationSettings';
 import { playFire } from '../lib/sound';
 import { openPremiumSite, usePlan } from '../lib/premium';
 
@@ -53,6 +54,8 @@ export function Dashboard() {
 
       <StreakReminder fire={stats.fire} goalMetToday={stats.goalMetToday} />
       <ClassTasksNotice />
+      <NotificationInvite />
+      <MobileShortcuts reviewCount={reviewDue} />
 
       {summaries.length === 0 ? (
         <Empty
@@ -316,4 +319,25 @@ function useFireLit(count: number) {
     try { localStorage.setItem(FIRE_SEEN, String(count)); } catch { /* sem armazenamento */ }
   }, [count]);
   return lit;
+}
+
+/** Celular: atalhos grandes no Início (o que antes ficava escondido na aba "Mais"). */
+function MobileShortcuts({ reviewCount }: { reviewCount: number }) {
+  const items = [
+    { to: '/estudar', label: 'Estudar um tema', icon: Sparkles, tone: 'text-brand-400' },
+    { to: '/provas', label: 'Provas', icon: CalendarCheck, tone: 'text-info-400' },
+    { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck, tone: 'text-boss-400' },
+    { to: '/redacao', label: 'Redação ENEM', icon: PenLine, tone: 'text-xp-400' },
+    { to: '/revisar', label: reviewCount > 0 ? `Revisar · ${reviewCount}` : 'Revisar', icon: RotateCcw, tone: 'text-danger-400' },
+  ];
+  return (
+    <nav aria-label="Atalhos" className="mb-8 grid grid-cols-2 gap-2.5 md:hidden">
+      {items.map((n, k) => (
+        <Link key={n.to} to={n.to} style={{ animationDelay: `${k * 40}ms` }}
+          className={cx('sq-rise flex min-h-[72px] items-center gap-3 rounded-2xl bg-ink-850 px-4 py-3 text-[15px] font-semibold active:scale-[0.97] transition-transform', k === 0 && 'col-span-2')}>
+          <n.icon className={cx('size-6 shrink-0', n.tone)} strokeWidth={2} /> {n.label}
+        </Link>
+      ))}
+    </nav>
+  );
 }

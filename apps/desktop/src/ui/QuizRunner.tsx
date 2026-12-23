@@ -148,7 +148,7 @@ export function QuizRunner({
           {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">gerada por IA</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
-        <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake')}>
+        <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
           <QuestionInput q={q} locked={phase !== 'answer'} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
 
@@ -193,7 +193,7 @@ export function QuizRunner({
             <>
               <NoCopy className="min-w-0 flex-1 animate-fade-up">
                 <div className={cx('flex items-center gap-2 text-lg font-bold', result.correct ? 'text-brand-300' : 'text-danger-400')}>
-                  {result.correct ? <CheckCircle2 className="size-6" /> : <XCircle className="size-6" />}
+                  {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? 'Agora sim!' : 'Correto!') : result.score > 0 ? `Parcialmente correto (${Math.round(result.score * 100)}%)` : canRetry ? 'Ainda não…' : 'Não foi dessa vez'}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">

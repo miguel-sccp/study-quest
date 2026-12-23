@@ -1,7 +1,7 @@
 /**
  * Lembrete do fim do dia: "falta pouco pra não perder sua ofensiva".
  * Aparece a partir das 20h para quem tem ofensiva acesa e ainda não cumpriu a meta de hoje.
- * Só com o app aberto (não há notificação com o app fechado).
+ * Aqui é o aviso dentro do app (Início). A notificação do sistema usa o mesmo texto (veja lib/notifications.ts).
  */
 export const REMINDER_HOUR = 20;
 

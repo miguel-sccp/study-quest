@@ -23,6 +23,7 @@ import { AiSettings } from './AiSettings';
 import { PremiumSettings } from './PremiumSettings';
 import { UsernameSettings } from './UsernameSettings';
 import { UpdateSettings } from '../ui/Updater';
+import { NotificationSettings } from '../ui/NotificationSettings';
 
 export function SettingsPage() {
   return (
@@ -30,6 +31,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
       <AppearanceSettings />
       <ProfileSettings />
+      <NotificationSettings />
       <UsernameSettings />
       <AccountTypeSettings />
       <PremiumSettings />
