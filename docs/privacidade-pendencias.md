@@ -5,9 +5,10 @@ Rascunho das páginas `apps/site/privacidade.html`, `apps/site/cookies.html` e `
 
 ## Campos para preencher (destacados em amarelo nas páginas)
 
-- Nome completo ou razão social do controlador, e CPF ou CNPJ.
+Já preenchidos: controlador (Miguel Reis Ribeiro de Almeida, sem CPF/CNPJ na página pública) e data (23/12/2026).
+
+
 - Encarregado de dados (art. 41 da LGPD), ou dizer que é o próprio controlador pelo canal de contato.
-- Data de publicação (topo das 3 páginas).
 - Como o responsável dá o consentimento para menores de 12 anos.
 - Prazo de guarda do registro do Premium por e-mail (quando houver venda).
 - Prazo dos registros técnicos (logs) do Supabase.
