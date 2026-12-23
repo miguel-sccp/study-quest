@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+nav .wrap{display:flex;align-items:center;gap:10px 20px;min-height:60px;padding-top:8px;padding-bottom:8px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:17px}
 .brand svg{width:30px;height:30px}
 nav .links{display:flex;gap:18px;margin-left:auto;font-size:15px;flex-wrap:wrap}
@@ -141,7 +141,14 @@ footer .flinks{display:flex;gap:16px;flex-wrap:wrap}
 footer .flinks a{text-decoration:none}
 footer .flinks a:hover{color:var(--ink)}
 nav .links a{white-space:nowrap}
-@media(max-width:1100px){nav .wrap{height:auto;min-height:60px;padding-top:8px;padding-bottom:8px}nav .links{gap:6px 14px;font-size:14px;justify-content:flex-end}}
+/* Menu de cima numa linha só: o .wrap tem padding de 5vw e largura máxima, então em tela larga sobra MENOS espaço
+   (1920 px: ~990 px úteis). Letra 14 e espaço 14 cabem entre 1080 e 2300 px; abaixo disso some
+   um link por vez (o mesmo destino está na página). Se ainda faltar espaço, quebra em 2 linhas sem cortar. */
+nav .links{justify-content:flex-end;gap:6px 14px;font-size:14px}
+nav .links a.nav-cta{font-size:15px}
+@media(max-width:1080px),(min-width:2300px){nav .links a.l-web{display:none}}
+@media(max-width:940px){nav .links a.l-como{display:none}}
+@media(max-width:800px){nav .links a.l-duv{display:none}}
 @media(max-width:860px){.about .wrap{grid-template-columns:minmax(0,1fr)}.chan{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.sq-cat .sq-cat-tail,.sq-cat .sq-cat-eyes{animation:none}}
 </style>
@@ -149,7 +156,7 @@ nav .links a{white-space:nowrap}
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#topo" aria-label="Study Quest, início"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Study Quest</a>
-  <div class="links"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="app/">Usar no navegador</a><a href="#baixar">Baixar</a><a href="#duvidas">Dúvidas</a><a href="#sobre">Quem somos</a><a href="#contato">Contato</a><a class="btn pri nav-cta" href="#planos">Torne-se Premium</a></div>
+  <div class="links"><a class="l-como" href="#como">Como funciona</a><a href="#planos">Planos</a><a class="l-web" href="app/">Usar no navegador</a><a href="#baixar">Baixar</a><a class="l-duv" href="#duvidas">Dúvidas</a><a href="#sobre">Quem somos</a><a href="#contato">Contato</a><a class="btn pri nav-cta" href="#planos">Torne-se Premium</a></div>
 </div></nav>
 
 <header class="hero" id="topo"><div class="wrap">
