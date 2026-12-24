@@ -37,6 +37,7 @@ import { isTauri } from '../platform/env';
 import { builtinChat } from './builtin-ai';
 import { useApp } from './app';
 import { isPremiumNow } from './premium';
+import { getLang, langNameForAi, t, tk } from './i18n';
 
 /**
  * The ready-made "IA do Study Quest" runs everywhere (also in the browser): it goes through our server.
@@ -82,20 +83,20 @@ export interface ProviderKindInfo {
 }
 
 export const PROVIDER_KINDS: ProviderKindInfo[] = [
-  { kind: 'openai', label: 'OpenAI ou compatível', models: ['gpt-4o-mini', 'gpt-4o'], keyHint: 'sk-…', key: 'required', baseUrl: 'https://api.openai.com/v1' },
+  { kind: 'openai', label: tk('OpenAI ou compatível'), models: ['gpt-4o-mini', 'gpt-4o'], keyHint: 'sk-…', key: 'required', baseUrl: 'https://api.openai.com/v1' },
   { kind: 'anthropic', label: 'Anthropic (Claude)', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], keyHint: 'sk-ant-…', key: 'required' },
   { kind: 'gemini', label: 'Google Gemini', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], keyHint: 'AIza…', key: 'required' },
   {
     kind: 'groq', label: 'Groq', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'], keyHint: 'gsk_…', key: 'required',
-    help: 'Crie a chave grátis em console.groq.com → API Keys. O plano gratuito tem limite de pedidos por minuto e por dia; ao atingir, o próximo provedor da lista é usado.',
+    help: tk('Crie a chave grátis em console.groq.com → API Keys. O plano gratuito tem limite de pedidos por minuto e por dia; ao atingir, o próximo provedor da lista é usado.'),
   },
   {
-    kind: 'ollama', label: 'Ollama (local)', models: ['qwen2.5:7b', 'llama3.1:8b', 'gemma3:12b'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:11434/v1',
-    help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. Instale em ollama.com e baixe um modelo (ex.: ollama pull qwen2.5:7b). Modelos pequenos podem errar mais e levar alguns minutos por lição.',
+    kind: 'ollama', label: tk('Ollama (local)'), models: ['qwen2.5:7b', 'llama3.1:8b', 'gemma3:12b'], keyHint: tk('normalmente vazio'), key: 'optional', baseUrl: 'http://localhost:11434/v1',
+    help: tk('Roda no seu computador, sem custo e sem enviar o material para a internet. Instale em ollama.com e baixe um modelo (ex.: ollama pull qwen2.5:7b). Modelos pequenos podem errar mais e levar alguns minutos por lição.'),
   },
   {
-    kind: 'lmstudio', label: 'LM Studio (local)', models: ['qwen2.5-7b-instruct', 'llama-3.1-8b-instruct'], keyHint: 'normalmente vazio', key: 'optional', baseUrl: 'http://localhost:1234/v1',
-    help: 'Roda no seu computador, sem custo e sem enviar o material para a internet. No LM Studio, carregue um modelo e ligue o servidor local (aba Developer → Start Server). Use como modelo o identificador mostrado lá.',
+    kind: 'lmstudio', label: tk('LM Studio (local)'), models: ['qwen2.5-7b-instruct', 'llama-3.1-8b-instruct'], keyHint: tk('normalmente vazio'), key: 'optional', baseUrl: 'http://localhost:1234/v1',
+    help: tk('Roda no seu computador, sem custo e sem enviar o material para a internet. No LM Studio, carregue um modelo e ligue o servidor local (aba Developer → Start Server). Use como modelo o identificador mostrado lá.'),
   },
 ];
 
@@ -160,8 +161,8 @@ export async function testProvider(router: AiRouter, p: AiProviderRecord): Promi
 export function aiErrorText(e: unknown): string {
   if (e instanceof AiError) {
     const attempts = (e as AiError & { attempts?: { providerName: string; message: string }[] }).attempts;
-    if (attempts && attempts.length > 1) return attempts.map((a) => `${a.providerName}: ${a.message}`).join('\n');
-    return e.message || AI_ERROR_TEXT[e.code];
+    if (attempts && attempts.length > 1) return attempts.map((a) => `${a.providerName}: ${t(a.message)}`).join('\n');
+    return t(e.message || AI_ERROR_TEXT[e.code]);
   }
   return String((e as Error)?.message ?? e);
 }
@@ -251,7 +252,10 @@ function problemsFrom(e: AiError): string[] {
 }
 
 export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): Promise<string> {
-  const r = await router.chat('tutor', buildTutorRequest(opts));
+  const req = buildTutorRequest(opts);
+  // Telas em outro idioma: o tutor explica no idioma do aluno (o material e as questões seguem em português).
+  if (getLang() !== 'pt') req.system = `${req.system ?? ''}\n\nIMPORTANTE: escreva toda a explicação em ${langNameForAi()}, mesmo que o material e a questão estejam em português. Termos técnicos podem aparecer também em português entre parênteses.`.trim();
+  const r = await router.chat('tutor', req);
   return r.text.replace(/<\/?[a-z][^>]*>/gi, '');
 }
 

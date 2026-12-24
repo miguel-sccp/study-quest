@@ -2,6 +2,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { useEffect, useState } from 'react';
 import { checkPackage, packTrack, SHARED_TRACK_MAX_CHARS, type SharedTrackPackage, type TrackTree } from '@sq/core';
 import { CLOUD_KEY, CLOUD_URL } from '../cloud-config';
+import { t, tk } from './i18n';
 
 /**
  * Turmas (contas e trilhas compartilhadas) no Supabase.
@@ -13,7 +14,7 @@ export const cloudConfigured = !!CLOUD_URL && !!CLOUD_KEY;
 
 let client: SupabaseClient | null = null;
 export function cloud(): SupabaseClient {
-  if (!cloudConfigured) throw new Error('As turmas ainda não foram configuradas nesta versão do app.');
+  if (!cloudConfigured) throw new Error(t('As turmas ainda não foram configuradas nesta versão do app.'));
   client ??= createClient(CLOUD_URL, CLOUD_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   return client;
 }
@@ -32,21 +33,21 @@ export function useSession(): { session: Session | null; loading: boolean } {
 
 // ── Erros em português ───────────────────────────────────────────────────────
 const MESSAGES: [RegExp, string][] = [
-  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
-  [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
-  [/user already registered/i, 'Já existe uma conta com este e-mail. Use "Entrar".'],
-  [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
-  [/rate limit|too many/i, 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'],
-  [/class_not_found/i, 'Nenhuma turma com esse código. Confira as letras e números.'],
-  [/too_many_classes/i, 'Você chegou ao limite de turmas.'],
-  [/free_class_limit/i, 'Você chegou ao limite de turmas do plano grátis. Com o plano Professor, turmas sem limite.'],
-  [/class_full/i, 'Essa turma está cheia. Peça ao professor para assinar o plano Professor.'],
-  [/failed to fetch|network|load failed/i, 'Sem conexão com a internet (ou o servidor não respondeu).'],
-  [/unable to validate email|invalid.*email/i, 'E-mail inválido.'],
+  [/invalid login credentials/i, tk('E-mail ou senha incorretos.')],
+  [/email not confirmed/i, tk('Confirme seu e-mail pelo link que enviamos antes de entrar.')],
+  [/user already registered/i, tk('Já existe uma conta com este e-mail. Use "Entrar".')],
+  [/password should be at least/i, tk('A senha precisa ter pelo menos 6 caracteres.')],
+  [/rate limit|too many/i, tk('Muitas tentativas seguidas. Espere alguns minutos e tente de novo.')],
+  [/class_not_found/i, tk('Nenhuma turma com esse código. Confira as letras e números.')],
+  [/too_many_classes/i, tk('Você chegou ao limite de turmas.')],
+  [/free_class_limit/i, tk('Você chegou ao limite de turmas do plano grátis. Com o plano Professor, turmas sem limite.')],
+  [/class_full/i, tk('Essa turma está cheia. Peça ao professor para assinar o plano Professor.')],
+  [/failed to fetch|network|load failed/i, tk('Sem conexão com a internet (ou o servidor não respondeu).')],
+  [/unable to validate email|invalid.*email/i, tk('E-mail inválido.')],
 ];
 export function cloudError(e: unknown): Error {
   const msg = String((e as { message?: string })?.message ?? e);
-  for (const [re, text] of MESSAGES) if (re.test(msg)) return new Error(text);
+  for (const [re, text] of MESSAGES) if (re.test(msg)) return new Error(t(text));
   return new Error(msg);
 }
 async function run<R extends { error: unknown }>(p: PromiseLike<R>): Promise<R extends { data: infer D } ? D : void> {
@@ -78,7 +79,7 @@ export async function signIn(login: string, password: string): Promise<void> {
   }
   const { data, error } = await cloud().functions.invoke('entrar', { body: { usuario: normalizeUsername(login), senha: password } });
   if (error) {
-    let message = 'Não foi possível entrar agora. Tente de novo.';
+    let message = t('Não foi possível entrar agora. Tente de novo.');
     try {
       const body = await (error as { context?: Response }).context?.json();
       if (typeof body?.message === 'string') message = body.message;
@@ -88,7 +89,7 @@ export async function signIn(login: string, password: string): Promise<void> {
     throw new Error(message);
   }
   const tokens = data as { access_token?: string; refresh_token?: string } | null;
-  if (!tokens?.access_token || !tokens.refresh_token) throw new Error('Não foi possível entrar agora. Tente de novo.');
+  if (!tokens?.access_token || !tokens.refresh_token) throw new Error(t('Não foi possível entrar agora. Tente de novo.'));
   await run(cloud().auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }));
 }
 
@@ -97,13 +98,16 @@ export async function getMyUsername(): Promise<string | null> {
   return (data as string | null) || null;
 }
 const USERNAME_ERRORS: Record<string, string> = {
-  invalido: 'Use de 3 a 20 letras minúsculas, números, "_" ou ".", sem espaço nem acento.',
-  em_uso: 'Esse nome de usuário já está em uso. Escolha outro.',
-  login: 'Entre na sua conta antes de escolher o nome de usuário.',
+  invalido: tk('Use de 3 a 20 letras minúsculas, números, "_" ou ".", sem espaço nem acento.'),
+  em_uso: tk('Esse nome de usuário já está em uso. Escolha outro.'),
+  login: tk('Entre na sua conta antes de escolher o nome de usuário.'),
 };
 export async function setMyUsername(username: string): Promise<void> {
   const res = (await run(cloud().rpc('set_my_username', { p_username: normalizeUsername(username) }))) as string;
-  if (res !== 'ok') throw new Error(USERNAME_ERRORS[res] ?? 'Não foi possível salvar o nome de usuário.');
+  if (res !== 'ok') {
+    const known = USERNAME_ERRORS[res];
+    throw new Error(known ? t(known) : t('Não foi possível salvar o nome de usuário.'));
+  }
 }
 /** Esquece o Premium guardado no aparelho (ao sair da conta). */
 function forgetPremium() {
@@ -192,7 +196,7 @@ export async function listMembers(classId: string): Promise<CloudMember[]> {
   const rows = (await run(
     cloud().from('class_members').select('user_id, joined_at, profile:profiles(display_name)').eq('class_id', classId).order('joined_at'),
   )) as unknown as { user_id: string; joined_at: string; profile: { display_name: string } | null }[];
-  return rows.map((r) => ({ userId: r.user_id, name: r.profile?.display_name ?? 'Aluno', joinedAt: r.joined_at }));
+  return rows.map((r) => ({ userId: r.user_id, name: r.profile?.display_name ?? t('Aluno'), joinedAt: r.joined_at }));
 }
 export async function removeMember(classId: string, userId: string): Promise<void> {
   await run(cloud().from('class_members').delete().eq('class_id', classId).eq('user_id', userId));
@@ -210,7 +214,7 @@ export async function listClassTracks(classIds: string[]): Promise<CloudTrack[]>
 /** Publishes a local track in a class, or updates the publication `existingId`. */
 export async function publishTrack(classId: string, tree: TrackTree, existingId?: string): Promise<string> {
   const pkg = packTrack(tree);
-  if (JSON.stringify(pkg).length > SHARED_TRACK_MAX_CHARS) throw new Error('Esta trilha é grande demais para publicar (limite de 4 MB de texto).');
+  if (JSON.stringify(pkg).length > SHARED_TRACK_MAX_CHARS) throw new Error(t('Esta trilha é grande demais para publicar (limite de 4 MB de texto).'));
   if (existingId) {
     const cur = (await run(cloud().from('class_tracks').select('version').eq('id', existingId))) as { version: number }[];
     await run(
@@ -227,6 +231,6 @@ export async function unpublishTrack(id: string): Promise<void> {
 }
 export async function downloadTrack(id: string): Promise<{ pkg: SharedTrackPackage; version: number }> {
   const rows = (await run(cloud().from('class_tracks').select('package, version').eq('id', id))) as { package: unknown; version: number }[];
-  if (!rows[0]) throw new Error('Esta trilha não está mais disponível na turma.');
+  if (!rows[0]) throw new Error(t('Esta trilha não está mais disponível na turma.'));
   return { pkg: checkPackage(rows[0].package), version: rows[0].version };
 }

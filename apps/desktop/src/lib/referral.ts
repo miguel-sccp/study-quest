@@ -1,5 +1,6 @@
 import { cloud, cloudError } from './cloud';
 import { SITE_URL } from '../platform/env';
+import { t, tk } from './i18n';
 
 /**
  * "Chame um amigo": cada conta tem um código de 7 letras/números (sem 0/O/1/I).
@@ -33,7 +34,7 @@ export function canEnterFriendCode(s: Pick<ReferralStatus, 'usedCode' | 'canUseU
 
 /** Texto para mandar no WhatsApp ou onde a pessoa quiser. */
 export const referralShareText = (code: string) =>
-  `Estuda comigo no Study Quest! Baixe em ${SITE_URL} e, na primeira semana, digite meu código ${code} em Configurações > Premium.`;
+  t('Estuda comigo no Study Quest! Baixe em {site} e, na primeira semana, digite meu código {codigo} em Configurações > Premium.', { site: SITE_URL, codigo: code });
 
 export function parseReferralStatus(data: unknown): ReferralStatus {
   const r = (data ?? {}) as Record<string, unknown>;
@@ -49,17 +50,17 @@ export function parseReferralStatus(data: unknown): ReferralStatus {
 }
 
 const ERRORS: [RegExp, string][] = [
-  [/referral_not_found/, 'Código não encontrado. Confira as letras e números.'],
-  [/referral_own/, 'Esse é o seu código. Digite o código de quem te convidou.'],
-  [/referral_used/, 'Você já usou o código de um amigo.'],
-  [/referral_too_late/, 'O código de amigo só pode ser usado na primeira semana da conta.'],
-  [/referral_loop/, 'Esse amigo já usou o seu código.'],
-  [/\blogin\b/, 'Entre na sua conta antes.'],
+  [/referral_not_found/, tk('Código não encontrado. Confira as letras e números.')],
+  [/referral_own/, tk('Esse é o seu código. Digite o código de quem te convidou.')],
+  [/referral_used/, tk('Você já usou o código de um amigo.')],
+  [/referral_too_late/, tk('O código de amigo só pode ser usado na primeira semana da conta.')],
+  [/referral_loop/, tk('Esse amigo já usou o seu código.')],
+  [/\blogin\b/, tk('Entre na sua conta antes.')],
 ];
 
 /** Mensagem amigável para os erros do servidor (ou a mensagem original, se não for um deles). */
 export function referralErrorText(message: string): string {
-  for (const [re, text] of ERRORS) if (re.test(message)) return text;
+  for (const [re, text] of ERRORS) if (re.test(message)) return t(text);
   return cloudError({ message }).message;
 }
 
@@ -71,7 +72,7 @@ export async function getReferralStatus(): Promise<ReferralStatus> {
 
 export async function enterFriendCode(code: string): Promise<void> {
   const clean = cleanReferralCode(code);
-  if (clean.length !== REFERRAL_CODE_LENGTH) throw new Error(`O código tem ${REFERRAL_CODE_LENGTH} letras e números.`);
+  if (clean.length !== REFERRAL_CODE_LENGTH) throw new Error(t('O código tem {n} letras e números.', { n: REFERRAL_CODE_LENGTH }));
   const { error } = await cloud().rpc('use_referral_code', { p_code: clean });
   if (error) throw new Error(referralErrorText(error.message));
 }

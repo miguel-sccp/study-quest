@@ -16,6 +16,7 @@ import {
 } from '../lib/questionReport';
 import { sendQuestionReport } from '../lib/questionReportCloud';
 import { Button, Modal, Spinner, Textarea, cx, useToast } from './kit';
+import { t, useLang } from '../lib/i18n';
 
 /**
  * "Reportar questão": só dispara depois de segurar 5 segundos (enche de vermelho enquanto segura;
@@ -36,10 +37,10 @@ export function HoldToReportButton({ onComplete, className }: { onComplete: () =
   };
   const loop = () => {
     const now = performance.now();
-    const t = gesture.current.tick(now);
-    setProgress(t.progress);
+    const g = gesture.current.tick(now);
+    setProgress(g.progress);
     setLeft(gesture.current.secondsLeft(now));
-    if (t.done) {
+    if (g.done) {
       stopLoop();
       setProgress(0);
       done.current();
@@ -64,12 +65,13 @@ export function HoldToReportButton({ onComplete, className }: { onComplete: () =
   };
   useEffect(() => () => stopLoop(), []);
 
+  useLang();
   const holding = progress > 0;
   return (
     <span className={cx('inline-flex flex-col items-end gap-1', className)}>
       <button
         type="button"
-        aria-label="Reportar questão. Segure por 5 segundos."
+        aria-label={t('Reportar questão. Segure por 5 segundos.')}
         aria-describedby={hint ? 'sq-report-hint' : undefined}
         className="sq-hold relative inline-flex items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-ink-700 px-3 py-1 text-xs font-medium text-ink-400 hover:border-danger-500/60 hover:text-danger-400 focus-visible:outline-2 focus-visible:outline-danger-400"
         onPointerDown={(e) => {
@@ -96,9 +98,9 @@ export function HoldToReportButton({ onComplete, className }: { onComplete: () =
       >
         <span aria-hidden className="absolute inset-y-0 left-0 bg-danger-500/35" style={{ width: `${progress * 100}%` }} />
         <Flag className={cx('relative size-3.5', holding && 'text-danger-400')} />
-        <span className="relative" aria-live="polite">{holding ? `Segure… ${left}` : 'Reportar questão'}</span>
+        <span className="relative" aria-live="polite">{holding ? t('Segure… {n}', { n: left }) : t('Reportar questão')}</span>
       </button>
-      {hint && <span id="sq-report-hint" className="text-[11px] text-ink-400">Segure o botão por 5 segundos para reportar.</span>}
+      {hint && <span id="sq-report-hint" className="text-[11px] text-ink-400">{t('Segure o botão por 5 segundos para reportar.')}</span>}
     </span>
   );
 }
@@ -116,6 +118,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
   onReplaced?: (replacement: ReportTarget) => Promise<void> | void;
   className?: string;
 }) {
+  useLang();
   const router = useAi();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -141,7 +144,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       void sendQuestionReport(buildReportPayload({ target, reason: '', source }));
       setOpen(false);
       reset();
-      toast('Questão reportada. Da próxima vez, conte o motivo para a IA revisar na hora.');
+      toast(t('Questão reportada. Da próxima vez, conte o motivo para a IA revisar na hora.'));
       return;
     }
     setPhase({ step: 'checking' });
@@ -151,7 +154,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       verdict = await checkReportedQuestion(router, target, reason, replaceable);
     } catch (e) {
       void sendQuestionReport(buildReportPayload({ target, reason, source, aiFailed: true }));
-      setPhase({ step: 'done', tone: 'error', text: `A IA não conseguiu revisar agora; a questão continua aqui. Tente de novo mais tarde.\n${aiErrorText(e)}` });
+      setPhase({ step: 'done', tone: 'error', text: t('A IA não conseguiu revisar agora; a questão continua aqui. Tente de novo mais tarde.') + '\n' + aiErrorText(e) });
       return;
     }
     let replaced = false;
@@ -165,12 +168,12 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
     }
     void sendQuestionReport(buildReportPayload({ target, reason, source, verdict, replaced }));
     if (replaced) {
-      setPhase({ step: 'done', tone: 'replaced', text: `Você tinha razão! ${verdict.message ? verdict.message + ' ' : ''}Troquei por uma questão nova.` });
+      setPhase({ step: 'done', tone: 'replaced', text: [t('Você tinha razão!'), verdict.message, t('Troquei por uma questão nova.')].filter(Boolean).join(' ') });
     } else if (verdict.problem) {
-      const why = canReplace(target) ? 'Não deu para trocar agora. Obrigado pelo aviso!' : 'Como é uma questão oficial ou do professor, ela não foi trocada. Obrigado pelo aviso!';
-      setPhase({ step: 'done', tone: 'kept', text: `A IA concordou: ${verdict.message || 'há um problema nesta questão.'} ${why}` });
+      const why = canReplace(target) ? t('Não deu para trocar agora. Obrigado pelo aviso!') : t('Como é uma questão oficial ou do professor, ela não foi trocada. Obrigado pelo aviso!');
+      setPhase({ step: 'done', tone: 'kept', text: t('A IA concordou: {mensagem}', { mensagem: verdict.message || t('há um problema nesta questão.') }) + ' ' + why });
     } else {
-      setPhase({ step: 'done', tone: 'ok', text: `A IA revisou e a questão parece certa. ${verdict.message}`.trim() });
+      setPhase({ step: 'done', tone: 'ok', text: `${t('A IA revisou e a questão parece certa.')} ${verdict.message}`.trim() });
     }
   }
 
@@ -182,15 +185,15 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       <Modal
         open={open}
         onClose={close}
-        title="Reportar questão"
+        title={t('Reportar questão')}
         footer={
           phase.step === 'done' ? (
-            <Button onClick={close} autoFocus>Entendi</Button>
+            <Button onClick={close} autoFocus>{t('Entendi')}</Button>
           ) : (
             <>
-              <Button variant="ghost" onClick={close} disabled={phase.step === 'checking'}>Cancelar</Button>
+              <Button variant="ghost" onClick={close} disabled={phase.step === 'checking'}>{t('Cancelar')}</Button>
               <Button variant={reason ? 'danger' : 'secondary'} loading={phase.step === 'checking'} onClick={() => void send()}>
-                {reason ? 'Enviar para a IA revisar' : 'Enviar sem motivo'}
+                {reason ? t('Enviar para a IA revisar') : t('Enviar sem motivo')}
               </Button>
             </>
           )
@@ -198,21 +201,21 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       >
         {phase.step === 'form' && (
           <div className="space-y-3">
-            <p className="text-sm text-ink-300">O que tem de errado? Com o motivo, a IA revisa na hora e troca a questão se tiver problema.</p>
+            <p className="text-sm text-ink-300">{t('O que tem de errado? Com o motivo, a IA revisa na hora e troca a questão se tiver problema.')}</p>
             <div className="flex flex-wrap gap-2">
               {REPORT_CHIPS.map((c) => (
                 <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => toggleChip(c)}
                   className={cx('rounded-full border px-3 py-1 text-xs font-medium', chips.includes(c) ? 'border-danger-400 bg-danger-500/15 text-danger-400' : 'border-ink-600 text-ink-300 hover:border-ink-500')}>
-                  {c}
+                  {t(c)}
                 </button>
               ))}
             </div>
-            <Textarea aria-label="Motivo" rows={3} maxLength={REPORT_REASON_MAX} placeholder="Conte com suas palavras (opcional)" value={text} onChange={(e) => setText(e.target.value)} />
-            {!reason && <p className="text-xs text-ink-400">Sem motivo, a questão continua aqui e o aviso só fica guardado.</p>}
+            <Textarea aria-label={t('Motivo')} rows={3} maxLength={REPORT_REASON_MAX} placeholder={t('Conte com suas palavras (opcional)')} value={text} onChange={(e) => setText(e.target.value)} />
+            {!reason && <p className="text-xs text-ink-400">{t('Sem motivo, a questão continua aqui e o aviso só fica guardado.')}</p>}
           </div>
         )}
         {phase.step === 'checking' && (
-          <div className="flex items-center gap-3 py-4 text-sm text-ink-300"><Spinner /> A IA está revisando a questão…</div>
+          <div className="flex items-center gap-3 py-4 text-sm text-ink-300"><Spinner /> {t('A IA está revisando a questão…')}</div>
         )}
         {phase.step === 'done' && (
           <div className={cx('flex items-start gap-3 whitespace-pre-line text-sm', phase.tone === 'error' ? 'text-danger-400' : 'text-ink-200')}>

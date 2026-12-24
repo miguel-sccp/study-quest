@@ -1,25 +1,26 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError } from './cloud';
+import { t, tk } from './i18n';
 
 /** Tela de início depois de criar a conta: aluno, professor ou "Só quero estudar". Nenhuma vem marcada. */
 export type AccountRole = 'professor' | 'aluno' | 'estudante';
 export const ROLES: { id: AccountRole; label: string; hint: string }[] = [
-  { id: 'aluno', label: 'Sou aluno', hint: 'Estude e entre na turma do seu professor com o código.' },
-  { id: 'professor', label: 'Sou professor', hint: 'Crie turmas, passe atividades e acompanhe os alunos.' },
-  { id: 'estudante', label: 'Só quero estudar', hint: 'Estude por conta própria, no seu ritmo.' },
+  { id: 'aluno', label: tk('Sou aluno'), hint: tk('Estude e entre na turma do seu professor com o código.') },
+  { id: 'professor', label: tk('Sou professor'), hint: tk('Crie turmas, passe atividades e acompanhe os alunos.') },
+  { id: 'estudante', label: tk('Só quero estudar'), hint: tk('Estude por conta própria, no seu ritmo.') },
 ];
 /** Série do aluno (o servidor aceita só estes valores). */
 export type Grade = 'f1-5' | 'f6' | 'f7' | 'f8' | 'f9' | '1' | '2' | '3' | 'faculdade';
 export const GRADES: { id: Grade; label: string; group: string }[] = [
-  { id: 'f1-5', label: '1º ao 5º ano', group: 'Ensino fundamental' },
-  { id: 'f6', label: '6º ano', group: 'Ensino fundamental' },
-  { id: 'f7', label: '7º ano', group: 'Ensino fundamental' },
-  { id: 'f8', label: '8º ano', group: 'Ensino fundamental' },
-  { id: 'f9', label: '9º ano', group: 'Ensino fundamental' },
-  { id: '1', label: '1ª série', group: 'Ensino médio' },
-  { id: '2', label: '2ª série', group: 'Ensino médio' },
-  { id: '3', label: '3ª série', group: 'Ensino médio' },
-  { id: 'faculdade', label: 'Faculdade', group: 'Faculdade' },
+  { id: 'f1-5', label: tk('1º ao 5º ano'), group: tk('Ensino fundamental') },
+  { id: 'f6', label: tk('6º ano'), group: tk('Ensino fundamental') },
+  { id: 'f7', label: tk('7º ano'), group: tk('Ensino fundamental') },
+  { id: 'f8', label: tk('8º ano'), group: tk('Ensino fundamental') },
+  { id: 'f9', label: tk('9º ano'), group: tk('Ensino fundamental') },
+  { id: '1', label: tk('1ª série'), group: tk('Ensino médio') },
+  { id: '2', label: tk('2ª série'), group: tk('Ensino médio') },
+  { id: '3', label: tk('3ª série'), group: tk('Ensino médio') },
+  { id: 'faculdade', label: tk('Faculdade'), group: tk('Faculdade') },
 ];
 export interface School { id: string; name: string; city: string; uf: string }
 
@@ -62,12 +63,12 @@ export async function searchSchools(q: string): Promise<School[]> {
 
 /** Valida antes de mandar: professor precisa de uma escola do catálogo ou do nome em "Outra". */
 export function accountFormError(role: AccountRole | null, schoolId: string | null, other: string, grade: Grade | null = null): string | null {
-  if (!role) return 'Escolha uma opção.';
-  if (role === 'aluno') return grade ? null : 'Escolha sua série.';
+  if (!role) return t('Escolha uma opção.');
+  if (role === 'aluno') return grade ? null : t('Escolha sua série.');
   if (role !== 'professor') return null;
   if (schoolId) return null;
   if (other.trim().length >= 2) return null;
-  return 'Escolha sua escola na lista ou escreva o nome em "Outra".';
+  return t('Escolha sua escola na lista ou escreva o nome em "Outra".');
 }
 
 export function useSaveAccountRole() {
@@ -78,8 +79,8 @@ export function useSaveAccountRole() {
       p_role: role, p_school: prof ? schoolId : null, p_other: prof && !schoolId ? other.trim() : null, p_city: prof ? city.trim() || null : null, p_grade: role === 'aluno' ? grade : null,
     });
     if (error) {
-      if (/school_required/.test(error.message)) throw new Error('Escolha sua escola.');
-      if (/grade_required/.test(error.message)) throw new Error('Escolha sua série.');
+      if (/school_required/.test(error.message)) throw new Error(t('Escolha sua escola.'));
+      if (/grade_required/.test(error.message)) throw new Error(t('Escolha sua série.'));
       throw cloudError(error);
     }
     localStorage.setItem(DONE_KEY, role);

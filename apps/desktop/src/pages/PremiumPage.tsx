@@ -7,19 +7,20 @@ import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '..
 import { useSession } from '../lib/cloud';
 import { Badge, Button, Card, Progress, Spinner, cx } from '../ui/kit';
 import { PRICES, perMonth, priceLabel } from '../lib/prices';
+import { fmtDate, t, tk, useLang } from '../lib/i18n';
 
 const BENEFITS = [
-  { icon: Sparkles, title: `IA do Study Quest até ${DAILY_LIMIT.premium} vezes por dia`, text: `No grátis são ${DAILY_LIMIT.free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.` },
-  { icon: KeyRound, title: 'Sua própria IA, sem limite', text: 'Use sua chave do Groq ou o Ollama e o LM Studio no computador.' },
-  { icon: BarChart3, title: 'Estatísticas avançadas', text: 'Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.' },
-  { icon: PenLine, title: 'Redação ENEM ilimitada', text: 'Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.' },
-  { icon: ClipboardCheck, title: 'Simulados ENEM ilimitados', text: 'Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.' },
-  { icon: ClipboardList, title: 'Simulado completo', text: 'Todas as questões de provas reais das áreas escolhidas, até 45 por área, como no ENEM.' },
-  { icon: RotateCcw, title: 'Revisão dos erros', text: 'As questões que você errou voltam depois de alguns dias, até você acertar.' },
-  { icon: CalendarRange, title: 'Relatório do mês', text: 'A matéria em que você mais errou no mês e a comparação com o mês passado.' },
-  { icon: Volume2, title: 'Ouvir a lição', text: 'O app lê a lição em voz alta, até sem internet.' },
-  { icon: Palette, title: 'Cor do app', text: 'Escolha entre verde, azul, roxo, laranja e rosa.' },
-  { icon: Smile, title: 'Avatares e molduras', text: 'Dragão, unicórnio, robô, astronauta e mais, com moldura dourada ou explosiva no seu perfil.' },
+  { icon: Sparkles, title: tk('IA do Study Quest até {premium} vezes por dia'), text: tk('No grátis são {free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.') },
+  { icon: KeyRound, title: tk('Sua própria IA, sem limite'), text: tk('Use sua chave do Groq ou o Ollama e o LM Studio no computador.') },
+  { icon: BarChart3, title: tk('Estatísticas avançadas'), text: tk('Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.') },
+  { icon: PenLine, title: tk('Redação ENEM ilimitada'), text: tk('Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.') },
+  { icon: ClipboardCheck, title: tk('Simulados ENEM ilimitados'), text: tk('Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.') },
+  { icon: ClipboardList, title: tk('Simulado completo'), text: tk('Todas as questões de provas reais das áreas escolhidas, até 45 por área, como no ENEM.') },
+  { icon: RotateCcw, title: tk('Revisão dos erros'), text: tk('As questões que você errou voltam depois de alguns dias, até você acertar.') },
+  { icon: CalendarRange, title: tk('Relatório do mês'), text: tk('A matéria em que você mais errou no mês e a comparação com o mês passado.') },
+  { icon: Volume2, title: tk('Ouvir a lição'), text: tk('O app lê a lição em voz alta, até sem internet.') },
+  { icon: Palette, title: tk('Cor do app'), text: tk('Escolha entre verde, azul, roxo, laranja e rosa.') },
+  { icon: Smile, title: tk('Avatares e molduras'), text: tk('Dragão, unicórnio, robô, astronauta e mais, com moldura dourada ou explosiva no seu perfil.') },
 ];
 
 // Exemplo mostrado borrado atrás do cadeado (quem não é Premium não vê os próprios números).
@@ -36,10 +37,11 @@ const SAMPLE: Insights = {
   concepts: { mastered: 18, learning: 9, weak: 5, due: 7 },
 };
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const date = (iso: string) => fmtDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function PremiumPage() {
+  useLang();
   const { repo } = useApp();
   const { session } = useSession();
   const premium = usePremium();
@@ -52,20 +54,20 @@ export function PremiumPage() {
         <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Crown className="size-4" /> Study Quest Premium</div>
         {plan ? (
           <>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">Você é {planLabel(plan)}</h1>
-            {premium.data?.until && <p className="mt-1 text-ink-300">Vale até {date(premium.data.until)}. Obrigado por apoiar o Study Quest!</p>}
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('Você é {plano}', { plano: planLabel(plan) })}</h1>
+            {premium.data?.until && <p className="mt-1 text-ink-300">{t('Vale até {data}. Obrigado por apoiar o Study Quest!', { data: date(premium.data.until) })}</p>}
           </>
         ) : (
           <>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Torne-se Premium</h1>
-            <p className="mt-2 max-w-xl text-[15px] opacity-90">10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {priceLabel(perMonth(PRICES.premium.year ?? PRICES.premium.month * 12))} por mês no plano anual.</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('Torne-se Premium')}</h1>
+            <p className="mt-2 max-w-xl text-[15px] opacity-90">{t('10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {preco} por mês no plano anual.', { preco: priceLabel(perMonth(PRICES.premium.year ?? PRICES.premium.month * 12)) })}</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" onClick={() => void openPremiumSite()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 font-semibold text-ink-950 hover:bg-white/90" style={{ color: '#111' }}>
-                <Crown className="size-4" /> Assinar Premium
+                <Crown className="size-4" /> {t('Assinar Premium')}
               </button>
-              <Link to="/configuracoes#premium" className="inline-flex h-11 items-center rounded-full border border-white/50 px-5 font-medium hover:bg-white/10">Tenho um código</Link>
+              <Link to="/configuracoes#premium" className="inline-flex h-11 items-center rounded-full border border-white/50 px-5 font-medium hover:bg-white/10">{t('Tenho um código')}</Link>
             </div>
-            {!session && <p className="mt-3 text-sm opacity-90">Antes de assinar, crie sua conta em Turmas e use o mesmo e-mail na compra.</p>}
+            {!session && <p className="mt-3 text-sm opacity-90">{t('Antes de assinar, crie sua conta em Turmas e use o mesmo e-mail na compra.')}</p>}
           </>
         )}
       </header>
@@ -75,8 +77,8 @@ export function PremiumPage() {
           <Card key={b.title} className="flex gap-4 p-4">
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-500"><b.icon className="size-5" /></div>
             <div>
-              <div className="flex items-center gap-2 font-semibold">{b.title} {plan && <Check className="size-4 text-brand-500" />}</div>
-              <p className="text-sm text-ink-400">{b.text}</p>
+              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
+              <p className="text-sm text-ink-400">{t(b.text, { free: DAILY_LIMIT.free })}</p>
             </div>
           </Card>
         ))}
@@ -84,7 +86,7 @@ export function PremiumPage() {
 
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <h2 className="text-xl font-bold tracking-tight">Suas estatísticas</h2>
+          <h2 className="text-xl font-bold tracking-tight">{t('Suas estatísticas')}</h2>
           {!plan && <Badge tone="xp"><Lock className="mr-1 inline size-3" />Premium</Badge>}
         </div>
         {plan && !insights.data ? <Spinner /> : (
@@ -96,9 +98,9 @@ export function PremiumPage() {
               <div className="absolute inset-0 grid place-items-center p-4">
                 <Card className="max-w-sm p-5 text-center shadow-xl">
                   <Lock className="mx-auto size-6 text-xp-500" />
-                  <div className="mt-2 font-semibold">Veja onde você mais erra</div>
-                  <p className="mt-1 text-sm text-ink-400">As estatísticas avançadas são do Premium. Elas usam só os dados deste aparelho.</p>
-                  <Button className="mt-4" onClick={() => void openPremiumSite()}><Crown className="size-4" /> Torne-se Premium</Button>
+                  <div className="mt-2 font-semibold">{t('Veja onde você mais erra')}</div>
+                  <p className="mt-1 text-sm text-ink-400">{t('As estatísticas avançadas são do Premium. Elas usam só os dados deste aparelho.')}</p>
+                  <Button className="mt-4" onClick={() => void openPremiumSite()}><Crown className="size-4" /> {t('Torne-se Premium')}</Button>
                 </Card>
               </div>
             )}
@@ -112,56 +114,56 @@ export function PremiumPage() {
 function InsightsView({ d }: { d: Insights }) {
   const max = Math.max(30, ...d.days.map((x) => x.minutes));
   const empty = d.answered === 0 && d.totalMinutes === 0;
-  if (empty) return <Card className="p-6 text-sm text-ink-400">Estude algumas lições e responda perguntas: suas estatísticas aparecem aqui.</Card>;
+  if (empty) return <Card className="p-6 text-sm text-ink-400">{t('Estude algumas lições e responda perguntas: suas estatísticas aparecem aqui.')}</Card>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Estudo em 30 dias" value={`${Math.floor(d.totalMinutes / 60)}h ${d.totalMinutes % 60}min`} />
-        <Stat label="Dias com estudo" value={`${d.activeDays} de 30`} />
-        <Stat label="Acerto geral" value={d.accuracy == null ? '–' : pct(d.accuracy)} extra={d.accuracyTrend == null ? null : <Trend v={d.accuracyTrend} />} />
-        <Stat label="Para revisar hoje" value={String(d.concepts.due)} />
+        <Stat label={t('Estudo em 30 dias')} value={t('{h}h {min}min', { h: Math.floor(d.totalMinutes / 60), min: d.totalMinutes % 60 })} />
+        <Stat label={t('Dias com estudo')} value={t('{n} de 30', { n: d.activeDays })} />
+        <Stat label={t('Acerto geral')} value={d.accuracy == null ? '–' : pct(d.accuracy)} extra={d.accuracyTrend == null ? null : <Trend v={d.accuracyTrend} />} />
+        <Stat label={t('Para revisar hoje')} value={String(d.concepts.due)} />
       </div>
 
       {d.weakest && (
         <Card className="flex flex-wrap items-center gap-3 border-danger-500/40 p-4">
           <TrendingDown className="size-5 text-danger-400" />
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">Ponto fraco: {d.weakest.title}</div>
-            <div className="text-sm text-ink-400">Você acerta {pct(d.weakest.accuracy)} das perguntas ({d.weakest.correct} de {d.weakest.answered}). Comece a revisão por aqui.</div>
+            <div className="font-semibold">{t('Ponto fraco: {trilha}', { trilha: d.weakest.title })}</div>
+            <div className="text-sm text-ink-400">{t('Você acerta {pct} das perguntas ({certas} de {total}). Comece a revisão por aqui.', { pct: pct(d.weakest.accuracy), certas: d.weakest.correct, total: d.weakest.answered })}</div>
           </div>
-          <Link to={`/trilha/${d.weakest.trackId}`} className="text-sm font-medium text-brand-400 underline">Abrir trilha</Link>
+          <Link to={`/trilha/${d.weakest.trackId}`} className="text-sm font-medium text-brand-400 underline">{t('Abrir trilha')}</Link>
         </Card>
       )}
 
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-semibold">Minutos por dia</div>
-          {d.bestWeekday && <div className="text-xs text-ink-400">Você rende mais na {d.bestWeekday}</div>}
+          <div className="font-semibold">{t('Minutos por dia')}</div>
+          {d.bestWeekday && <div className="text-xs text-ink-400">{t('Você rende mais na {dia}', { dia: t(d.bestWeekday) })}</div>}
         </div>
-        <div className="flex h-32 items-end gap-[3px]" role="img" aria-label="Minutos estudados em cada um dos últimos 30 dias">
+        <div className="flex h-32 items-end gap-[3px]" role="img" aria-label={t('Minutos estudados em cada um dos últimos 30 dias')}>
           {d.days.map((x) => (
-            <div key={x.date} title={`${x.date.split('-').reverse().join('/')}: ${x.minutes} min`} className={cx('flex-1 rounded-t-sm', x.minutes ? 'bg-brand-500' : 'bg-ink-700')} style={{ height: `${Math.max(3, (x.minutes / max) * 100)}%` }} />
+            <div key={x.date} title={t('{data}: {n} min', { data: fmtDate(x.date, { day: '2-digit', month: '2-digit', year: 'numeric' }), n: x.minutes })} className={cx('flex-1 rounded-t-sm', x.minutes ? 'bg-brand-500' : 'bg-ink-700')} style={{ height: `${Math.max(3, (x.minutes / max) * 100)}%` }} />
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[11px] text-ink-400"><span>há 30 dias</span><span>hoje</span></div>
+        <div className="mt-1 flex justify-between text-[11px] text-ink-400"><span>{t('há 30 dias')}</span><span>{t('hoje')}</span></div>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
-          <div className="mb-3 font-semibold">Acerto por trilha</div>
+          <div className="mb-3 font-semibold">{t('Acerto por trilha')}</div>
           {d.tracks.length ? (
             <ul className="space-y-3">
-              {d.tracks.slice(0, 8).map((t) => (
-                <li key={t.trackId}>
-                  <div className="flex justify-between gap-3 text-sm"><span className="truncate">{t.title}</span><span className="shrink-0 tabular-nums text-ink-300">{pct(t.accuracy)} · {t.answered}</span></div>
-                  <Progress value={t.accuracy} className="mt-1" color={t.accuracy < 0.6 ? 'danger' : t.accuracy < 0.8 ? 'xp' : 'brand'} />
+              {d.tracks.slice(0, 8).map((tr) => (
+                <li key={tr.trackId}>
+                  <div className="flex justify-between gap-3 text-sm"><span className="truncate">{tr.title}</span><span className="shrink-0 tabular-nums text-ink-300">{pct(tr.accuracy)} · {tr.answered}</span></div>
+                  <Progress value={tr.accuracy} className="mt-1" color={tr.accuracy < 0.6 ? 'danger' : tr.accuracy < 0.8 ? 'xp' : 'brand'} />
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink-400">Responda perguntas para ver o acerto.</p>}
+          ) : <p className="text-sm text-ink-400">{t('Responda perguntas para ver o acerto.')}</p>}
         </Card>
         <Card className="p-4">
-          <div className="mb-3 font-semibold">Conceitos</div>
+          <div className="mb-3 font-semibold">{t('Conceitos')}</div>
           <ConceptBars c={d.concepts} />
         </Card>
       </div>
@@ -179,22 +181,22 @@ function Stat({ label, value, extra }: { label: string; value: string; extra?: R
 }
 
 function Trend({ v }: { v: number }) {
-  if (v === 0) return <span className="text-xs font-medium text-ink-400">estável</span>;
+  if (v === 0) return <span className="text-xs font-medium text-ink-400">{t('estável')}</span>;
   const up = v > 0;
   return (
-    <span className={cx('inline-flex items-center gap-0.5 text-xs font-semibold', up ? 'text-brand-500' : 'text-danger-400')} title="Comparado com a semana anterior">
-      {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{up ? '+' : ''}{v} pts
+    <span className={cx('inline-flex items-center gap-0.5 text-xs font-semibold', up ? 'text-brand-500' : 'text-danger-400')} title={t('Comparado com a semana anterior')}>
+      {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{t('{v} pts', { v: `${up ? '+' : ''}${v}` })}
     </span>
   );
 }
 
 function ConceptBars({ c }: { c: Insights['concepts'] }) {
   const total = c.mastered + c.learning + c.weak;
-  if (!total) return <p className="text-sm text-ink-400">Os conceitos aparecem conforme você estuda.</p>;
+  if (!total) return <p className="text-sm text-ink-400">{t('Os conceitos aparecem conforme você estuda.')}</p>;
   const rows = [
-    { label: 'Dominados', n: c.mastered, color: 'brand' as const },
-    { label: 'Aprendendo', n: c.learning, color: 'xp' as const },
-    { label: 'Fracos', n: c.weak, color: 'danger' as const },
+    { label: t('Dominados'), n: c.mastered, color: 'brand' as const },
+    { label: t('Aprendendo'), n: c.learning, color: 'xp' as const },
+    { label: t('Fracos'), n: c.weak, color: 'danger' as const },
   ];
   return (
     <ul className="space-y-3">
@@ -204,7 +206,7 @@ function ConceptBars({ c }: { c: Insights['concepts'] }) {
           <Progress value={r.n / total} className="mt-1" color={r.color} />
         </li>
       ))}
-      <li className="flex items-center gap-1.5 pt-1 text-xs text-ink-400"><InfinityIcon className="size-3.5" /> Dominado = 80% ou mais de chance de acertar.</li>
+      <li className="flex items-center gap-1.5 pt-1 text-xs text-ink-400"><InfinityIcon className="size-3.5" /> {t('Dominado = 80% ou mais de chance de acertar.')}</li>
     </ul>
   );
 }

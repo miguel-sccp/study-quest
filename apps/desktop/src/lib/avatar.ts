@@ -3,23 +3,25 @@
  * os do Premium e a moldura dourada são benefício do Premium. Se o Premium acabar, volta para o básico
  * sem apagar a escolha: quando o Premium voltar, o avatar escolhido volta junto.
  */
+import { tk } from './i18n';
+
 export interface AvatarOption { id: string; emoji: string; label: string; premium: boolean }
 
 export const AVATARS: AvatarOption[] = [
-  { id: 'raposa', emoji: '🦊', label: 'Raposa', premium: false },
-  { id: 'coruja', emoji: '🦉', label: 'Coruja', premium: false },
-  { id: 'panda', emoji: '🐼', label: 'Panda', premium: false },
-  { id: 'gato', emoji: '🐱', label: 'Gato', premium: false },
-  { id: 'cachorro', emoji: '🐶', label: 'Cachorro', premium: false },
-  { id: 'tartaruga', emoji: '🐢', label: 'Tartaruga', premium: false },
-  { id: 'dragao', emoji: '🐉', label: 'Dragão', premium: true },
-  { id: 'unicornio', emoji: '🦄', label: 'Unicórnio', premium: true },
-  { id: 'leao', emoji: '🦁', label: 'Leão', premium: true },
-  { id: 'lobo', emoji: '🐺', label: 'Lobo', premium: true },
-  { id: 'robo', emoji: '🤖', label: 'Robô', premium: true },
-  { id: 'astronauta', emoji: '🧑‍🚀', label: 'Astronauta', premium: true },
-  { id: 'mago', emoji: '🧙', label: 'Mago', premium: true },
-  { id: 'foguete', emoji: '🚀', label: 'Foguete', premium: true },
+  { id: 'raposa', emoji: '🦊', label: tk('Raposa'), premium: false },
+  { id: 'coruja', emoji: '🦉', label: tk('Coruja'), premium: false },
+  { id: 'panda', emoji: '🐼', label: tk('Panda'), premium: false },
+  { id: 'gato', emoji: '🐱', label: tk('Gato'), premium: false },
+  { id: 'cachorro', emoji: '🐶', label: tk('Cachorro'), premium: false },
+  { id: 'tartaruga', emoji: '🐢', label: tk('Tartaruga'), premium: false },
+  { id: 'dragao', emoji: '🐉', label: tk('Dragão'), premium: true },
+  { id: 'unicornio', emoji: '🦄', label: tk('Unicórnio'), premium: true },
+  { id: 'leao', emoji: '🦁', label: tk('Leão'), premium: true },
+  { id: 'lobo', emoji: '🐺', label: tk('Lobo'), premium: true },
+  { id: 'robo', emoji: '🤖', label: tk('Robô'), premium: true },
+  { id: 'astronauta', emoji: '🧑‍🚀', label: tk('Astronauta'), premium: true },
+  { id: 'mago', emoji: '🧙', label: tk('Mago'), premium: true },
+  { id: 'foguete', emoji: '🚀', label: tk('Foguete'), premium: true },
 ];
 
 export const DEFAULT_AVATAR = AVATARS[0]!;
@@ -39,13 +41,13 @@ export function avatarFor(id: string | undefined, premium: boolean): AvatarOptio
 export type FrameId = 'nenhuma' | 'dourada' | 'explosiva' | 'explosiva-30' | 'coroa' | 'professor' | 'coracao';
 export interface FrameOption { id: FrameId; label: string; how: string }
 export const FRAMES: FrameOption[] = [
-  { id: 'nenhuma', label: 'Sem moldura', how: '' },
-  { id: 'dourada', label: 'Dourada', how: 'Premium' },
-  { id: 'explosiva', label: 'Explosiva de testador', how: 'Premium, para quem testou no começo' },
-  { id: 'explosiva-30', label: 'Explosiva de 30 dias', how: 'Premium, estudando em 30 dias diferentes' },
-  { id: 'coroa', label: 'Coroa do dono', how: 'Só do dono do Study Quest' },
-  { id: 'professor', label: 'Professor', how: 'Plano Professor' },
-  { id: 'coracao', label: 'Coração', how: 'Moldura especial' },
+  { id: 'nenhuma', label: tk('Sem moldura'), how: '' },
+  { id: 'dourada', label: tk('Dourada'), how: 'Premium' },
+  { id: 'explosiva', label: tk('Explosiva de testador'), how: tk('Premium, para quem testou no começo') },
+  { id: 'explosiva-30', label: tk('Explosiva de 30 dias'), how: tk('Premium, estudando em 30 dias diferentes') },
+  { id: 'coroa', label: tk('Coroa do dono'), how: tk('Só do dono do Study Quest') },
+  { id: 'professor', label: tk('Professor'), how: tk('Plano Professor') },
+  { id: 'coracao', label: tk('Coração'), how: tk('Moldura especial') },
 ];
 /** Molduras que só aparecem na lista para quem pode usar (não mostram cadeado para os outros). */
 export const HIDDEN_FRAMES: FrameId[] = ['coroa', 'professor', 'coracao'];

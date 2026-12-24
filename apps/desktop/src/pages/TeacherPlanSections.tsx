@@ -12,34 +12,35 @@ import {
 } from '../lib/teacherPlan';
 import type { ClassMemberStats } from '../lib/teacher';
 import { Badge, Button, Card, Field, Input, Modal, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
+import { fmtDate, fmtNum, t, tk, tn } from '../lib/i18n';
 
-const fmtDay = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+const fmtDay = (d: string) => fmtDate(d.slice(0, 10), { day: 'numeric', month: 'short' });
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const TEACHER_FEATURES = [
-  'Turmas sem limite e sem limite de alunos',
-  'Atividades com nota (trabalho, prova...) somadas por bimestre',
-  'Tarefas com prazo: o app avisa o aluno',
-  'Simulado com as suas próprias questões',
-  'Redações da turma corrigidas com ajuda da IA',
-  'Relatório por aluno e mapa de calor da turma',
-  'Ranking só da turma e alerta de quem sumiu',
-  'Exportar o boletim em planilha',
-  'Banco de aulas: cole links e vira trilha',
-  'Alunos usam a IA com o limite do Premium, de graça',
+  tk('Turmas sem limite e sem limite de alunos'),
+  tk('Atividades com nota (trabalho, prova...) somadas por bimestre'),
+  tk('Tarefas com prazo: o app avisa o aluno'),
+  tk('Simulado com as suas próprias questões'),
+  tk('Redações da turma corrigidas com ajuda da IA'),
+  tk('Relatório por aluno e mapa de calor da turma'),
+  tk('Ranking só da turma e alerta de quem sumiu'),
+  tk('Exportar o boletim em planilha'),
+  tk('Banco de aulas: cole links e vira trilha'),
+  tk('Alunos usam a IA com o limite do Premium, de graça'),
 ];
 
 /** Para quem ainda não tem o plano Professor: o que vem nele e o botão de assinar (teste grátis enquanto a venda não liga). */
 export function TeacherPlanUpsell() {
   return (
     <Card className="space-y-3 border border-xp-500/40">
-      <div className="flex items-center gap-2 font-semibold"><GraduationCap className="size-5 text-xp-400" /> Plano Professor</div>
-      <p className="text-sm text-ink-300">Com o plano Professor você ganha tudo isto. Os alunos continuam de graça.</p>
+      <div className="flex items-center gap-2 font-semibold"><GraduationCap className="size-5 text-xp-400" /> {t('Plano Professor')}</div>
+      <p className="text-sm text-ink-300">{t('Com o plano Professor você ganha tudo isto. Os alunos continuam de graça.')}</p>
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
-        {TEACHER_FEATURES.map((f) => <li key={f} className="flex gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-ink-500" />{f}</li>)}
+        {TEACHER_FEATURES.map((f) => <li key={f} className="flex gap-2"><Lock className="mt-0.5 size-3.5 shrink-0 text-ink-500" />{t(f)}</li>)}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => openTeacherCheckout()}><Crown className="size-4" /> Assinar Professor · {priceLabel(PRICES.professor.month)} por mês</Button>
+        <Button onClick={() => openTeacherCheckout()}><Crown className="size-4" /> {t('Assinar Professor · {preco} por mês', { preco: priceLabel(PRICES.professor.month) })}</Button>
       </div>
     </Card>
   );
@@ -66,8 +67,8 @@ export function ClassSettingsCard({ classId, board }: { classId: string; board: 
   );
   return (
     <Card className="space-y-3">
-      {row('Notas no estilo boletim', 'As atividades com valor somam a nota de cada aluno por bimestre. Cada aluno vê só as dele. Desligado, as notas ficam escondidas dos alunos.', board.gradesEnabled, () => save.mutate({ g: !board.gradesEnabled, r: board.rankingEnabled }))}
-      {row('Ranking da turma', 'Os alunos veem o XP da semana dos colegas da turma.', board.rankingEnabled, () => save.mutate({ g: board.gradesEnabled, r: !board.rankingEnabled }))}
+      {row(t('Notas no estilo boletim'), t('As atividades com valor somam a nota de cada aluno por bimestre. Cada aluno vê só as dele. Desligado, as notas ficam escondidas dos alunos.'), board.gradesEnabled, () => save.mutate({ g: !board.gradesEnabled, r: board.rankingEnabled }))}
+      {row(t('Ranking da turma'), t('Os alunos veem o XP da semana dos colegas da turma.'), board.rankingEnabled, () => save.mutate({ g: board.gradesEnabled, r: !board.rankingEnabled }))}
     </Card>
   );
 }
@@ -85,28 +86,28 @@ export function StudentsCard({ classId, members, onOpen }: { classId: string; me
   const gone = inactiveStudents(members);
   return (
     <section>
-      <SectionTitle>Alunos</SectionTitle>
+      <SectionTitle>{t('Alunos')}</SectionTitle>
       <Card className="space-y-3">
         {gone.length > 0 && (
           <div className="flex gap-2 rounded-xl bg-danger-500/10 px-3 py-2 text-sm text-danger-300">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>{gone.length === 1 ? '1 aluno não estuda' : `${gone.length} alunos não estudam`} há 7 dias ou mais: {gone.map((m) => m.name || 'Aluno').join(', ')}.</span>
+            <span>{tn(gone.length, '{n} aluno não estuda há 7 dias ou mais: {nomes}.', '{n} alunos não estudam há 7 dias ou mais: {nomes}.', { nomes: gone.map((m) => m.name || t('Aluno')).join(', ') })}</span>
           </div>
         )}
-        {members.length === 0 ? <p className="text-sm text-ink-400">Nenhum aluno ainda.</p> : (
+        {members.length === 0 ? <p className="text-sm text-ink-400">{t('Nenhum aluno ainda.')}</p> : (
           <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
             {members.map((m) => (
               <li key={m.userId} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
-                <button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand-400" onClick={() => onOpen(m.userId)}>{m.name || (m.username ? `@${m.username}` : 'Aluno')}</button>
-                <Select aria-label="Empenho (só você vê)" className="!w-auto !py-1 text-sm" value={eng.data?.get(m.userId) ?? 'sem_opiniao'} onChange={(e) => set.mutate({ u: m.userId, v: e.target.value as Engagement })}>
-                  {(Object.keys(ENGAGEMENT_LABEL) as Engagement[]).map((k) => <option key={k} value={k}>{ENGAGEMENT_LABEL[k]}</option>)}
+                <button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand-400" onClick={() => onOpen(m.userId)}>{m.name || (m.username ? `@${m.username}` : t('Aluno'))}</button>
+                <Select aria-label={t('Empenho (só você vê)')} className="!w-auto !py-1 text-sm" value={eng.data?.get(m.userId) ?? 'sem_opiniao'} onChange={(e) => set.mutate({ u: m.userId, v: e.target.value as Engagement })}>
+                  {(Object.keys(ENGAGEMENT_LABEL) as Engagement[]).map((k) => <option key={k} value={k}>{t(ENGAGEMENT_LABEL[k])}</option>)}
                 </Select>
-                <Button size="sm" variant="ghost" onClick={() => onOpen(m.userId)}>Relatório</Button>
+                <Button size="sm" variant="ghost" onClick={() => onOpen(m.userId)}>{t('Relatório')}</Button>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-ink-400">O empenho é uma anotação sua: o aluno nunca vê.</p>
+        <p className="text-xs text-ink-400">{t('O empenho é uma anotação sua: o aluno nunca vê.')}</p>
       </Card>
     </section>
   );
@@ -117,25 +118,25 @@ export function StudentReportModal({ classId, userId, onClose }: { classId: stri
   const d = r.data;
   const maxXp = Math.max(1, ...(d?.weeks.map((w) => w.xp) ?? [1]));
   return (
-    <Modal open={!!userId} onClose={onClose} title={d ? `Relatório de ${d.name}` : 'Relatório'} wide>
+    <Modal open={!!userId} onClose={onClose} title={d ? t('Relatório de {nome}', { nome: d.name }) : t('Relatório')} wide>
       {r.isLoading || !d ? <Spinner /> : (
         <div className="space-y-5 text-sm">
-          <p className="text-ink-400">{d.lastSeen ? `Estudou pela última vez em ${fmtDay(d.lastSeen)}.` : 'Ainda não estudou com o app conectado.'}</p>
+          <p className="text-ink-400">{d.lastSeen ? t('Estudou pela última vez em {data}.', { data: fmtDay(d.lastSeen) }) : t('Ainda não estudou com o app conectado.')}</p>
           <div>
-            <div className="mb-2 font-semibold">XP por semana (8 semanas)</div>
-            {d.weeks.length === 0 ? <p className="text-ink-400">Sem estudo registrado.</p> : (
+            <div className="mb-2 font-semibold">{t('XP por semana (8 semanas)')}</div>
+            {d.weeks.length === 0 ? <p className="text-ink-400">{t('Sem estudo registrado.')}</p> : (
               <div className="flex h-24 items-end gap-1.5">
-                {d.weeks.map((w) => <div key={w.week} title={`${fmtDay(w.week)}: ${w.xp} XP`} className="flex-1 rounded-t bg-brand-500" style={{ height: `${Math.max(4, (w.xp / maxXp) * 100)}%` }} />)}
+                {d.weeks.map((w) => <div key={w.week} title={t('{data}: {xp} XP', { data: fmtDay(w.week), xp: w.xp })} className="flex-1 rounded-t bg-brand-500" style={{ height: `${Math.max(4, (w.xp / maxXp) * 100)}%` }} />)}
               </div>
             )}
           </div>
           <div>
-            <div className="mb-2 font-semibold">Onde trava neste mês</div>
-            {d.subjects.length === 0 ? <p className="text-ink-400">Sem respostas neste mês.</p> : (
+            <div className="mb-2 font-semibold">{t('Onde trava neste mês')}</div>
+            {d.subjects.length === 0 ? <p className="text-ink-400">{t('Sem respostas neste mês.')}</p> : (
               <ul className="space-y-2">
                 {d.subjects.map((s) => (
                   <li key={s.subject}>
-                    <div className="flex justify-between"><span>{s.subject}</span><span className="text-ink-400">{s.wrong} erros em {s.answered}</span></div>
+                    <div className="flex justify-between"><span>{s.subject}</span><span className="text-ink-400">{t('{erros} erros em {respostas}', { erros: s.wrong, respostas: s.answered })}</span></div>
                     <Progress value={s.answered ? s.wrong / s.answered : 0} color="danger" className="mt-1" />
                   </li>
                 ))}
@@ -143,15 +144,15 @@ export function StudentReportModal({ classId, userId, onClose }: { classId: stri
             )}
           </div>
           <div>
-            <div className="mb-2 font-semibold">Atividades e simulados</div>
+            <div className="mb-2 font-semibold">{t('Atividades e simulados')}</div>
             <ul className="space-y-1">
               {d.activities.map((a, i) => (
-                <li key={i} className="flex justify-between gap-2"><span>{termLabel(a.term)} · {a.title}</span><span className="text-ink-400">{a.grade != null ? `${fmtPts(a.grade)}${a.points ? ` de ${fmtPts(a.points)}` : ''}` : a.done ? 'feita' : 'pendente'}</span></li>
+                <li key={i} className="flex justify-between gap-2"><span>{termLabel(a.term)} · {a.title}</span><span className="text-ink-400">{a.grade != null ? (a.points ? t('{nota} de {total}', { nota: fmtPts(a.grade), total: fmtPts(a.points) }) : fmtPts(a.grade)) : a.done ? t('feita') : t('pendente')}</span></li>
               ))}
               {d.exams.map((e, i) => (
-                <li key={`e${i}`} className="flex justify-between gap-2"><span>Simulado · {e.title}</span><span className="text-ink-400">{e.correct != null ? `${e.correct}/${e.total}` : 'não fez'}</span></li>
+                <li key={`e${i}`} className="flex justify-between gap-2"><span>{t('Simulado')} · {e.title}</span><span className="text-ink-400">{e.correct != null ? `${e.correct}/${e.total}` : t('não fez')}</span></li>
               ))}
-              {!d.activities.length && !d.exams.length && <li className="text-ink-400">Nada ainda.</li>}
+              {!d.activities.length && !d.exams.length && <li className="text-ink-400">{t('Nada ainda.')}</li>}
             </ul>
           </div>
         </div>
@@ -169,9 +170,9 @@ export function HeatmapSection({ classId }: { classId: string }) {
   const colors = ['bg-brand-500/30', 'bg-xp-500/40', 'bg-danger-500/40', 'bg-danger-500/80'];
   return (
     <section>
-      <SectionTitle>Mapa de calor da turma (este mês)</SectionTitle>
+      <SectionTitle>{t('Mapa de calor da turma (este mês)')}</SectionTitle>
       <Card>
-        {q.isLoading ? <Spinner /> : !cells.length ? <p className="text-sm text-ink-400">Os quadradinhos aparecem quando os alunos responderem questões neste mês.</p> : (
+        {q.isLoading ? <Spinner /> : !cells.length ? <p className="text-sm text-ink-400">{t('Os quadradinhos aparecem quando os alunos responderem questões neste mês.')}</p> : (
           <div className="overflow-x-auto">
             <table className="text-xs">
               <thead><tr><th className="p-1" />{subjects.map((s) => <th key={s} className="max-w-24 truncate p-1 font-medium text-ink-300" title={s}>{s}</th>)}</tr></thead>
@@ -182,13 +183,13 @@ export function HeatmapSection({ classId }: { classId: string }) {
                     {subjects.map((s) => {
                       const c = cells.find((x) => x.userId === id && x.subject === s);
                       const lvl = c ? heatLevel(c.answered, c.wrong) : null;
-                      return <td key={s} className="p-0.5"><div title={c ? `${c.wrong} erros em ${c.answered}` : 'sem respostas'} className={cx('size-7 rounded', lvl == null ? 'bg-ink-800' : colors[lvl])} /></td>;
+                      return <td key={s} className="p-0.5"><div title={c ? t('{erros} erros em {respostas}', { erros: c.wrong, respostas: c.answered }) : t('sem respostas')} className={cx('size-7 rounded', lvl == null ? 'bg-ink-800' : colors[lvl])} /></td>;
                     })}
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-ink-400">Verde: acerta quase tudo. Vermelho forte: erra mais da metade.</p>
+            <p className="mt-2 text-xs text-ink-400">{t('Verde: acerta quase tudo. Vermelho forte: erra mais da metade.')}</p>
           </div>
         )}
       </Card>
@@ -200,12 +201,12 @@ export function RankingSection({ board }: { board: ClassBoard }) {
   const list = board.ranking ?? [];
   return (
     <section>
-      <SectionTitle>Ranking da turma (semana)</SectionTitle>
+      <SectionTitle>{t('Ranking da turma (semana)')}</SectionTitle>
       <Card>
-        {!board.rankingEnabled && <p className="mb-2 text-xs text-ink-400">Desligado para os alunos. Ligue em "Ranking da turma" acima.</p>}
-        {list.length === 0 ? <p className="text-sm text-ink-400">Ninguém estudou ainda nesta semana.</p> : (
+        {!board.rankingEnabled && <p className="mb-2 text-xs text-ink-400">{t('Desligado para os alunos. Ligue em "Ranking da turma" acima.')}</p>}
+        {list.length === 0 ? <p className="text-sm text-ink-400">{t('Ninguém estudou ainda nesta semana.')}</p> : (
           <ol className="space-y-1 text-sm">
-            {list.map((r, i) => <li key={r.userId} className="flex justify-between"><span>{i + 1}. {r.name}</span><span className="tabular-nums text-ink-300">{r.weekXp.toLocaleString('pt-BR')} XP</span></li>)}
+            {list.map((r, i) => <li key={r.userId} className="flex justify-between"><span>{i + 1}. {r.name}</span><span className="tabular-nums text-ink-300">{t('{xp} XP', { xp: fmtNum(r.weekXp) })}</span></li>)}
           </ol>
         )}
       </Card>
@@ -225,7 +226,7 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
   const pts = parseGrade(form.points);
   const save = useMutation({
     mutationFn: () => {
-      if (pts === 'invalid') throw new Error('O valor precisa ser um número, como 10 ou 2,5.');
+      if (pts === 'invalid') throw new Error(t('O valor precisa ser um número, como 10 ou 2,5.'));
       return saveActivity({
         id: form.id, classId, title: form.title.trim() || kindLabel(form.kind), kind: form.kind, description: form.description, due: form.due || null,
         points: pts, term: form.term ? Number(form.term) : null, essayTheme: form.kind === 'redacao' ? form.essayTheme : null,
@@ -234,55 +235,55 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
     onSuccess: async () => {
       setForm(EMPTY_FORM);
       await qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] });
-      toast(form.id ? 'Atividade salva.' : 'Atividade criada. Os alunos já veem em Turmas e no Início.');
+      toast(form.id ? t('Atividade salva.') : t('Atividade criada. Os alunos já veem em Turmas e no Início.'));
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   const del = useMutation({ mutationFn: (id: string) => deleteActivity(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }) });
   const autoTerm = termOf(form.due || today());
-  const byTerm = TERMS.map((t) => ({ t, acts: board.activities.filter((a) => a.term === t) })).filter((x) => x.acts.length);
+  const byTerm = TERMS.map((tm) => ({ tm, acts: board.activities.filter((a) => a.term === tm) })).filter((x) => x.acts.length);
 
   return (
     <section>
-      <SectionTitle action={board.gradesEnabled ? <Button size="sm" variant="secondary" onClick={() => setShowBook(true)}><FileSpreadsheet className="size-4" /> Boletim</Button> : undefined}>Atividades e tarefas</SectionTitle>
+      <SectionTitle action={board.gradesEnabled ? <Button size="sm" variant="secondary" onClick={() => setShowBook(true)}><FileSpreadsheet className="size-4" /> {t('Boletim')}</Button> : undefined}>{t('Atividades e tarefas')}</SectionTitle>
       <Card className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nome"><Input value={form.title} maxLength={120} placeholder="Ex.: Lista de exercícios 3" onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Tipo">
+          <Field label={t('Nome')}><Input value={form.title} maxLength={120} placeholder={t('Ex.: Lista de exercícios 3')} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
+          <Field label={t('Tipo')}>
             <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as ActivityKind })}>
-              {ACTIVITY_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+              {ACTIVITY_KINDS.map((k) => <option key={k.id} value={k.id}>{t(k.label)}</option>)}
             </Select>
           </Field>
-          <Field label="Prazo (opcional)" hint="O aluno é avisado no Início quando o prazo chega perto."><Input type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Field>
-          <Field label="Vale quantos pontos (opcional)" hint={board.gradesEnabled ? 'Vazio: não vale nota.' : 'Só aparece para os alunos com "Notas" ligado.'}><Input inputMode="decimal" value={form.points} placeholder="Ex.: 10" onChange={(e) => setForm({ ...form, points: e.target.value })} /></Field>
-          <Field label="Bimestre">
+          <Field label={t('Prazo (opcional)')} hint={t('O aluno é avisado no Início quando o prazo chega perto.')}><Input type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Field>
+          <Field label={t('Vale quantos pontos (opcional)')} hint={board.gradesEnabled ? t('Vazio: não vale nota.') : t('Só aparece para os alunos com "Notas" ligado.')}><Input inputMode="decimal" value={form.points} placeholder={t('Ex.: 10')} onChange={(e) => setForm({ ...form, points: e.target.value })} /></Field>
+          <Field label={t('Bimestre')}>
             <Select value={form.term} onChange={(e) => setForm({ ...form, term: e.target.value })}>
-              <option value="">Automático pela data ({termLabel(autoTerm)})</option>
-              {TERMS.map((t) => <option key={t} value={t}>{termLabel(t)}</option>)}
+              <option value="">{t('Automático pela data ({bimestre})', { bimestre: termLabel(autoTerm) })}</option>
+              {TERMS.map((tm) => <option key={tm} value={tm}>{termLabel(tm)}</option>)}
             </Select>
           </Field>
-          {form.kind === 'redacao' && <Field label="Tema da redação"><Input value={form.essayTheme} maxLength={300} onChange={(e) => setForm({ ...form, essayTheme: e.target.value })} /></Field>}
+          {form.kind === 'redacao' && <Field label={t('Tema da redação')}><Input value={form.essayTheme} maxLength={300} onChange={(e) => setForm({ ...form, essayTheme: e.target.value })} /></Field>}
         </div>
-        <Field label="Instruções (opcional)"><Textarea rows={2} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+        <Field label={t('Instruções (opcional)')}><Textarea rows={2} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         <div className="flex gap-2">
-          <Button loading={save.isPending} onClick={() => save.mutate()}><Plus className="size-4" /> {form.id ? 'Salvar atividade' : 'Criar atividade'}</Button>
-          {form.id && <Button variant="ghost" onClick={() => setForm(EMPTY_FORM)}>Cancelar</Button>}
+          <Button loading={save.isPending} onClick={() => save.mutate()}><Plus className="size-4" /> {form.id ? t('Salvar atividade') : t('Criar atividade')}</Button>
+          {form.id && <Button variant="ghost" onClick={() => setForm(EMPTY_FORM)}>{t('Cancelar')}</Button>}
         </div>
       </Card>
 
-      {byTerm.map(({ t, acts }) => (
-        <div key={t} className="mt-4 space-y-2">
-          <div className="text-sm font-semibold text-ink-200">{termLabel(t)}{board.gradesEnabled && ` · vale ${fmtPts(acts.reduce((s, a) => s + (a.points ?? 0), 0))} pontos`}</div>
+      {byTerm.map(({ tm, acts }) => (
+        <div key={tm} className="mt-4 space-y-2">
+          <div className="text-sm font-semibold text-ink-200">{termLabel(tm)}{board.gradesEnabled && <> · {t('vale {pontos} pontos', { pontos: fmtPts(acts.reduce((s, a) => s + (a.points ?? 0), 0)) })}</>}</div>
           {acts.map((a) => (
             <Card key={a.id} className="flex flex-wrap items-center gap-2 !py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{a.title}</div>
-                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{a.due ? ` · prazo ${fmtDay(a.due)}` : ''}{a.points != null ? ` · vale ${fmtPts(a.points)}` : ''}</div>
+                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{a.due && <> · {t('prazo {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}</div>
               </div>
-              <Badge>{a.doneCount ?? 0} de {board.members} {a.kind === 'redacao' ? 'entregaram' : 'fizeram'}</Badge>
-              {(a.points != null || a.kind === 'redacao') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {a.kind === 'redacao' ? 'Redações e notas' : 'Notas'}</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '' })}>Editar</Button>
-              <button type="button" aria-label="Apagar atividade" className="p-1 text-ink-500 hover:text-danger-400" onClick={() => { if (confirm(`Apagar "${a.title}" e as notas dela?`)) del.mutate(a.id); }}><Trash2 className="size-4" /></button>
+              <Badge>{a.kind === 'redacao' ? t('{a} de {b} entregaram', { a: a.doneCount ?? 0, b: board.members }) : t('{a} de {b} fizeram', { a: a.doneCount ?? 0, b: board.members })}</Badge>
+              {(a.points != null || a.kind === 'redacao') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {a.kind === 'redacao' ? t('Redações e notas') : t('Notas')}</Button>}
+              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '' })}>{t('Editar')}</Button>
+              <button type="button" aria-label={t('Apagar atividade')} className="p-1 text-ink-500 hover:text-danger-400" onClick={() => { if (confirm(t('Apagar "{titulo}" e as notas dela?', { titulo: a.title }))) del.mutate(a.id); }}><Trash2 className="size-4" /></button>
             </Card>
           ))}
         </div>
@@ -304,10 +305,10 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
   const save = useMutation({
     mutationFn: async (c: GradeCell) => {
       const g = parseGrade(draft[c.userId] ?? (c.grade == null ? '' : String(c.grade)));
-      if (g === 'invalid') throw new Error('Nota inválida.');
+      if (g === 'invalid') throw new Error(t('Nota inválida.'));
       await setGrade(activity.id, c.userId, g, c.feedback);
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cloud'] }); toast('Nota salva.'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cloud'] }); toast(t('Nota salva.')); },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   const correct = useMutation({
@@ -319,8 +320,8 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
     onError: (e) => toast(aiErrorText(e), 'danger'),
   });
   return (
-    <Modal open onClose={onClose} title={`${activity.title}${activity.points != null ? ` · vale ${fmtPts(activity.points)}` : ''}`} wide>
-      {cells.isLoading ? <Spinner /> : !rows.length ? <p className="text-sm text-ink-400">Nenhum aluno na turma ainda.</p> : (
+    <Modal open onClose={onClose} title={activity.points != null ? t('{titulo} · vale {pontos}', { titulo: activity.title, pontos: fmtPts(activity.points) }) : activity.title} wide>
+      {cells.isLoading ? <Spinner /> : !rows.length ? <p className="text-sm text-ink-400">{t('Nenhum aluno na turma ainda.')}</p> : (
         <ul className="space-y-3">
           {rows.map((c) => {
             const ai = aiFor[c.userId] ?? (c.essayAi as EssayGrade | null);
@@ -329,28 +330,28 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
               <li key={c.userId} className="rounded-xl bg-ink-850 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 font-medium">{c.name}</span>
-                  {c.doneAt ? <Badge tone="brand">{activity.kind === 'redacao' ? 'entregou' : 'fez'}</Badge> : <Badge>pendente</Badge>}
+                  {c.doneAt ? <Badge tone="brand">{activity.kind === 'redacao' ? t('entregou') : t('fez')}</Badge> : <Badge>{t('pendente')}</Badge>}
                   {activity.points != null && (
                     <>
-                      <Input aria-label={`Nota de ${c.name}`} className="!w-20" inputMode="decimal" value={draft[c.userId] ?? (c.grade == null ? '' : String(c.grade).replace('.', ','))} onChange={(e) => setDraft({ ...draft, [c.userId]: e.target.value })} />
-                      <Button size="sm" loading={save.isPending && save.variables?.userId === c.userId} onClick={() => save.mutate(c)}>Salvar</Button>
+                      <Input aria-label={t('Nota de {nome}', { nome: c.name })} className="!w-20" inputMode="decimal" value={draft[c.userId] ?? (c.grade == null ? '' : String(c.grade).replace('.', ','))} onChange={(e) => setDraft({ ...draft, [c.userId]: e.target.value })} />
+                      <Button size="sm" loading={save.isPending && save.variables?.userId === c.userId} onClick={() => save.mutate(c)}>{t('Salvar')}</Button>
                     </>
                   )}
                 </div>
                 {activity.kind === 'redacao' && c.essay && (
                   <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer text-brand-400">Ler a redação</summary>
+                    <summary className="cursor-pointer text-brand-400">{t('Ler a redação')}</summary>
                     <p className="mt-2 whitespace-pre-wrap text-ink-200">{c.essay}</p>
                   </details>
                 )}
                 {activity.kind === 'redacao' && c.essay && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     {ai ? (
-                      <span className="text-ink-300"><Sparkles className="mr-1 inline size-3.5 text-xp-400" />IA: {ai.total} de 1000{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null ? `. Sugestão de nota: ${fmtPts(suggestion)}` : ''}</span>
+                      <span className="text-ink-300"><Sparkles className="mr-1 inline size-3.5 text-xp-400" />{t('IA: {nota} de 1000', { nota: ai.total })}{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null && <>. {t('Sugestão de nota: {nota}', { nota: fmtPts(suggestion) })}</>}</span>
                     ) : (
-                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}><Sparkles className="size-4" /> Corrigir com IA</Button>
+                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}><Sparkles className="size-4" /> {t('Corrigir com IA')}</Button>
                     )}
-                    {suggestion != null && activity.points != null && <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, [c.userId]: String(suggestion).replace('.', ',') })}>Usar sugestão</Button>}
+                    {suggestion != null && activity.points != null && <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, [c.userId]: String(suggestion).replace('.', ',') })}>{t('Usar sugestão')}</Button>}
                   </div>
                 )}
               </li>
@@ -358,7 +359,7 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
           })}
         </ul>
       )}
-      <p className="mt-3 text-xs text-ink-400">A IA só ajuda: a nota final é sua. Cada aluno vê só a própria nota.</p>
+      <p className="mt-3 text-xs text-ink-400">{t('A IA só ajuda: a nota final é sua. Cada aluno vê só a própria nota.')}</p>
     </Modal>
   );
 }
@@ -375,7 +376,7 @@ function GradebookModal({ classId, board, onClose }: { classId: string; board: C
       if (isTauri) {
         const { invoke } = await import('@tauri-apps/api/core');
         const path = await invoke<string>('save_export', { fileName, contents: csv });
-        toast(`Planilha salva em ${path}`);
+        toast(t('Planilha salva em {caminho}', { caminho: path }));
         return;
       }
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -389,27 +390,27 @@ function GradebookModal({ classId, board, onClose }: { classId: string; board: C
     }
   };
   return (
-    <Modal open onClose={onClose} title="Boletim da turma" wide footer={<Button onClick={() => void exportCsv()}><Download className="size-4" /> Exportar planilha</Button>}>
-      {cells.isLoading ? <Spinner /> : !graded.length ? <p className="text-sm text-ink-400">Crie atividades com valor para montar o boletim.</p> : (
+    <Modal open onClose={onClose} title={t('Boletim da turma')} wide footer={<Button onClick={() => void exportCsv()}><Download className="size-4" /> {t('Exportar planilha')}</Button>}>
+      {cells.isLoading ? <Spinner /> : !graded.length ? <p className="text-sm text-ink-400">{t('Crie atividades com valor para montar o boletim.')}</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-ink-400"><th className="p-1.5">Aluno</th>{TERMS.filter((t) => graded.some((a) => a.term === t)).map((t) => <th key={t} className="p-1.5">{termLabel(t)}</th>)}</tr></thead>
+            <thead><tr className="text-left text-ink-400"><th className="p-1.5">{t('Aluno')}</th>{TERMS.filter((tm) => graded.some((a) => a.term === tm)).map((tm) => <th key={tm} className="p-1.5">{termLabel(tm)}</th>)}</tr></thead>
             <tbody>
               {students.map(([id, name]) => {
                 const totals = totalsByTerm(graded, (i) => (cells.data ?? []).find((c) => c.userId === id && c.activityId === graded[i]!.id)?.grade ?? null);
                 return (
                   <tr key={id} className="border-t border-ink-700">
                     <td className="p-1.5">{name}</td>
-                    {TERMS.filter((t) => graded.some((a) => a.term === t)).map((t) => {
-                      const x = totals.find((y) => y.term === t);
-                      return <td key={t} className="p-1.5 tabular-nums">{x && x.graded ? `${fmtPts(x.got)} de ${fmtPts(x.max)}` : '—'}</td>;
+                    {TERMS.filter((tm) => graded.some((a) => a.term === tm)).map((tm) => {
+                      const x = totals.find((y) => y.term === tm);
+                      return <td key={tm} className="p-1.5 tabular-nums">{x && x.graded ? t('{nota} de {total}', { nota: fmtPts(x.got), total: fmtPts(x.max) }) : '—'}</td>;
                     })}
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-ink-400">O total conta só as atividades que já têm nota. A planilha abre no Excel e no Google Planilhas, para passar ao diário da escola.</p>
+          <p className="mt-2 text-xs text-ink-400">{t('O total conta só as atividades que já têm nota. A planilha abre no Excel e no Google Planilhas, para passar ao diário da escola.')}</p>
         </div>
       )}
     </Modal>
@@ -422,32 +423,32 @@ export function LessonsSection({ classId, board }: { classId: string; board: Cla
   const toast = useToast();
   const [f, setF] = useState({ subject: '', title: '', url: '' });
   const add = useMutation({
-    mutationFn: () => saveLesson({ classId, subject: f.subject, title: f.title.trim() || 'Aula', url: f.url.trim() }),
-    onSuccess: async () => { setF({ ...f, title: '', url: '' }); await qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }); toast('Aula adicionada à trilha.'); },
+    mutationFn: () => saveLesson({ classId, subject: f.subject, title: f.title.trim() || t('Aula'), url: f.url.trim() }),
+    onSuccess: async () => { setF({ ...f, title: '', url: '' }); await qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }); toast(t('Aula adicionada à trilha.')); },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   const del = useMutation({ mutationFn: (id: string) => deleteLesson(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }) });
   const tracks = lessonTracks(board.lessons);
   return (
     <section>
-      <SectionTitle>Banco de aulas</SectionTitle>
+      <SectionTitle>{t('Banco de aulas')}</SectionTitle>
       <Card className="space-y-3">
-        <p className="text-sm text-ink-300">Grave sua aula (YouTube, Google Drive...) ou ache uma pronta e cole o link. As aulas de cada matéria viram uma trilha, na ordem em que você colocar.</p>
+        <p className="text-sm text-ink-300">{t('Grave sua aula (YouTube, Google Drive...) ou ache uma pronta e cole o link. As aulas de cada matéria viram uma trilha, na ordem em que você colocar.')}</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Matéria"><Input value={f.subject} maxLength={80} placeholder="Ex.: Física" onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
-          <Field label="Nome da aula"><Input value={f.title} maxLength={160} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="Link"><Input value={f.url} maxLength={500} placeholder="https://" onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
+          <Field label={t('Matéria')}><Input value={f.subject} maxLength={80} placeholder={t('Ex.: Física')} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
+          <Field label={t('Nome da aula')}><Input value={f.title} maxLength={160} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label={t('Link')}><Input value={f.url} maxLength={500} placeholder="https://" onChange={(e) => setF({ ...f, url: e.target.value })} /></Field>
         </div>
-        <Button size="sm" disabled={!f.url.trim()} loading={add.isPending} onClick={() => add.mutate()}><Link2 className="size-4" /> Adicionar aula</Button>
-        {tracks.map((t) => (
-          <div key={t.subject}>
-            <div className="mb-1 text-sm font-semibold">{t.subject}</div>
+        <Button size="sm" disabled={!f.url.trim()} loading={add.isPending} onClick={() => add.mutate()}><Link2 className="size-4" /> {t('Adicionar aula')}</Button>
+        {tracks.map((trk) => (
+          <div key={trk.subject}>
+            <div className="mb-1 text-sm font-semibold">{trk.subject}</div>
             <ol className="space-y-1 text-sm">
-              {t.lessons.map((l, i) => (
+              {trk.lessons.map((l, i) => (
                 <li key={l.id} className="flex items-center gap-2">
                   <span className="text-ink-400">{i + 1}.</span>
                   <a href={l.url} target="_blank" rel="noreferrer noopener" className="min-w-0 flex-1 truncate text-brand-400 hover:underline">{l.title}</a>
-                  <button type="button" aria-label="Tirar aula" className="p-1 text-ink-500 hover:text-danger-400" onClick={() => del.mutate(l.id)}><Trash2 className="size-3.5" /></button>
+                  <button type="button" aria-label={t('Tirar aula')} className="p-1 text-ink-500 hover:text-danger-400" onClick={() => del.mutate(l.id)}><Trash2 className="size-3.5" /></button>
                 </li>
               ))}
             </ol>
@@ -482,20 +483,20 @@ export function StudentBoard({ classId }: { classId: string }) {
     <div className="mt-4 space-y-4 border-t border-ink-700 pt-3">
       {acts.length > 0 && (
         <div>
-          <div className="mb-1 text-sm font-semibold text-ink-200">Atividades da turma</div>
+          <div className="mb-1 text-sm font-semibold text-ink-200">{t('Atividades da turma')}</div>
           <ul className="space-y-1.5">
             {acts.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-ink-800">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{a.title}</div>
-                  <div className="text-xs text-ink-400">{kindLabel(a.kind)} · {termLabel(a.term)}{a.due ? ` · até ${fmtDay(a.due)}` : ''}{a.points != null ? ` · vale ${fmtPts(a.points)}` : ''}{a.description ? ` · ${a.description}` : ''}</div>
-                  {a.myFeedback && <div className="text-xs text-ink-300">Professor: {a.myFeedback}</div>}
+                  <div className="text-xs text-ink-400">{kindLabel(a.kind)} · {termLabel(a.term)}{a.due && <> · {t('até {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}{a.description ? ` · ${a.description}` : ''}</div>
+                  {a.myFeedback && <div className="text-xs text-ink-300">{t('Professor: {comentario}', { comentario: a.myFeedback })}</div>}
                 </div>
-                {a.myGrade != null && <Badge tone="brand">Nota {fmtPts(a.myGrade)}{a.points ? ` de ${fmtPts(a.points)}` : ''}</Badge>}
+                {a.myGrade != null && <Badge tone="brand">{a.points ? t('Nota {nota} de {total}', { nota: fmtPts(a.myGrade), total: fmtPts(a.points) }) : t('Nota {nota}', { nota: fmtPts(a.myGrade) })}</Badge>}
                 {a.kind === 'redacao' ? (
-                  <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setEssayFor(a)}>{a.myEssay ? 'Reenviar' : 'Escrever'}</Button>
+                  <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setEssayFor(a)}>{a.myEssay ? t('Reenviar') : t('Escrever')}</Button>
                 ) : a.kind !== 'aula' && (
-                  <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={!!a.myDoneAt} onChange={(e) => done.mutate({ id: a.id, on: e.target.checked })} /> Feita</label>
+                  <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={!!a.myDoneAt} onChange={(e) => done.mutate({ id: a.id, on: e.target.checked })} /> {t('Feita')}</label>
                 )}
               </li>
             ))}
@@ -504,21 +505,21 @@ export function StudentBoard({ classId }: { classId: string }) {
       )}
       {totals.length > 0 && (
         <div>
-          <div className="mb-1 text-sm font-semibold text-ink-200">Minhas notas</div>
+          <div className="mb-1 text-sm font-semibold text-ink-200">{t('Minhas notas')}</div>
           <div className="flex flex-wrap gap-2">
-            {totals.map((t) => <Badge key={t.term}>{termLabel(t.term)}: {t.graded ? `${fmtPts(t.got)} de ${fmtPts(t.max)}` : 'sem nota ainda'}</Badge>)}
+            {totals.map((tt) => <Badge key={tt.term}>{termLabel(tt.term)}: {tt.graded ? t('{nota} de {total}', { nota: fmtPts(tt.got), total: fmtPts(tt.max) }) : t('sem nota ainda')}</Badge>)}
           </div>
-          <p className="mt-1 text-xs text-ink-400">Só você e o professor veem suas notas.</p>
+          <p className="mt-1 text-xs text-ink-400">{t('Só você e o professor veem suas notas.')}</p>
         </div>
       )}
       {tracks.length > 0 && (
         <div>
-          <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-ink-200"><BookOpen className="size-4" /> Aulas da turma</div>
-          {tracks.map((t) => (
-            <div key={t.subject} className="mb-2">
-              <div className="text-xs text-ink-400">{t.subject}</div>
+          <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-ink-200"><BookOpen className="size-4" /> {t('Aulas da turma')}</div>
+          {tracks.map((trk) => (
+            <div key={trk.subject} className="mb-2">
+              <div className="text-xs text-ink-400">{trk.subject}</div>
               <ol className="space-y-0.5 text-sm">
-                {t.lessons.map((l, i) => <li key={l.id}><a className="text-brand-400 hover:underline" href={l.url} target="_blank" rel="noreferrer noopener">{i + 1}. {l.title}</a></li>)}
+                {trk.lessons.map((l, i) => <li key={l.id}><a className="text-brand-400 hover:underline" href={l.url} target="_blank" rel="noreferrer noopener">{i + 1}. {l.title}</a></li>)}
               </ol>
             </div>
           ))}
@@ -526,9 +527,9 @@ export function StudentBoard({ classId }: { classId: string }) {
       )}
       {b.ranking && b.ranking.length > 0 && (
         <div>
-          <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-ink-200"><Trophy className="size-4" /> Ranking da turma (semana)</div>
+          <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-ink-200"><Trophy className="size-4" /> {t('Ranking da turma (semana)')}</div>
           <ol className="space-y-0.5 text-sm">
-            {b.ranking.slice(0, 10).map((r, i) => <li key={r.userId} className={cx('flex justify-between', r.me && 'font-semibold text-brand-400')}><span>{i + 1}. {r.name}{r.me ? ' (você)' : ''}</span><span className="tabular-nums"><Flame className="mr-1 inline size-3.5" />{r.weekXp.toLocaleString('pt-BR')} XP</span></li>)}
+            {b.ranking.slice(0, 10).map((r, i) => <li key={r.userId} className={cx('flex justify-between', r.me && 'font-semibold text-brand-400')}><span>{i + 1}. {r.name}{r.me && <> {t('(você)')}</>}</span><span className="tabular-nums"><Flame className="mr-1 inline size-3.5" />{t('{xp} XP', { xp: fmtNum(r.weekXp) })}</span></li>)}
           </ol>
         </div>
       )}
@@ -555,16 +556,16 @@ function EssayModal({ activity, onClose }: { activity: Activity; onClose: () => 
     },
     onSuccess: async (ai) => {
       await qc.invalidateQueries({ queryKey: ['cloud'] });
-      toast(ai ? `Redação entregue. A IA deu ${ai.total} de 1000; a nota final é do professor.` : 'Redação entregue ao professor.');
+      toast(ai ? t('Redação entregue. A IA deu {nota} de 1000; a nota final é do professor.', { nota: ai.total }) : t('Redação entregue ao professor.'));
       onClose();
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button disabled={text.trim().length < 50} loading={send.isPending} onClick={() => send.mutate()}>Entregar</Button></>}>
-      {activity.essayTheme && <p className="mb-2 text-sm text-ink-300">Tema: <b>{activity.essayTheme}</b></p>}
-      <Textarea rows={14} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva sua redação aqui" />
-      <p className="mt-2 text-xs text-ink-400">Ao entregar, a IA faz uma correção por competência para ajudar o professor. A redação da turma não conta no seu limite semanal.</p>
+    <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>{t('Cancelar')}</Button><Button disabled={text.trim().length < 50} loading={send.isPending} onClick={() => send.mutate()}>{t('Entregar')}</Button></>}>
+      {activity.essayTheme && <p className="mb-2 text-sm text-ink-300">{t('Tema:')} <b>{activity.essayTheme}</b></p>}
+      <Textarea rows={14} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva sua redação aqui')} />
+      <p className="mt-2 text-xs text-ink-400">{t('Ao entregar, a IA faz uma correção por competência para ajudar o professor. A redação da turma não conta no seu limite semanal.')}</p>
     </Modal>
   );
 }

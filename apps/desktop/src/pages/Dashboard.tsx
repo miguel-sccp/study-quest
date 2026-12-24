@@ -12,6 +12,7 @@ import { StreakReminder } from '../ui/StreakReminder';
 import { NotificationInvite } from '../ui/NotificationSettings';
 import { playFire } from '../lib/sound';
 import { openPremiumSite, usePlan } from '../lib/premium';
+import { fmtDate, t, tk, tn } from '../lib/i18n';
 
 export function Dashboard() {
   const { profile } = useProfile();
@@ -21,8 +22,8 @@ export function Dashboard() {
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   const { stats, summaries, reviewDue, mistakesDue, mistakesWaiting, exams } = q.data;
   const h = new Date().getHours();
-  const greeting = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  const todayRaw = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const greeting = h < 12 ? t('Bom dia') : h < 18 ? t('Boa tarde') : t('Boa noite');
+  const todayRaw = fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1);
   const todayItems = summaries.flatMap((s) => (s.status?.todayItems ?? []).map((i) => ({ ...i, summary: s })));
   const recs = recommendations(summaries, reviewDue);
@@ -40,14 +41,14 @@ export function Dashboard() {
         {/* No celular vira um quadro 2x2 (antes os 4 números iam além da tela e ela mexia para o lado). */}
         <div className="grid w-full grid-cols-2 items-center gap-4 rounded-2xl bg-ink-850 p-4 sm:flex sm:w-auto sm:gap-8 sm:bg-transparent sm:p-0">
           <FireStat fire={stats.fire} />
-          <Stat value={`${stats.xpToday} XP`} label="hoje" />
+          <Stat value={`${stats.xpToday} XP`} label={t('hoje')} />
           <div className="flex items-center gap-3">
             <Ring value={goalPct} size={48} stroke={5} color={stats.goalMetToday ? 'var(--color-xp-500)' : undefined} />
-            <Stat value={`${stats.minutesToday} min`} label={`de ${stats.dailyGoalMinutes} hoje`} />
+            <Stat value={`${stats.minutesToday} min`} label={t('de {min} hoje', { min: stats.dailyGoalMinutes })} />
           </div>
           <div className="flex items-center gap-3">
             <Ring value={stats.minutesMonth / Math.max(1, monthGoalMin)} size={48} stroke={5} color={stats.minutesMonth >= monthGoalMin ? 'var(--color-xp-500)' : undefined} />
-            <Stat value={fmtMin(stats.minutesMonth)} label={`de ${fmtMin(monthGoalMin)} no mês`} />
+            <Stat value={fmtMin(stats.minutesMonth)} label={t('de {tempo} no mês', { tempo: fmtMin(monthGoalMin) })} />
           </div>
         </div>
       </header>
@@ -60,24 +61,24 @@ export function Dashboard() {
       {summaries.length === 0 ? (
         <Empty
           icon={<Sparkles className="size-8" />}
-          title="O que você quer estudar?"
+          title={t('O que você quer estudar?')}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Link to="/estudar"><Button size="lg">Escolher matéria e tema</Button></Link>
-              <Link to="/importar"><Button size="lg" variant="secondary">Importar apostila ou PDF</Button></Link>
+              <Link to="/estudar"><Button size="lg">{t('Escolher matéria e tema')}</Button></Link>
+              <Link to="/importar"><Button size="lg" variant="secondary">{t('Importar apostila ou PDF')}</Button></Link>
             </div>
           }
         >
-          Escolha uma matéria e um tema e a IA monta uma trilha com lições, exercícios e revisões. Se preferir, importe seu material (PDF, Word, PowerPoint ou fotos) ou entre numa turma.
+          {t('Escolha uma matéria e um tema e a IA monta uma trilha com lições, exercícios e revisões. Se preferir, importe seu material (PDF, Word, PowerPoint ou fotos) ou entre numa turma.')}
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-10">
             <section>
-              <SectionTitle action={<span className="text-[13px] text-ink-400">{fmtMin(todayItems.reduce((s, i) => s + i.minutes, 0))} planejados</span>}>Plano de hoje</SectionTitle>
+              <SectionTitle action={<span className="text-[13px] text-ink-400">{t('{tempo} planejados', { tempo: fmtMin(todayItems.reduce((s, i) => s + i.minutes, 0)) })}</span>}>{t('Plano de hoje')}</SectionTitle>
               {todayItems.length === 0 ? (
                 <p className="rounded-2xl bg-ink-850 px-5 py-4 text-[15px] text-ink-400">
-                  {summaries.some((s) => s.plan) ? 'Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.' : 'Crie um plano de estudos em uma trilha para receber metas diárias.'}
+                  {summaries.some((s) => s.plan) ? t('Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.') : t('Crie um plano de estudos em uma trilha para receber metas diárias.')}
                 </p>
               ) : (
                 <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
@@ -89,7 +90,7 @@ export function Dashboard() {
             </section>
 
             <section>
-              <SectionTitle action={<Link to="/biblioteca" className="text-[14px] font-medium text-brand-400 hover:underline">Ver todas</Link>}>Suas trilhas</SectionTitle>
+              <SectionTitle action={<Link to="/biblioteca" className="text-[14px] font-medium text-brand-400 hover:underline">{t('Ver todas')}</Link>}>{t('Suas trilhas')}</SectionTitle>
               <div className="grid gap-4 md:grid-cols-2">
                 {summaries.map((s) => <TrackCard key={s.track.id} s={s} />)}
               </div>
@@ -98,33 +99,33 @@ export function Dashboard() {
 
           <div className="space-y-4">
             <Card>
-              <div className="text-[13px] text-ink-400">Revisões de hoje</div>
+              <div className="text-[13px] text-ink-400">{t('Revisões de hoje')}</div>
               <div className="mt-1 flex items-end justify-between gap-3">
-                <div><span className="text-[32px] font-bold leading-none tracking-tight">{reviewDue}</span><span className="text-[15px] text-ink-400"> {reviewDue === 1 ? 'conceito' : 'conceitos'}</span></div>
-                {reviewDue > 0 && <Link to="/revisar"><Button size="sm">Revisar</Button></Link>}
+                <div><span className="text-[32px] font-bold leading-none tracking-tight">{reviewDue}</span><span className="text-[15px] text-ink-400"> {reviewDue === 1 ? t('conceito') : t('conceitos')}</span></div>
+                {reviewDue > 0 && <Link to="/revisar"><Button size="sm">{t('Revisar')}</Button></Link>}
               </div>
-              {reviewDue === 0 && <div className="mt-2 text-[13px] text-ink-400">Nada pendente agora.</div>}
+              {reviewDue === 0 && <div className="mt-2 text-[13px] text-ink-400">{t('Nada pendente agora.')}</div>}
             </Card>
 
             <Card>
-              <div className="flex items-center gap-1.5 text-[13px] text-ink-400">Revisão dos erros {!premium && <span className="inline-flex items-center gap-1 text-xs"><Lock className="size-3" /> Premium</span>}</div>
+              <div className="flex items-center gap-1.5 text-[13px] text-ink-400">{t('Revisão dos erros')} {!premium && <span className="inline-flex items-center gap-1 text-xs"><Lock className="size-3" /> Premium</span>}</div>
               <div className="mt-1 flex items-end justify-between gap-3">
-                <div><span className="text-[32px] font-bold leading-none tracking-tight">{mistakesDue}</span><span className="text-[15px] text-ink-400"> {mistakesDue === 1 ? 'questão' : 'questões'}</span></div>
+                <div><span className="text-[32px] font-bold leading-none tracking-tight">{mistakesDue}</span><span className="text-[15px] text-ink-400"> {mistakesDue === 1 ? t('questão') : t('questões')}</span></div>
                 {premium
-                  ? mistakesDue > 0 && <Link to="/praticar/erros?kind=mistakes"><Button size="sm">Refazer</Button></Link>
-                  : <Button size="sm" variant="secondary" onClick={() => void openPremiumSite()}><Crown className="size-3.5" /> Torne-se Premium</Button>}
+                  ? mistakesDue > 0 && <Link to="/praticar/erros?kind=mistakes"><Button size="sm">{t('Refazer')}</Button></Link>
+                  : <Button size="sm" variant="secondary" onClick={() => void openPremiumSite()}><Crown className="size-3.5" /> {t('Torne-se Premium')}</Button>}
               </div>
               <div className="mt-2 text-[13px] text-ink-400">
                 {!premium
-                  ? 'No Premium, cada questão que você errou volta depois de alguns dias, até você acertar.'
-                  : mistakesDue === 0 && mistakesWaiting === 0 ? 'Nenhum erro pendente.' : mistakesWaiting > 0 ? `${mistakesWaiting} ${mistakesWaiting === 1 ? 'volta' : 'voltam'} nos próximos dias. Cada questão volta até você acertar.` : 'Cada questão volta até você acertar.'}
+                  ? t('No Premium, cada questão que você errou volta depois de alguns dias, até você acertar.')
+                  : mistakesDue === 0 && mistakesWaiting === 0 ? t('Nenhum erro pendente.') : mistakesWaiting > 0 ? tn(mistakesWaiting, '{n} volta nos próximos dias. Cada questão volta até você acertar.', '{n} voltam nos próximos dias. Cada questão volta até você acertar.') : t('Cada questão volta até você acertar.')}
               </div>
             </Card>
 
             <Card>
-              <div className="flex items-baseline justify-between"><span className="text-[13px] text-ink-400">Próximas provas</span><Link to="/provas" className="text-[13px] font-medium text-brand-400 hover:underline">Gerenciar</Link></div>
+              <div className="flex items-baseline justify-between"><span className="text-[13px] text-ink-400">{t('Próximas provas')}</span><Link to="/provas" className="text-[13px] font-medium text-brand-400 hover:underline">{t('Gerenciar')}</Link></div>
               {exams.length === 0 ? (
-                <p className="mt-2 text-[15px] text-ink-300">Nenhuma prova cadastrada.</p>
+                <p className="mt-2 text-[15px] text-ink-300">{t('Nenhuma prova cadastrada.')}</p>
               ) : (
                 <ul className="mt-2 space-y-3">
                   {exams.slice(0, 3).map((e) => {
@@ -133,7 +134,7 @@ export function Dashboard() {
                       <li key={e.id}>
                         <div className="truncate text-[15px] font-semibold">{e.name}</div>
                         <div className="text-[13px] text-ink-400">
-                          {new Date(e.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}{e.time ? ` · ${e.time}` : ''} · <span className={cx(days <= 3 && 'font-semibold text-danger-400')}>{days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`}</span>
+                          {fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' })}{e.time ? ` · ${e.time}` : ''} · <span className={cx(days <= 3 && 'font-semibold text-danger-400')}>{days === 0 ? t('hoje') : days === 1 ? t('amanhã') : t('em {n} dias', { n: days })}</span>
                         </div>
                       </li>
                     );
@@ -144,7 +145,7 @@ export function Dashboard() {
 
             {recs.length > 0 && (
               <Card>
-                <div className="text-[13px] text-ink-400">Sugestões</div>
+                <div className="text-[13px] text-ink-400">{t('Sugestões')}</div>
                 <ul className="mt-2 space-y-3">
                   {recs.map((r, i) => (
                     <li key={i} className="text-[14px]">
@@ -157,14 +158,14 @@ export function Dashboard() {
             )}
 
             <Card>
-              <div className="flex items-baseline justify-between text-[13px] text-ink-400"><span>Últimos 7 dias</span><span>{stats.last7.filter((d) => d.minutes >= stats.dailyGoalMinutes).length} de 7 metas</span></div>
+              <div className="flex items-baseline justify-between text-[13px] text-ink-400"><span>{t('Últimos 7 dias')}</span><span>{t('{n} de 7 metas', { n: stats.last7.filter((d) => d.minutes >= stats.dailyGoalMinutes).length })}</span></div>
               <div className="mt-4 flex h-24 items-end gap-2">
                 {stats.last7.map((d) => (
                   <div key={d.date} className="flex h-full flex-1 flex-col items-center gap-1.5">
                     <div className="flex w-full flex-1 items-end">
                       <div title={`${d.minutes} min`} className={cx('w-full rounded-[4px]', d.minutes >= stats.dailyGoalMinutes ? 'bg-brand-500' : d.minutes > 0 ? 'bg-ink-500' : 'bg-ink-700')} style={{ height: `${Math.max(6, Math.min(100, (d.minutes / Math.max(stats.dailyGoalMinutes, 1)) * 80))}%` }} />
                     </div>
-                    <span className="text-xs text-ink-400">{new Date(d.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'narrow' })}</span>
+                    <span className="text-xs text-ink-400">{fmtDate(d.date, { weekday: 'narrow' })}</span>
                   </div>
                 ))}
               </div>
@@ -186,19 +187,19 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
 }
 
 function subtitle(today: number, goal: number, pending: number) {
-  if (today >= goal) return 'Meta de hoje cumprida. Ótimo trabalho!';
-  if (pending) return `Você tem ${pending} atividade(s) planejada(s) para hoje.`;
-  return today ? `Faltam ${goal - today} min para a meta de hoje.` : 'Vamos estudar um pouco hoje?';
+  if (today >= goal) return t('Meta de hoje cumprida. Ótimo trabalho!');
+  if (pending) return t('Você tem {n} atividade(s) planejada(s) para hoje.', { n: pending });
+  return today ? t('Faltam {min} min para a meta de hoje.', { min: goal - today }) : t('Vamos estudar um pouco hoje?');
 }
 
 const KIND_META: Record<PlanItem['kind'], { label: string; icon: React.ReactNode }> = {
-  learn: { label: 'Lição', icon: <BookOpen className="size-4 text-brand-400" /> },
-  practice: { label: 'Exercícios', icon: <Target className="size-4 text-brand-400" /> },
-  reinforce: { label: 'Reforço', icon: <Target className="size-4 text-xp-400" /> },
-  review: { label: 'Revisão', icon: <RotateCcw className="size-4 text-info-400" /> },
-  boss: { label: 'Desafio', icon: <Swords className="size-4 text-boss-400" /> },
-  final_review: { label: 'Revisão geral', icon: <RotateCcw className="size-4 text-info-400" /> },
-  mock_exam: { label: 'Simulado', icon: <CalendarClock className="size-4 text-xp-400" /> },
+  learn: { label: tk('Lição'), icon: <BookOpen className="size-4 text-brand-400" /> },
+  practice: { label: tk('Exercícios'), icon: <Target className="size-4 text-brand-400" /> },
+  reinforce: { label: tk('Reforço'), icon: <Target className="size-4 text-xp-400" /> },
+  review: { label: tk('Revisão'), icon: <RotateCcw className="size-4 text-info-400" /> },
+  boss: { label: tk('Desafio'), icon: <Swords className="size-4 text-boss-400" /> },
+  final_review: { label: tk('Revisão geral'), icon: <RotateCcw className="size-4 text-info-400" /> },
+  mock_exam: { label: tk('Simulado'), icon: <CalendarClock className="size-4 text-xp-400" /> },
 };
 
 export function planItemLink(item: PlanItem, trackId: string, planId: string): string {
@@ -226,13 +227,13 @@ export function PlanItemRow({ item, done, trackId, planId, trackTitle }: { item:
       <div className="min-w-0 flex-1">
         <div className={cx('truncate text-[15px] font-medium', done && 'text-ink-400')}>
           {item.title}
-          {item.part && <span className="ml-1.5 text-xs text-ink-400">(parte {item.part.index})</span>}
+          {item.part && <span className="ml-1.5 text-xs text-ink-400">{t('(parte {n})', { n: item.part.index })}</span>}
         </div>
-        <div className="mt-0.5 text-[13px] text-ink-400">{meta.label} · {item.minutes} min{trackTitle ? ` · ${trackTitle}` : ''}</div>
+        <div className="mt-0.5 text-[13px] text-ink-400">{t(meta.label)} · {item.minutes} min{trackTitle ? ` · ${trackTitle}` : ''}</div>
       </div>
       {!done && (
         <Link to={planItemLink(item, trackId, planId)}>
-          <Button size="sm" variant={item.kind === 'boss' ? 'boss' : 'secondary'} className={item.kind === 'boss' ? '' : 'bg-brand-500/12 text-brand-300 hover:bg-brand-500/20'}>Começar</Button>
+          <Button size="sm" variant={item.kind === 'boss' ? 'boss' : 'secondary'} className={item.kind === 'boss' ? '' : 'bg-brand-500/12 text-brand-300 hover:bg-brand-500/20'}>{t('Começar')}</Button>
         </Link>
       )}
     </li>
@@ -245,16 +246,16 @@ function TrackCard({ s }: { s: TrackSummary }) {
     <Link to={`/trilha/${s.track.id}`} className="group block">
       <Card className="h-full transition-colors group-hover:bg-ink-800">
         <div className="truncate text-[16px] font-semibold tracking-tight">{s.track.title}</div>
-        <div className="mt-0.5 text-[13px] text-ink-400">{s.completed} de {s.lessons} etapas · domínio {masteryLabel(s.mastery).toLowerCase()}</div>
+        <div className="mt-0.5 text-[13px] text-ink-400">{t('{feitas} de {total} etapas · domínio {nivel}', { feitas: s.completed, total: s.lessons, nivel: t(masteryLabel(s.mastery)).toLowerCase() })}</div>
         <div className="mt-4 flex items-center gap-3">
           <Progress value={pct} className="flex-1" />
           <span className="text-[13px] tabular-nums text-ink-400">{Math.round(pct * 100)}%</span>
         </div>
         {s.status && (
           <div className="mt-3 text-[13px] text-ink-400">
-            {s.status.daysLeft} {s.status.daysLeft === 1 ? 'dia restante' : 'dias restantes'}
-            {s.status.forecast.date && ` · termina por volta de ${new Date(s.status.forecast.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}`}
-            {s.status.overdue > 0 && <span className="font-medium text-danger-400"> · {s.status.overdue} {s.status.overdue === 1 ? 'atrasada' : 'atrasadas'}</span>}
+            {tn(s.status.daysLeft, '{n} dia restante', '{n} dias restantes')}
+            {s.status.forecast.date && ` · ${t('termina por volta de {data}', { data: fmtDate(s.status.forecast.date, { day: 'numeric', month: 'short' }) })}`}
+            {s.status.overdue > 0 && <span className="font-medium text-danger-400"> · {tn(s.status.overdue, '{n} atrasada', '{n} atrasadas')}</span>}
           </div>
         )}
       </Card>
@@ -266,22 +267,23 @@ function recommendations(summaries: TrackSummary[], reviewDue: number) {
   const out: { text: string; link?: { to: string; label: string } }[] = [];
   for (const s of summaries) {
     if (s.status?.needsReplan)
-      out.push({ text: `"${s.track.title}": há atividades atrasadas que não cabem no prazo atual.`, link: { to: `/trilha/${s.track.id}/plano`, label: 'Reorganizar plano' } });
+      out.push({ text: t('"{trilha}": há atividades atrasadas que não cabem no prazo atual.', { trilha: s.track.title }), link: { to: `/trilha/${s.track.id}/plano`, label: t('Reorganizar plano') } });
     if (!s.plan && s.completed < s.lessons)
-      out.push({ text: `Defina prazo e disponibilidade para "${s.track.title}".`, link: { to: `/trilha/${s.track.id}/plano`, label: 'Criar plano' } });
+      out.push({ text: t('Defina prazo e disponibilidade para "{trilha}".', { trilha: s.track.title }), link: { to: `/trilha/${s.track.id}/plano`, label: t('Criar plano') } });
   }
-  if (reviewDue >= 5) out.push({ text: 'Revisar agora ajuda a fixar o que você aprendeu antes de esquecer.', link: { to: '/revisar', label: 'Fazer revisão' } });
+  if (reviewDue >= 5) out.push({ text: t('Revisar agora ajuda a fixar o que você aprendeu antes de esquecer.'), link: { to: '/revisar', label: t('Fazer revisão') } });
   return out.slice(0, 4);
 }
 
 /** Ofensiva (foguinho): dias de estudo seguidos, que só zera no 3º dia sem estudar. */
 function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: number } }) {
-  const hint = fire.count === 0 ? 'estude hoje para acender'
-    : fire.missed === 0 ? (fire.daysLeft >= 3 ? 'de ofensiva' : 'de ofensiva · estude hoje')
-    : `de ofensiva · ${fire.daysLeft === 0 ? 'estude hoje para não perder' : `estude em até ${fire.daysLeft} ${fire.daysLeft === 1 ? 'dia' : 'dias'}`}`;
+  const hint = fire.count === 0 ? t('estude hoje para acender')
+    : fire.missed === 0 ? (fire.daysLeft >= 3 ? t('de ofensiva') : t('de ofensiva · estude hoje'))
+    : fire.daysLeft === 0 ? t('de ofensiva · estude hoje para não perder')
+    : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
   return (
-    <div className="flex items-center gap-3" title="A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.">
+    <div className="flex items-center gap-3" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
       <Cat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} />
       <div>
         <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
@@ -291,7 +293,7 @@ function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: n
           </span>
           {fire.count}
         </div>
-        <div className="text-[13px] text-ink-400">{justLit ? (fire.count === 1 ? 'a ofensiva acendeu!' : 'mais um dia de ofensiva!') : hint}</div>
+        <div className="text-[13px] text-ink-400">{justLit ? (fire.count === 1 ? t('a ofensiva acendeu!') : t('mais um dia de ofensiva!')) : hint}</div>
       </div>
     </div>
   );
@@ -313,8 +315,8 @@ function useFireLit(count: number) {
       }
       try { localStorage.setItem(FIRE_SEEN, String(count)); } catch { /* sem armazenamento */ }
       setLit(true);
-      const t = setTimeout(() => { setLit(false); litFor = null; }, 4000);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => { setLit(false); litFor = null; }, 4000);
+      return () => clearTimeout(timer);
     }
     try { localStorage.setItem(FIRE_SEEN, String(count)); } catch { /* sem armazenamento */ }
   }, [count]);
@@ -324,14 +326,14 @@ function useFireLit(count: number) {
 /** Celular: atalhos grandes no Início (o que antes ficava escondido na aba "Mais"). */
 function MobileShortcuts({ reviewCount }: { reviewCount: number }) {
   const items = [
-    { to: '/estudar', label: 'Estudar um tema', icon: Sparkles, tone: 'text-brand-400' },
-    { to: '/provas', label: 'Provas', icon: CalendarCheck, tone: 'text-info-400' },
-    { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck, tone: 'text-boss-400' },
-    { to: '/redacao', label: 'Redação ENEM', icon: PenLine, tone: 'text-xp-400' },
-    { to: '/revisar', label: reviewCount > 0 ? `Revisar · ${reviewCount}` : 'Revisar', icon: RotateCcw, tone: 'text-danger-400' },
+    { to: '/estudar', label: t('Estudar um tema'), icon: Sparkles, tone: 'text-brand-400' },
+    { to: '/provas', label: t('Provas'), icon: CalendarCheck, tone: 'text-info-400' },
+    { to: '/enem', label: t('Simulado ENEM'), icon: ClipboardCheck, tone: 'text-boss-400' },
+    { to: '/redacao', label: t('Redação ENEM'), icon: PenLine, tone: 'text-xp-400' },
+    { to: '/revisar', label: reviewCount > 0 ? t('Revisar · {n}', { n: reviewCount }) : t('Revisar'), icon: RotateCcw, tone: 'text-danger-400' },
   ];
   return (
-    <nav aria-label="Atalhos" className="mb-8 grid grid-cols-2 gap-2.5 md:hidden">
+    <nav aria-label={t('Atalhos')} className="mb-8 grid grid-cols-2 gap-2.5 md:hidden">
       {items.map((n, k) => (
         <Link key={n.to} to={n.to} style={{ animationDelay: `${k * 40}ms` }}
           className={cx('sq-rise flex min-h-[72px] items-center gap-3 rounded-2xl bg-ink-850 px-4 py-3 text-[15px] font-semibold active:scale-[0.97] transition-transform', k === 0 && 'col-span-2')}>

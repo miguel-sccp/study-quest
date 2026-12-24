@@ -1,26 +1,30 @@
 import { cloud, cloudError } from './cloud';
+import { t, tk } from './i18n';
 
 /** Ranking de XP (veja supabase/migrations/20261219200000_ranking.sql). Entrar é opcional e usa apelido. */
 
 export const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as const;
 export const CATEGORIES = [
-  { id: 'geral', label: 'Geral' },
-  { id: 'linguagens', label: 'Linguagens' },
-  { id: 'matematica', label: 'Matemática' },
-  { id: 'natureza', label: 'Ciências da Natureza' },
-  { id: 'humanas', label: 'Ciências Humanas' },
-  { id: 'redacao', label: 'Redação' },
+  { id: 'geral', label: tk('Geral') },
+  { id: 'linguagens', label: tk('Linguagens') },
+  { id: 'matematica', label: tk('Matemática') },
+  { id: 'natureza', label: tk('Ciências da Natureza') },
+  { id: 'humanas', label: tk('Ciências Humanas') },
+  { id: 'redacao', label: tk('Redação') },
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
-export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+export const categoryLabel = (id: string) => {
+  const c = CATEGORIES.find((x) => x.id === id);
+  return c ? t(c.label) : id;
+};
 
 export interface RankingEntry { pos: number; userId: string; nickname: string; state: string; category: string; xp: number; avatar: string; frame: string; photoUrl: string | null; isMe: boolean }
 export interface MyRanking { nickname: string; state: string; category: CategoryId; xp: number }
 
 export function nicknameError(n: string): string | null {
-  const t = n.trim();
-  if (t.length < 2 || t.length > 24) return 'O apelido precisa ter de 2 a 24 letras.';
-  if (/@|https?:|www\./i.test(t)) return 'Não use e-mail nem link no apelido.';
+  const s = n.trim();
+  if (s.length < 2 || s.length > 24) return t('O apelido precisa ter de 2 a 24 letras.');
+  if (/@|https?:|www\./i.test(s)) return t('Não use e-mail nem link no apelido.');
   return null;
 }
 

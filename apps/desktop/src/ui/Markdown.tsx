@@ -3,6 +3,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { cx } from './kit';
+import { t } from '../lib/i18n';
 
 /**
  * Safe markdown + math renderer. Raw HTML is never rendered (react-markdown escapes it),
@@ -17,7 +18,7 @@ export function Markdown({ children, className }: { children: string; className?
         skipHtml
         components={{
           a: ({ children }) => <span className="text-info-400 underline decoration-dotted">{children}</span>,
-          img: ({ alt }) => <span className="text-ink-400">[imagem{alt ? `: ${alt}` : ''}]</span>,
+          img: ({ alt }) => <span className="text-ink-400">{alt ? t('[imagem: {alt}]', { alt }) : t('[imagem]')}</span>,
         }}
       >
         {children}

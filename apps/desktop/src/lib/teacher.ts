@@ -3,6 +3,7 @@ import { nowIso, type EnemArea, type Repo } from '@sq/core';
 import { cloud, cloudError, listClasses } from './cloud';
 import { computeMonthlyReport } from './monthlyReport';
 import type { EnemMockRecord } from './enem';
+import { t } from './i18n';
 
 /**
  * Versão de professor. O dono da turma vê, no painel: quem estudou na semana (XP da semana), em qual
@@ -23,9 +24,9 @@ export { TEACHER_SEES_PLUS as TEACHER_SEES } from './teacherPlan';
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await cloud().rpc(fn, args);
   if (error) {
-    if (/not_owner/.test(error.message)) throw new Error('Só o professor da turma vê isso.');
-    if (/not_member/.test(error.message)) throw new Error('Você não está nessa turma.');
-    if (/too_many_exams/.test(error.message)) throw new Error('A turma chegou ao limite de 100 simulados. Apague alguns antigos.');
+    if (/not_owner/.test(error.message)) throw new Error(t('Só o professor da turma vê isso.'));
+    if (/not_member/.test(error.message)) throw new Error(t('Você não está nessa turma.'));
+    if (/too_many_exams/.test(error.message)) throw new Error(t('A turma chegou ao limite de 100 simulados. Apague alguns antigos.'));
     throw cloudError(error);
   }
   return data as T;
@@ -72,7 +73,7 @@ export function classExamToMock(e: ClassExam): EnemMockRecord {
     questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0,
   };
 }
-export const newClassExamTitle = (n: number) => `Simulado ${n} da turma`;
+export const newClassExamTitle = (n: number) => t('Simulado {n} da turma', { n });
 
 /** Mês de cada matéria, para o painel do professor. Só é guardado no servidor se o aluno está em alguma turma. */
 export async function subjectStatsForServer(repo: Repo): Promise<{ subject: string; answered: number; wrong: number }[]> {

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { isPremiumNow, onPremiumChange } from './premium';
+import { tk } from './i18n';
 
 /** Appearance chosen by the student. "system" follows the operating system (light/dark). */
 export type ThemeChoice = 'light' | 'dark' | 'system';
@@ -26,11 +27,11 @@ export function resolvedTheme(choice: ThemeChoice = getThemeChoice()): 'light' |
 /** Cor de destaque (recurso do Premium). "verde" é a cor da marca e vale para todos. */
 export type Accent = 'verde' | 'azul' | 'roxo' | 'laranja' | 'rosa';
 export const ACCENTS: { id: Accent; label: string; swatch: string }[] = [
-  { id: 'verde', label: 'Verde', swatch: '#1fa463' },
-  { id: 'azul', label: 'Azul', swatch: '#2f80ed' },
-  { id: 'roxo', label: 'Roxo', swatch: '#7c5ce6' },
-  { id: 'laranja', label: 'Laranja', swatch: '#e8791c' },
-  { id: 'rosa', label: 'Rosa', swatch: '#e0457f' },
+  { id: 'verde', label: tk('Verde'), swatch: '#1fa463' },
+  { id: 'azul', label: tk('Azul'), swatch: '#2f80ed' },
+  { id: 'roxo', label: tk('Roxo'), swatch: '#7c5ce6' },
+  { id: 'laranja', label: tk('Laranja'), swatch: '#e8791c' },
+  { id: 'rosa', label: tk('Rosa'), swatch: '#e0457f' },
 ];
 const ACCENT_KEY = 'sq-accent';
 export function getAccent(): Accent {

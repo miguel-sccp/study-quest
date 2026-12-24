@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
+import { t, tk } from './i18n';
 import type { PremiumPlan } from './premium';
 
 /**
@@ -10,24 +11,25 @@ import type { PremiumPlan } from './premium';
  */
 
 export type StaffPlan = 'gratis' | PremiumPlan;
+/** Rótulos marcados com tk(): na tela, t(p.label). */
 export const STAFF_PLANS: { id: StaffPlan; label: string }[] = [
-  { id: 'gratis', label: 'Grátis' },
+  { id: 'gratis', label: tk('Grátis') },
   { id: 'premium', label: 'Premium' },
-  { id: 'professor', label: 'Professor' },
+  { id: 'professor', label: tk('Professor') },
 ];
 
 const ERRORS: [RegExp, string][] = [
-  [/not_moderator/, 'Só moderadores podem fazer isso.'],
-  [/not_owner/, 'Só o dono do app pode fazer isso.'],
-  [/not_found/, 'Conta não encontrada. Confira o nome de usuário ou o e-mail.'],
-  [/bad_plan/, 'Plano inválido.'],
-  [/cant_remove_owner/, 'A conta do dono não pode deixar de ser moderadora.'],
-  [/login/, 'Entre na sua conta primeiro.'],
-  [/set_my_plan|owner_|list_question_reports|review_question_report|schema cache/, 'O servidor ainda não tem essa função. Ela entra quando a versão for publicada.'],
+  [/not_moderator/, tk('Só moderadores podem fazer isso.')],
+  [/not_owner/, tk('Só o dono do app pode fazer isso.')],
+  [/not_found/, tk('Conta não encontrada. Confira o nome de usuário ou o e-mail.')],
+  [/bad_plan/, tk('Plano inválido.')],
+  [/cant_remove_owner/, tk('A conta do dono não pode deixar de ser moderadora.')],
+  [/login/, tk('Entre na sua conta primeiro.')],
+  [/set_my_plan|owner_|list_question_reports|review_question_report|schema cache/, tk('O servidor ainda não tem essa função. Ela entra quando a versão for publicada.')],
 ];
 export function staffError(e: unknown): Error {
   const msg = String((e as { message?: string })?.message ?? e);
-  for (const [re, text] of ERRORS) if (re.test(msg)) return new Error(text);
+  for (const [re, text] of ERRORS) if (re.test(msg)) return new Error(t(text));
   return cloudError(e);
 }
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -75,9 +77,9 @@ export function parseAccount(r: Record<string, unknown>): StaffAccount {
 /** Dono: acha uma conta pelo nome de usuário (com ou sem @) ou pelo e-mail. */
 export async function lookupAccount(query: string): Promise<StaffAccount> {
   const q = query.trim();
-  if (!q) throw new Error('Digite o nome de usuário ou o e-mail.');
+  if (!q) throw new Error(t('Digite o nome de usuário ou o e-mail.'));
   const rows = await call<Record<string, unknown>[]>('owner_lookup_account', { p_query: q });
-  if (!rows?.[0]) throw new Error('Conta não encontrada. Confira o nome de usuário ou o e-mail.');
+  if (!rows?.[0]) throw new Error(t('Conta não encontrada. Confira o nome de usuário ou o e-mail.'));
   return parseAccount(rows[0]);
 }
 export async function ownerSetPlan(userId: string, plan: StaffPlan): Promise<StaffPlan> {
@@ -89,7 +91,7 @@ export async function listModerators(): Promise<Moderator[]> {
   const rows = await call<Record<string, unknown>[]>('owner_list_moderators');
   return (rows ?? []).map((r) => ({
     userId: String(r.user_id),
-    name: (r.username as string) ? `@${String(r.username)}` : String(r.display_name ?? 'Sem nome'),
+    name: (r.username as string) ? `@${String(r.username)}` : (r.display_name != null ? String(r.display_name) : t('Sem nome')),
     owner: !!r.owner, since: String(r.since),
   }));
 }
@@ -98,11 +100,12 @@ export const removeModerator = (userId: string) => call<void>('owner_remove_mode
 
 /** Fila da IA: o que olhar primeiro. A IA já revisou cada aviso no aparelho do aluno. */
 export type Triage = 'conferir' | 'ia_discorda' | 'ia_achou' | 'ia_resolveu';
+/** label e hint marcados com tk(): na tela, t(label) e t(hint). */
 export const TRIAGE: Record<Triage, { label: string; hint: string; tone: 'danger' | 'xp' | 'info' | 'neutral' }> = {
-  conferir: { label: 'Conferir', hint: 'A IA não conseguiu decidir.', tone: 'danger' },
-  ia_discorda: { label: 'IA discorda', hint: 'A IA achou a questão certa, mas o aluno reclamou.', tone: 'xp' },
-  ia_achou: { label: 'IA achou problema', hint: 'A IA achou problema e não trocou a questão.', tone: 'info' },
-  ia_resolveu: { label: 'IA resolveu', hint: 'A IA achou problema e já trocou a questão para o aluno.', tone: 'neutral' },
+  conferir: { label: tk('Conferir'), hint: tk('A IA não conseguiu decidir.'), tone: 'danger' },
+  ia_discorda: { label: tk('IA discorda'), hint: tk('A IA achou a questão certa, mas o aluno reclamou.'), tone: 'xp' },
+  ia_achou: { label: tk('IA achou problema'), hint: tk('A IA achou problema e não trocou a questão.'), tone: 'info' },
+  ia_resolveu: { label: tk('IA resolveu'), hint: tk('A IA achou problema e já trocou a questão para o aluno.'), tone: 'neutral' },
 };
 
 export interface QuestionReportRow {
@@ -110,12 +113,12 @@ export interface QuestionReportRow {
   replaced: boolean; source: string | null; createdAt: string; reviewedAt: string | null; reporter: string; triage: Triage;
 }
 export function parseReport(r: Record<string, unknown>): QuestionReportRow {
-  const t = String(r.triage ?? 'conferir') as Triage;
+  const tri = String(r.triage ?? 'conferir') as Triage;
   return {
     id: Number(r.id), reason: String(r.reason ?? ''), question: (r.question as Record<string, unknown>) ?? {},
     aiVerdict: (r.ai_verdict as string) ?? null, aiNote: (r.ai_note as string) ?? null, replaced: !!r.replaced,
     source: (r.source as string) ?? null, createdAt: String(r.created_at), reviewedAt: (r.reviewed_at as string) ?? null,
-    reporter: String(r.reporter ?? 'aluno'), triage: t in TRIAGE ? t : 'conferir',
+    reporter: String(r.reporter ?? 'aluno'), triage: tri in TRIAGE ? tri : 'conferir',
   };
 }
 export async function listQuestionReports(includeReviewed: boolean): Promise<QuestionReportRow[]> {

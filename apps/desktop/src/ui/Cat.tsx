@@ -1,6 +1,7 @@
 import { useTheme } from '../lib/theme';
 import { cx } from './kit';
 import { catColors, catLevel } from '../lib/cat';
+import { t } from '../lib/i18n';
 
 export { catColors, catLevel, FIRE_CAT_DAYS } from '../lib/cat';
 
@@ -18,7 +19,7 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
   const level = forced ?? catLevel(streak);
   const c = catColors(level, theme);
   const onFire = level >= 1;
-  const label = title ?? (level <= 0 ? 'Gatinho do Study Quest, esperando a ofensiva acender' : onFire ? 'Gato de fogo' : 'Gatinho do Study Quest com a ofensiva acesa');
+  const label = title ?? (level <= 0 ? t('Gatinho do Study Quest, esperando a ofensiva acender') : onFire ? t('Gato de fogo') : t('Gatinho do Study Quest com a ofensiva acesa'));
   const fill = { transition: 'fill 700ms ease, stroke 700ms ease' };
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', className)}>

@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Backpack, BookOpen, Check, GraduationCap } from 'lucide-react';
 import { accountFormError, GRADES, ROLES, schoolLabel, searchSchools, useSaveAccountRole, type AccountRole, type Grade } from '../lib/accountType';
 import { Button, ErrorBox, Field, Input, Logo, Spinner, cx } from '../ui/kit';
+import { t } from '../lib/i18n';
 
 const ICONS: Record<AccountRole, typeof Backpack> = { aluno: Backpack, professor: GraduationCap, estudante: BookOpen };
 /** Professor vai direto para "Criar minha primeira turma" depois desta tela. */
@@ -39,10 +40,10 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
       {!embedded && (
         <div>
           <Logo size={44} />
-          <h1 className="mt-5 text-[30px] font-bold leading-tight tracking-tight">Como você vai usar o Study Quest?</h1>
+          <h1 className="mt-5 text-[30px] font-bold leading-tight tracking-tight">{t('Como você vai usar o Study Quest?')}</h1>
         </div>
       )}
-      <div className="space-y-3" role="radiogroup" aria-label="Como você vai usar o Study Quest">
+      <div className="space-y-3" role="radiogroup" aria-label={t('Como você vai usar o Study Quest')}>
         {ROLES.map((r) => {
           const Icon = ICONS[r.id];
           const on = role === r.id;
@@ -50,7 +51,7 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
             <button key={r.id} type="button" role="radio" aria-checked={on} onClick={() => setRole(r.id)}
               className={cx('flex w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left transition-colors', on ? 'border-brand-500 bg-brand-500/10' : 'border-ink-600 hover:bg-ink-800')}>
               <span className={cx('grid size-12 shrink-0 place-items-center rounded-xl', on ? 'bg-brand-500 text-on-brand' : 'bg-ink-800 text-ink-300')}><Icon className="size-6" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold">{r.label}</span><span className="block text-sm text-ink-400">{r.hint}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold">{t(r.label)}</span><span className="block text-sm text-ink-400">{t(r.hint)}</span></span>
               {on && <Check className="size-5 text-brand-500" />}
             </button>
           );
@@ -58,14 +59,14 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
       </div>
 
       {role === 'aluno' && (
-        <Field group label="Em que série você está?">
+        <Field group label={t('Em que série você está?')}>
           {groups.map((g) => (
             <div key={g} className="mb-2">
-              <div className="mb-1 text-xs text-ink-400">{g}</div>
+              <div className="mb-1 text-xs text-ink-400">{t(g)}</div>
               <div className="flex flex-wrap gap-2">
                 {GRADES.filter((x) => x.group === g).map((x) => (
                   <button key={x.id} type="button" aria-pressed={grade === x.id} onClick={() => setGrade(x.id)}
-                    className={cx('rounded-full border px-4 py-2 text-sm font-medium', grade === x.id ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>{x.label}</button>
+                    className={cx('rounded-full border px-4 py-2 text-sm font-medium', grade === x.id ? 'border-brand-500 bg-brand-500 text-on-brand' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>{t(x.label)}</button>
                 ))}
               </div>
             </div>
@@ -77,8 +78,8 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
         <div className="space-y-3">
           {!other ? (
             <>
-              <Field label="Em qual escola você dá aula?">
-                <Input value={q} placeholder="Digite o nome da escola" onChange={(e) => { setQ(e.target.value); setSchoolId(null); }} />
+              <Field label={t('Em qual escola você dá aula?')}>
+                <Input value={q} placeholder={t('Digite o nome da escola')} onChange={(e) => { setQ(e.target.value); setSchoolId(null); }} />
               </Field>
               {found.isFetching && <Spinner />}
               {!schoolId && (
@@ -90,23 +91,23 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
                   ))}
                 </ul>
               )}
-              {schoolId && <p className="flex items-center gap-1.5 text-sm text-brand-400"><Check className="size-4" /> Escola escolhida</p>}
-              {!schoolId && q.trim().length >= 2 && !found.isFetching && !found.data?.length && <p className="text-sm text-ink-400">Não achei essa escola no catálogo.</p>}
-              <button type="button" className="text-sm text-brand-400 underline" onClick={() => { setOther(true); setOtherName(schoolId ? '' : q); setSchoolId(null); }}>Minha escola não está na lista (Outra)</button>
+              {schoolId && <p className="flex items-center gap-1.5 text-sm text-brand-400"><Check className="size-4" /> {t('Escola escolhida')}</p>}
+              {!schoolId && q.trim().length >= 2 && !found.isFetching && !found.data?.length && <p className="text-sm text-ink-400">{t('Não achei essa escola no catálogo.')}</p>}
+              <button type="button" className="text-sm text-brand-400 underline" onClick={() => { setOther(true); setOtherName(schoolId ? '' : q); setSchoolId(null); }}>{t('Minha escola não está na lista (Outra)')}</button>
             </>
           ) : (
             <>
-              <Field label="Outra: nome da escola"><Input value={otherName} autoFocus maxLength={160} onChange={(e) => setOtherName(e.target.value)} /></Field>
-              <Field label="Cidade (opcional)"><Input value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} /></Field>
-              <button type="button" className="text-sm text-brand-400 underline" onClick={() => setOther(false)}>Procurar na lista de novo</button>
+              <Field label={t('Outra: nome da escola')}><Input value={otherName} autoFocus maxLength={160} onChange={(e) => setOtherName(e.target.value)} /></Field>
+              <Field label={t('Cidade (opcional)')}><Input value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} /></Field>
+              <button type="button" className="text-sm text-brand-400 underline" onClick={() => setOther(false)}>{t('Procurar na lista de novo')}</button>
             </>
           )}
         </div>
       )}
 
       {go.error && <ErrorBox error={go.error} />}
-      <Button size="lg" className="w-full" disabled={!!problem} loading={go.isPending} onClick={() => go.mutate()}>Continuar</Button>
-      {!embedded && <p className="text-center text-sm text-ink-400">Dá para trocar depois em Configurações.</p>}
+      <Button size="lg" className="w-full" disabled={!!problem} loading={go.isPending} onClick={() => go.mutate()}>{t('Continuar')}</Button>
+      {!embedded && <p className="text-center text-sm text-ink-400">{t('Dá para trocar depois em Configurações.')}</p>}
     </div>
   );
   return embedded ? body : <div className="grid min-h-full place-items-center p-6"><div className="animate-fade-up w-full max-w-md">{body}</div></div>;

@@ -5,6 +5,7 @@ import { currentPlan } from '../lib/premium';
 import { playOpening } from '../lib/sound';
 import { resolvedTheme } from '../lib/theme';
 import { cx } from './kit';
+import { t } from '../lib/i18n';
 
 /**
  * Abertura do app: "Study Quest" entra na tela com o gatinho dormindo enrolado ao lado. O som cresce baixinho
@@ -37,7 +38,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
       className={cx('fixed inset-0 z-[100] grid place-items-center bg-ink-950 transition-opacity duration-300', leaving && 'pointer-events-none opacity-0')}>
       <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-4">
         <div className={cx('sq-splash-cat', lit && 'sq-splash-cat-lit')}>
-          <SleepyCat breed={breed} awake={lit} startFur={breed.id === 'padrao' ? sleepyDefaultFur(theme) : undefined} size={180} title="Gatinho do Study Quest" />
+          <SleepyCat breed={breed} awake={lit} startFur={breed.id === 'padrao' ? sleepyDefaultFur(theme) : undefined} size={180} title={t('Gatinho do Study Quest')} />
         </div>
         <div className="sq-splash-title text-[44px] font-bold tracking-[-0.03em] text-ink-100">Study Quest</div>
       </div>

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
 import { isTauri, SITE_URL } from '../platform/env';
+import { t, tk } from './i18n';
 
 /**
  * Plano Premium. A compra é feita no site (checkout da Kiwify) com o mesmo e-mail da conta;
@@ -71,12 +72,12 @@ export function usePremium() {
   });
 }
 
-/** Mensagens para os erros do resgate de código (resgatar_codigo_premium no servidor). */
+/** Mensagens para os erros do resgate de código (resgatar_codigo_premium no servidor). Marcadas com tk(); traduzidas com t() ao montar o erro. */
 export const CODE_ERRORS: Record<string, string> = {
-  nao_encontrado: 'Código não encontrado. Confira as letras e números.',
-  usado: 'Este código já foi usado.',
-  login: 'Entre na sua conta antes de ativar o código.',
-  limite: 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',
+  nao_encontrado: tk('Código não encontrado. Confira as letras e números.'),
+  usado: tk('Este código já foi usado.'),
+  login: tk('Entre na sua conta antes de ativar o código.'),
+  limite: tk('Muitas tentativas erradas. Espere 15 minutos e tente de novo.'),
 };
 
 /** Deixa o código só com letras e números, em maiúsculas (aceita com ou sem traço). */
@@ -85,12 +86,13 @@ export const cleanPremiumCode = (code: string) => code.replace(/[^A-Za-z0-9]/g, 
 export function redeemResult(data: unknown): { plan: PremiumPlan; until: string } {
   const r = (data ?? {}) as { ok?: boolean; plan?: PremiumPlan; until?: string; erro?: string };
   if (r.ok && r.plan && r.until) return { plan: r.plan, until: r.until };
-  throw new Error(CODE_ERRORS[r.erro ?? ''] ?? 'Não foi possível ativar o código.');
+  const known = CODE_ERRORS[r.erro ?? ''];
+  throw new Error(known ? t(known) : t('Não foi possível ativar o código.'));
 }
 
 export async function redeemPremiumCode(code: string): Promise<{ plan: PremiumPlan; until: string }> {
   const clean = cleanPremiumCode(code);
-  if (clean.length < 10) throw new Error('Digite o código completo.');
+  if (clean.length < 10) throw new Error(t('Digite o código completo.'));
   const { data, error } = await cloud().rpc('resgatar_codigo_premium', { p_code: clean });
   if (error) throw cloudError(error);
   const row = redeemResult(data);
@@ -137,18 +139,18 @@ export function usePremiumOffer() {
 }
 
 const FREE_ERRORS: [RegExp, string][] = [
-  [/free_off/, 'O Premium grátis acabou. Veja os planos no site.'],
-  [/login/, 'Entre na sua conta antes de ativar o Premium.'],
+  [/free_off/, tk('O Premium grátis acabou. Veja os planos no site.')],
+  [/login/, tk('Entre na sua conta antes de ativar o Premium.')],
 ];
 
 export async function claimFreePremium(): Promise<{ plan: PremiumPlan; until: string }> {
   const { data, error } = await cloud().rpc('claim_free_premium');
   if (error) {
-    for (const [re, text] of FREE_ERRORS) if (re.test(error.message)) throw new Error(text);
+    for (const [re, text] of FREE_ERRORS) if (re.test(error.message)) throw new Error(t(text));
     throw cloudError(error);
   }
   const row = (data as { plan: PremiumPlan; until: string }[] | null)?.[0];
-  if (!row) throw new Error('Não foi possível ativar o Premium.');
+  if (!row) throw new Error(t('Não foi possível ativar o Premium.'));
   saveCache({ plan: row.plan, until: row.until, expired: false });
   return row;
 }
@@ -170,7 +172,7 @@ export async function openPremiumSite(): Promise<void> {
   }
 }
 
-export const planLabel = (p: PremiumPlan | null) => (p === 'professor' ? 'Professor' : p === 'premium' ? 'Premium' : 'Grátis');
+export const planLabel = (p: PremiumPlan | null) => (p === 'professor' ? t('Professor') : p === 'premium' ? 'Premium' : t('Grátis'));
 
 /** Plano em vigor para a interface: o do servidor quando já respondeu, senão o guardado no aparelho (funciona offline). */
 export function usePlan(): PremiumPlan | null {

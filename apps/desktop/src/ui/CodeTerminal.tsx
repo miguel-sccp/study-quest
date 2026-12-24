@@ -4,11 +4,12 @@ import { useAi, aiErrorText } from '../lib/ai';
 import { CODE_LANGS, codeLang, makeExercise, reviewCode, runCode, type CodeLang, type ReviewVerdict, type RunResult } from '../lib/codeRunner';
 import { Markdown } from './Markdown';
 import { Button, cx } from './kit';
+import { t, tk } from '../lib/i18n';
 
 const VERDICT: Record<ReviewVerdict, { label: string; tone: string; icon: typeof CheckCircle2 }> = {
-  certo: { label: 'Certo!', tone: 'text-brand-400', icon: CheckCircle2 },
-  quase: { label: 'Quase lá', tone: 'text-xp-400', icon: CircleAlert },
-  errado: { label: 'Ainda não', tone: 'text-danger-400', icon: XCircle },
+  certo: { label: tk('Certo!'), tone: 'text-brand-400', icon: CheckCircle2 },
+  quase: { label: tk('Quase lá'), tone: 'text-xp-400', icon: CircleAlert },
+  errado: { label: tk('Ainda não'), tone: 'text-danger-400', icon: XCircle },
 };
 
 /** Terminalzinho das lições de programação: o aluno escreve o código, roda e a IA corrige. */
@@ -73,30 +74,30 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
   const V = review ? VERDICT[review.verdict] : null;
 
   return (
-    <section aria-label="Terminalzinho" className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
+    <section aria-label={t('Terminalzinho')} className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 px-4 py-3">
         <SquareTerminal className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">terminalzinho</span>
-        <select aria-label="Linguagem" value={lang} onChange={(e) => changeLang(e.target.value as CodeLang)}
+        <span className="text-[14px] font-semibold">{t('terminalzinho')}</span>
+        <select aria-label={t('Linguagem')} value={lang} onChange={(e) => changeLang(e.target.value as CodeLang)}
           className="ml-1 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1 text-[13px] text-ink-100">
           {CODE_LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
         <span className="flex-1" />
         <Button size="sm" variant="ghost" loading={busy === 'exercise'} disabled={!!busy} onClick={() => void act('exercise')}>
-          <Lightbulb className="size-4" /> {exercise ? 'Outro exercício' : 'Me dá um exercício'}
+          <Lightbulb className="size-4" /> {exercise ? t('Outro exercício') : t('Me dá um exercício')}
         </Button>
-        {onClose && <button aria-label="Fechar terminalzinho" onClick={onClose} className="rounded-full p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>}
+        {onClose && <button aria-label={t('Fechar terminalzinho')} onClick={onClose} className="rounded-full p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>}
       </div>
 
       {exercise && (
         <div className="border-b border-ink-700 px-5 py-4">
-          <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">Exercício</div>
+          <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-400">{t('Exercício')}</div>
           <Markdown className="mt-1 text-[15px] leading-7">{exercise}</Markdown>
         </div>
       )}
 
       <textarea
-        aria-label="Seu código"
+        aria-label={t('Seu código')}
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={onKeyDown}
@@ -110,7 +111,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
 
       {showInput && (
         <div className="border-t border-ink-700">
-          <label className="block px-4 pt-2 text-[12px] text-ink-400" htmlFor="sq-code-input">Entrada do programa (uma linha para cada leitura)</label>
+          <label className="block px-4 pt-2 text-[12px] text-ink-400" htmlFor="sq-code-input">{t('Entrada do programa (uma linha para cada leitura)')}</label>
           <textarea id="sq-code-input" value={input} onChange={(e) => setInput(e.target.value)} rows={3} spellCheck={false}
             className="block w-full resize-y bg-transparent px-4 py-2 font-mono text-[13px] text-ink-100 outline-none" />
         </div>
@@ -118,17 +119,17 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
 
       <div className="flex flex-wrap items-center gap-2 border-t border-ink-700 px-4 py-3">
         <Button size="sm" loading={busy === 'run'} disabled={!!busy || !code.trim()} onClick={() => void act('run')}>
-          <Play className="size-4" /> Rodar
+          <Play className="size-4" /> {t('Rodar')}
         </Button>
         <Button size="sm" variant="secondary" loading={busy === 'review'} disabled={!!busy || !code.trim()} onClick={() => void act('review')}>
-          <Sparkles className="size-4" /> Corrigir com IA
+          <Sparkles className="size-4" /> {t('Corrigir com IA')}
         </Button>
         <button onClick={() => setShowInput((x) => !x)} className="text-[13px] text-ink-400 hover:text-ink-100">
-          {showInput ? 'Esconder entrada' : 'Adicionar entrada'}
+          {showInput ? t('Esconder entrada') : t('Adicionar entrada')}
         </button>
         <span className="flex-1" />
         <span className="text-[12px] text-ink-400">
-          {info.runsHere ? 'Roda aqui no app, isolado' : 'Roda de verdade no servidor (Wandbox)'}
+          {info.runsHere ? t('Roda aqui no app, isolado') : t('Roda de verdade no servidor (Wandbox)')}
         </span>
       </div>
 
@@ -136,15 +137,15 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
 
       {result && (
         <div className="border-t border-ink-700 bg-black/40 px-4 py-3">
-          <div className="mb-1 text-[12px] text-ink-400">{result.where === 'ia' ? 'Saída prevista pela IA (o servidor de execução não respondeu agora)' : result.where === 'servidor' ? 'Saída (rodou no servidor)' : 'Saída'}</div>
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-mono text-[13px] leading-5 text-ink-100">{result.output || (result.error ? '' : '(o programa não mostrou nada)')}</pre>
+          <div className="mb-1 text-[12px] text-ink-400">{result.where === 'ia' ? t('Saída prevista pela IA (o servidor de execução não respondeu agora)') : result.where === 'servidor' ? t('Saída (rodou no servidor)') : t('Saída')}</div>
+          <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-mono text-[13px] leading-5 text-ink-100">{result.output || (result.error ? '' : t('(o programa não mostrou nada)'))}</pre>
           {result.error && <pre className="mt-1 whitespace-pre-wrap font-mono text-[13px] leading-5 text-danger-400">{result.error}</pre>}
         </div>
       )}
 
       {review && V && (
         <div className="border-t border-ink-700 px-5 py-4">
-          <div className={cx('flex items-center gap-2 font-semibold', V.tone)}><V.icon className="size-4" /> {V.label}</div>
+          <div className={cx('flex items-center gap-2 font-semibold', V.tone)}><V.icon className="size-4" /> {t(V.label)}</div>
           {review.feedback && <Markdown className="mt-2 text-[15px] leading-7">{review.feedback}</Markdown>}
         </div>
       )}

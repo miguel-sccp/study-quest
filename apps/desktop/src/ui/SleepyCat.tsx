@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { CatBreed } from '../lib/catBreeds';
 import { cx } from './kit';
+import { t } from '../lib/i18n';
 
 /**
  * Gatinho 2D do Study Quest (estilo desenho, traço escuro): dorme enrolado na almofada e,
@@ -21,7 +22,7 @@ export function SleepyCat({ breed, awake, startFur, size = 160, className, title
   const points = breed.points ?? fur;
   const bodyClip = `sqc-body-${uid}`;
   const headClip = `sqc-head-${uid}`;
-  const label = title ?? (awake ? `Gatinho ${breed.label} acordado` : 'Gatinho dormindo');
+  const label = title ?? (awake ? t('Gatinho {raca} acordado', { raca: t(breed.label) }) : t('Gatinho dormindo'));
   const tail = (d: string, color: string, on: boolean) => (
     <g style={{ ...show(on), transition: 'opacity 450ms ease' }}>
       <path d={d} fill="none" stroke={LINE} strokeWidth={34} strokeLinecap="round" />

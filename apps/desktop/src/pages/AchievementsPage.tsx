@@ -4,6 +4,7 @@ import { ACHIEVEMENTS } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useProfile } from '../lib/settings';
 import { Card, Progress, Spinner, cx } from '../ui/kit';
+import { fmtDate, t } from '../lib/i18n';
 
 export function AchievementsPage() {
   const { repo, study } = useApp();
@@ -19,8 +20,8 @@ export function AchievementsPage() {
   const { stats, unlocked } = data.data;
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Conquistas</h1>
-      <p className="mb-6 text-sm text-ink-400">{unlocked.size} de {ACHIEVEMENTS.length} · elas premiam o que você aprendeu, não o tempo com o app aberto.</p>
+      <h1 className="text-2xl font-bold tracking-tight">{t('Conquistas')}</h1>
+      <p className="mb-6 text-sm text-ink-400">{t('{feitas} de {total} · elas premiam o que você aprendeu, não o tempo com o app aberto.', { feitas: unlocked.size, total: ACHIEVEMENTS.length })}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {ACHIEVEMENTS.map((a) => {
           const at = unlocked.get(a.key);
@@ -31,10 +32,10 @@ export function AchievementsPage() {
                 {at ? <Trophy className="size-5" /> : <Lock className="size-5" />}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{a.title}</div>
-                <div className="text-sm text-ink-400">{a.description}</div>
+                <div className="font-semibold">{t(a.title)}</div>
+                <div className="text-sm text-ink-400">{t(a.description)}</div>
                 {at ? (
-                  <div className="mt-2 text-xs text-xp-400">Conquistada em {new Date(at).toLocaleDateString('pt-BR')}</div>
+                  <div className="mt-2 text-xs text-xp-400">{t('Conquistada em {data}', { data: fmtDate(at) })}</div>
                 ) : (
                   <div className="mt-2 flex items-center gap-2"><Progress value={cur / goal} className="h-1.5 flex-1" /><span className="text-xs text-ink-400">{cur}/{goal}</span></div>
                 )}
