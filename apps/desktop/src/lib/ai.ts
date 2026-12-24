@@ -14,6 +14,7 @@ import {
   type AiErrorCode,
   type AiProviderKind,
   type AiProviderRecord,
+  type AiRequest,
   type AiResponse,
   type AiTransport,
   type GeneratedLesson,
@@ -37,7 +38,9 @@ import { isTauri } from '../platform/env';
 import { builtinChat } from './builtin-ai';
 import { useApp } from './app';
 import { isPremiumNow } from './premium';
-import { getLang, langNameForAi, t, tk } from './i18n';
+import { t, tk } from './i18n';
+import { inUserLang } from './aiLang';
+export { inUserLang } from './aiLang';
 
 /**
  * The ready-made "IA do Study Quest" runs everywhere (also in the browser): it goes through our server.
@@ -218,8 +221,11 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
 
 export async function generateLesson(repo: Repo, router: AiRouter, ctx: LessonGenContext): Promise<{ lesson: Lesson; generated: GeneratedLesson; providerName: string; costUsd: number }> {
   const attempt = (retryProblems?: string[]) => {
-    const full = buildLessonRequest(ctx, { retryProblems });
-    const compact = buildLessonRequest(ctx, { compact: true, retryProblems });
+    // Trilha por matéria e tema (sem material): a lição sai no idioma do aluno. Com material importado,
+    // a lição segue a língua do material (o texto original fica junto dela).
+    const lang = (r: AiRequest) => (ctx.materialId == null && ctx.topic ? inUserLang(r) : r);
+    const full = lang(buildLessonRequest(ctx, { retryProblems }));
+    const compact = lang(buildLessonRequest(ctx, { compact: true, retryProblems }));
     // requestFor roda logo antes de cada provedor: guarda se o pedido foi o curto (IA no computador).
     let isCompact = false;
     return router.chat('lesson', full, {
@@ -252,22 +258,19 @@ function problemsFrom(e: AiError): string[] {
 }
 
 export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): Promise<string> {
-  const req = buildTutorRequest(opts);
-  // Telas em outro idioma: o tutor explica no idioma do aluno (o material e as questões seguem em português).
-  if (getLang() !== 'pt') req.system = `${req.system ?? ''}\n\nIMPORTANTE: escreva toda a explicação em ${langNameForAi()}, mesmo que o material e a questão estejam em português. Termos técnicos podem aparecer também em português entre parênteses.`.trim();
-  const r = await router.chat('tutor', req);
+  const r = await router.chat('tutor', inUserLang(buildTutorRequest(opts), 'Termos técnicos podem aparecer também em português entre parênteses.'));
   return r.text.replace(/<\/?[a-z][^>]*>/gi, '');
 }
 
 /** Estudar por matéria e tema: a IA monta o sumário (unidades e lições); as lições são geradas ao abrir. */
 export async function outlineTopic(router: AiRouter, input: TopicInput): Promise<{ outline: TopicOutline; providerName: string }> {
-  const req = buildTopicOutlineRequest(input);
+  const req = inUserLang(buildTopicOutlineRequest(input), 'Os títulos das unidades e lições também vão nesse idioma.');
   const res = await router.chat('outline', req, { parse: (r) => parseTopicOutline(extractJson(r.text), input) });
   return { outline: res.value, providerName: res.providerName };
 }
 
 /** "Deixa a IA decidir": 1 pedido de IA com ~5 questões de múltipla escolha para achar o nível. */
 export async function placementTest(router: AiRouter, input: PlacementInput): Promise<PlacementQuestion[]> {
-  const res = await router.chat('placement', buildPlacementRequest(input), { parse: (r) => parsePlacementTest(extractJson(r.text), { rng: Math.random }) });
+  const res = await router.chat('placement', inUserLang(buildPlacementRequest(input)), { parse: (r) => parsePlacementTest(extractJson(r.text), { rng: Math.random }) });
   return res.value;
 }

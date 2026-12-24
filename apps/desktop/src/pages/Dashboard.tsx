@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MathText } from '../ui/MathText';
 import { Link } from 'react-router';
 import { ArrowRight, BookOpen, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
@@ -226,7 +227,7 @@ export function PlanItemRow({ item, done, trackId, planId, trackTitle }: { item:
       {done ? <CheckCircle2 className="size-[22px] shrink-0 fill-brand-500 text-ink-850" /> : <Circle className="size-[22px] shrink-0 text-ink-500" strokeWidth={1.5} />}
       <div className="min-w-0 flex-1">
         <div className={cx('truncate text-[15px] font-medium', done && 'text-ink-400')}>
-          {item.title}
+          <MathText>{item.title}</MathText>
           {item.part && <span className="ml-1.5 text-xs text-ink-400">{t('(parte {n})', { n: item.part.index })}</span>}
         </div>
         <div className="mt-0.5 text-[13px] text-ink-400">{t(meta.label)} · {item.minutes} min{trackTitle ? ` · ${trackTitle}` : ''}</div>
@@ -283,7 +284,8 @@ function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: n
     : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
   return (
-    <div className="flex items-center gap-3" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
+    // No celular ocupa a linha inteira do quadro: em meia linha, ao lado do gatinho, o texto ficava espremido.
+    <div className="col-span-2 flex items-center gap-3 sm:col-span-1" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
       <Cat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} />
       <div>
         <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">

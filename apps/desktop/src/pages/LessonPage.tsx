@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
+import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
@@ -139,6 +141,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
         sessionId={timer.sessionId.current}
         onFinish={finish}
         header={<button aria-label={t('Sair')} onClick={exit} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+        tools={<ToolsDock titles={[view.tree.track.title, unit.title, lesson.title]} bodies={lesson.sections.map((s) => [s.body ?? '', s.formula ? `$${s.formula}$` : ''].join(' '))} lessonTitle={lesson.title} />}
       />
     );
 
@@ -184,7 +187,7 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
       <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-6 py-3 backdrop-blur-xl">
         <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{title}</div>
+          <div className="truncate text-sm font-semibold"><MathText>{title}</MathText></div>
           {subtitle && <div className="truncate text-xs text-ink-400">{subtitle}</div>}
         </div>
       </div>
@@ -240,7 +243,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         <div className="flex items-center gap-4 px-6 py-3">
           <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{lesson.title}</div>
+            <div className="truncate text-sm font-semibold"><MathText>{lesson.title}</MathText></div>
             <div className="truncate text-xs text-ink-400">{subtitle}</div>
           </div>
           {!toPrepare && steps.length > 0 && (
@@ -372,7 +375,7 @@ function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c
         </>
       ) : (
         <>
-          <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ?? t(KIND_LABEL[s.kind])}</h2>
+          <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ? <MathText>{title}</MathText> : t(KIND_LABEL[s.kind])}</h2>
           {s.kind === 'formula' && s.formula && <FormulaCard formula={s.formula} variables={s.variables ?? []} />}
           {s.body && <Markdown className="sq-lesson-text mt-4 text-[17px] leading-8">{s.body}</Markdown>}
           {s.kind === 'worked_example' && s.steps && <WorkedSteps steps={s.steps} />}

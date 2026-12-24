@@ -106,7 +106,8 @@ export function AiSettings() {
                     <button aria-label={t('Subir prioridade')} disabled={i === 0} onClick={() => move(i, -1)} className="text-ink-400 hover:text-ink-100 disabled:opacity-30"><ArrowUp className="size-3.5" /></button>
                     <button aria-label={t('Descer prioridade')} disabled={i === providers.data.length - 1} onClick={() => move(i, 1)} className="text-ink-400 hover:text-ink-100 disabled:opacity-30"><ArrowDown className="size-3.5" /></button>
                   </div>
-                  <div className="min-w-0 flex-1">
+                  {/* Largura mínima: sem ela, os botões da direita espremiam este texto numa coluna estreita. */}
+                  <div className="min-w-0 flex-[1_1_12rem]">
                     <div className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
                       <Badge>{builtin ? t('pronta, sem chave') : (info ? t(info.label) : p.kind)}</Badge>

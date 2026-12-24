@@ -185,3 +185,54 @@ test('cartão de Fórmula no iPhone: comando como código, fórmula cabe na tela
   await page.screenshot({ path: `${SHOTS}formula-iphone-se-bhaskara.png` });
   await ctx.close();
 });
+
+/**
+ * Texto espremido: frase longa numa coluna estreita (várias linhas de 1 ou 2 palavras), que aparece
+ * quando um botão ou selo ao lado toma a largura. Confere as telas no celular e no notebook,
+ * nos três idiomas (as traduções em inglês e espanhol costumam ser mais longas).
+ */
+async function squeezed(page: Page) {
+  return page.evaluate(() => {
+    const vw = window.innerWidth;
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll('#root *'))) {
+      const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+      if (own.length < 25) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const cs = getComputedStyle(el);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35;
+      const lines = Math.round(r.height / lh);
+      if (lines >= 3 && r.width < Math.min(150, vw * 0.4)) {
+        const chain: string[] = [];
+        for (let p: Element | null = el; p && chain.length < 3; p = p.parentElement) chain.push(`${p.tagName.toLowerCase()}.${(typeof p.className === 'string' ? p.className : '').split(' ').slice(0, 4).join('.')}`);
+        out.push(`${Math.round(r.width)}px ${lines} linhas "${own.slice(0, 50)}" ← ${chain.join(' < ')}`);
+      }
+    }
+    return out;
+  });
+}
+
+const TEXT_ROUTES = ['/', '/perfil', '/configuracoes', '/premium', '/turmas', '/social', '/estudar', '/redacao', '/enem', '/provas'];
+for (const lang of ['pt', 'en', 'es'] as const) {
+  for (const size of [{ name: 'iPhone SE', device: devices['iPhone SE (3rd gen)'] }, { name: 'notebook', device: { viewport: { width: 1280, height: 800 } } }]) {
+    test(`texto sem espremer (${lang}, ${size.name})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ ...size.device, baseURL: 'http://127.0.0.1:1420/' });
+      await ctx.addInitScript((l) => localStorage.setItem('sq-lang', l), lang);
+      const page = await ctx.newPage();
+      await page.goto('/');
+      await page.locator('input').first().fill('Ana');
+      await page.getByRole('button', { name: { pt: 'Começar', en: 'Start', es: 'Empezar' }[lang], exact: true }).click();
+      await page.waitForTimeout(500);
+      const all: string[] = [];
+      for (const route of TEXT_ROUTES) {
+        await page.goto(`#${route}`);
+        await page.waitForTimeout(600);
+        for (const s of await squeezed(page)) all.push(`${route}: ${s}`);
+      }
+      if (all.length) console.log(`[texto espremido ${lang} ${size.name}]\n` + all.join('\n'));
+      expect.soft(all, 'texto espremido numa coluna estreita').toEqual([]);
+      await ctx.close();
+    });
+  }
+}

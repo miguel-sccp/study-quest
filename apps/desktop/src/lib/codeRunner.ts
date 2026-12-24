@@ -1,6 +1,7 @@
 import type { AiRequest, AiRouter } from '@sq/core';
 import { cloud, cloudConfigured } from './cloud';
 import { t } from './i18n';
+import { inUserLang } from './aiLang';
 
 /**
  * Terminalzinho das lições de programação.
@@ -300,7 +301,7 @@ export function parseReview(text: string): { verdict: ReviewVerdict; feedback: s
 }
 
 export async function makeExercise(router: AiRouter, lang: CodeLang, lessonTitle: string, lessonText: string): Promise<string> {
-  const r = await router.chat('tutor', buildExerciseRequest(lang, lessonTitle, lessonText));
+  const r = await router.chat('tutor', inUserLang(buildExerciseRequest(lang, lessonTitle, lessonText)));
   return r.text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
@@ -308,11 +309,11 @@ export async function runCode(router: AiRouter, lang: CodeLang, code: string, in
   if (codeLang(lang).runsHere) return { ...(await runJavaScript(code, input)), where: 'app' };
   const remote = await runRemote(lang, code, input).catch((e) => { if (e instanceof RunError) throw e; return null; });
   if (remote) return remote;
-  const r = await router.chat('tutor', buildPredictRequest(lang, code, input));
+  const r = await router.chat('tutor', inUserLang(buildPredictRequest(lang, code, input), 'A saída do programa é a que ele imprime, sem traduzir; só a mensagem depois de ERRO: vai nesse idioma.'));
   return parsePredicted(r.text);
 }
 
 export async function reviewCode(router: AiRouter, opts: Parameters<typeof buildReviewRequest>[0]) {
-  const r = await router.chat('tutor', buildReviewRequest(opts));
+  const r = await router.chat('tutor', inUserLang(buildReviewRequest(opts), 'A primeira linha continua sendo só CERTO, QUASE ou ERRADO, em português.'));
   return parseReview(r.text);
 }

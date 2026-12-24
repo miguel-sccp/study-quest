@@ -203,16 +203,19 @@ function FramePicker() {
   const a = avatarFor(profile.avatar, unlocks.premium);
   return (
     <Field group label={t('Moldura')}>
-      <div role="radiogroup" aria-label={t('Moldura')} className="flex flex-wrap gap-3">
+      {/* Cartões deitados (moldura ao lado do texto): em pé, o "como ganhar" ficava espremido em várias linhas. */}
+      <div role="radiogroup" aria-label={t('Moldura')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {FRAMES.filter((f) => !HIDDEN_FRAMES.includes(f.id) || open.has(f.id)).map((f) => {
           const locked = !open.has(f.id);
           return (
             <button key={f.id} type="button" role="radio" aria-checked={current === f.id} disabled={locked} title={locked ? `${t(f.label)}: ${t(f.how)}` : t(f.label)}
               onClick={() => void save({ frame: f.id })}
-              className={cx('flex w-28 flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center text-xs', current === f.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700', locked ? 'opacity-45' : 'hover:bg-ink-800')}>
+              className={cx('flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm', current === f.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700', locked ? 'opacity-45' : 'hover:bg-ink-800')}>
               <AvatarView size={36} frame={f.id} label={t(f.label)} emoji={a.emoji} />
-              <span className="font-medium">{t(f.label)}</span>
-              {locked && <span className="flex items-center gap-1 text-[11px] text-ink-400"><Lock className="size-3" /> {t(f.how)}</span>}
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{t(f.label)}</span>
+                {locked && <span className="mt-0.5 flex items-start gap-1 text-xs text-ink-400"><Lock className="mt-0.5 size-3 shrink-0" /> {t(f.how)}</span>}
+              </span>
             </button>
           );
         })}

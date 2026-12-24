@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { inUserLang } from '../lib/aiLang';
+import { ESSAY_LANG_NOTE } from '../lib/enem';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BookOpen, Crown, Download, FileSpreadsheet, Flame, GraduationCap, Link2, Lock, PenLine, Plus, Sparkles, Trash2, Trophy } from 'lucide-react';
 import { buildEssayRequest, extractJson, parseEssayGrade, type EssayGrade } from '@sq/core';
@@ -313,7 +315,7 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
   });
   const correct = useMutation({
     mutationFn: async (c: GradeCell) => {
-      const res = await router.chat('essay', buildEssayRequest(activity.essayTheme ?? activity.title, c.essay ?? ''), { parse: (r) => parseEssayGrade(extractJson(r.text)) });
+      const res = await router.chat('essay', inUserLang(buildEssayRequest(activity.essayTheme ?? activity.title, c.essay ?? ''), ESSAY_LANG_NOTE), { parse: (r) => parseEssayGrade(extractJson(r.text)) });
       return { id: c.userId, g: res.value };
     },
     onSuccess: ({ id, g }) => setAiFor((m) => ({ ...m, [id]: g })),
@@ -547,7 +549,7 @@ function EssayModal({ activity, onClose }: { activity: Activity; onClose: () => 
     mutationFn: async () => {
       let ai: EssayGrade | null = null;
       try {
-        ai = (await router.chat('essay', buildEssayRequest(activity.essayTheme ?? activity.title, text), { parse: (r) => parseEssayGrade(extractJson(r.text)) })).value;
+        ai = (await router.chat('essay', inUserLang(buildEssayRequest(activity.essayTheme ?? activity.title, text), ESSAY_LANG_NOTE), { parse: (r) => parseEssayGrade(extractJson(r.text)) })).value;
       } catch {
         /* sem IA agora: entrega mesmo assim, o professor pode pedir a correção depois */
       }

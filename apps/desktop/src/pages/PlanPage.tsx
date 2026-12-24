@@ -9,6 +9,7 @@ import { useTrackView } from '../lib/queries';
 import { Button, Card, Field, Input, Progress, Ring, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 import { PlanItemRow } from './Dashboard';
 import { WEEKDAYS } from './Onboarding';
+import { coreText } from '../lib/coreText';
 import { fmtDate as fmtDay, t } from '../lib/i18n';
 
 export function PlanPage() {
@@ -212,7 +213,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
       <div className="mt-1 text-[11px] text-ink-400">{t('{pct}% do tempo disponível ocupado', { pct: Math.round(plan.load * 100) })}</div>
       {plan.messages.length > 0 && (
         <ul className="mt-4 space-y-2 text-sm">
-          {plan.messages.map((m, i) => <li key={i} className={cx('rounded-lg px-3 py-2', m.code === 'infeasible' || m.code === 'no_study_days' ? 'bg-danger-500/10 text-danger-400' : 'bg-ink-800 text-ink-300')}>{m.message}</li>)}
+          {plan.messages.map((m, i) => <li key={i} className={cx('rounded-lg px-3 py-2', m.code === 'infeasible' || m.code === 'no_study_days' ? 'bg-danger-500/10 text-danger-400' : 'bg-ink-800 text-ink-300')}>{coreText(m.message)}</li>)}
         </ul>
       )}
       {plan.suggestions.length > 0 && (
@@ -220,7 +221,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
           <div className="mb-2 text-sm font-semibold text-ink-200">{t('Para cumprir a meta original')}</div>
           <div className="space-y-1.5">
             {plan.suggestions.map((s, i) => (
-              <button key={i} onClick={() => onSuggestion(s)} className="w-full rounded-lg border border-ink-600 px-3 py-2 text-left text-sm hover:border-brand-500 hover:bg-brand-500/5">{s.message}</button>
+              <button key={i} onClick={() => onSuggestion(s)} className="w-full rounded-lg border border-ink-600 px-3 py-2 text-left text-sm hover:border-brand-500 hover:bg-brand-500/5">{coreText(s.message)}</button>
             ))}
           </div>
         </div>
@@ -315,7 +316,7 @@ function PlanView({ trackId, onEdit }: { trackId: string; onEdit: () => void }) 
       </div>
 
       {!bundle.plan.feasible && bundle.plan.messages.length > 0 && (
-        <Card className="border-xp-500/30 text-sm text-ink-300">{bundle.plan.messages.map((m, i) => <p key={i}>{m.message}</p>)}</Card>
+        <Card className="border-xp-500/30 text-sm text-ink-300">{bundle.plan.messages.map((m, i) => <p key={i}>{coreText(m.message)}</p>)}</Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

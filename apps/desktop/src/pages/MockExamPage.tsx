@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
@@ -12,6 +13,7 @@ import type { ReportTarget } from '../lib/questionReport';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Modal, Progress, Spinner, cx } from '../ui/kit';
 import type { MockConfig, MockResult } from './ExamsPage';
+import { coreText } from '../lib/coreText';
 import { t } from '../lib/i18n';
 
 /** Exam mode: no feedback until the end, optional countdown, then a full analysis. */
@@ -132,6 +134,7 @@ function MockRunner({ data }: { data: Data }) {
           <Link to="/provas" className="text-sm text-ink-400 hover:text-ink-100">{t('Sair')}</Link>
           <div className="min-w-0 flex-1 truncate text-sm font-semibold">{data.rec.name}</div>
           {left !== null && <span className={cx('flex items-center gap-1.5 font-mono text-sm font-semibold', left < 60_000 ? 'text-danger-400' : 'text-ink-200')}><Clock className="size-4" />{fmtClock(left)}</span>}
+          <ToolsDock titles={[data.rec.name]} bodies={questions.map((x) => x.prompt)} lessonTitle={data.rec.name} />
           <Button size="sm" variant="secondary" onClick={() => setConfirm(true)}><Flag className="size-4" /> {t('Entregar')}</Button>
         </div>
       </div>
@@ -232,7 +235,7 @@ function MockReport({ data }: { data: Data }) {
                 <Markdown>{tidyMath(q.prompt)}</Markdown>
                 {q.type === 'fill_blank' && <Markdown className="text-ink-200">{blankTemplateToMarkdown(q.template, q.blanks.length)}</Markdown>}
                 <div><b>{t('Resposta esperada:')}</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
-                {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{f}</p>)}
+                {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{coreText(f)}</p>)}
                 {q.explanation && <Markdown className="text-ink-300">{q.explanation}</Markdown>}
                 {q.sourceRefs[0]?.page && <p className="text-xs text-ink-400">{t('Fonte: material, p. {pagina}', { pagina: q.sourceRefs[0].page })}</p>}
               </div>
