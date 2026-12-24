@@ -9,6 +9,7 @@ import { App } from './App';
 import { applyTheme } from './lib/theme';
 import { installClickSounds } from './lib/sound';
 import { Splash, splashEnabled } from './ui/Splash';
+import { Snowfall } from './ui/Snowfall';
 
 applyTheme();
 installClickSounds();
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
         <ToastProvider>
           <HashRouter>
             <App />
+            <Snowfall />
             <Opening />
           </HashRouter>
         </ToastProvider>
