@@ -81,16 +81,23 @@ plano muda para Premium por 7 dias.
 
 ## 3. Criar os produtos na Kiwify
 
-Crie as assinaturas na Kiwify (o site mostra estes preços; mude em `PRICE` no
-`apps/site/index.html` se quiser outros):
+Crie as assinaturas na Kiwify (o app e o site mostram estes preços; mude em `PRICE` no
+`apps/site/index.html` e em `apps/desktop/src/lib/prices.ts` se quiser outros):
 
-| Produto | Mensal | Anual |
-|---|---|---|
-| Study Quest Premium | R$ 9,90 | R$ 79 |
-| Study Quest Professor | R$ 29 | R$ 239 |
+| Produto | Preço | Plano no app | Validade |
+|---|---|---|---|
+| Study Quest Premium (mensal) | R$ 19,90 por mês | Premium | 1 mês |
+| Study Quest Premium (anual) | R$ 149 por ano | Premium | 1 ano |
+| Study Quest Professor (mensal) | R$ 39,90 por mês | Professor | 1 mês |
+| Study Quest Professor (anual) | R$ 299 por ano | Professor | 1 ano |
 
-O nome do produto do professor precisa ter a palavra **professor**: é assim que o webhook sabe
-qual plano liberar.
+O nome do produto do professor precisa ter a palavra **professor** (maiúscula ou minúscula, em
+qualquer lugar do nome): é assim que o webhook sabe qual plano liberar. O resto do nome é livre.
+Os produtos do Premium **não** podem ter essa palavra no nome.
+
+A validade vem da Kiwify: o webhook usa a data da próxima cobrança que ela manda e soma 3 dias de
+folga. Se essa data não vier, usa a frequência da assinatura (anual = 366 dias, mensal = 31 dias).
+Por isso a cobrança precisa estar como **anual** nos produtos anuais.
 
 ## 4. Ligar o webhook
 
@@ -106,11 +113,21 @@ qual plano liberar.
    Se aparecer 401 ("Assinatura inválida"), o token do Supabase não é o mesmo da Kiwify. Se
    aparecer 503, falta o segredo `KIWIFY_TOKEN`.
 
-## 5. Colocar os links de compra no site
+## 5. Links de compra e ligar a venda no site
 
-Em `apps/site/index.html`, preencha `CHECKOUT` com os links `pay.kiwify.com.br/...` de cada
-produto. Enquanto um link estiver vazio, o botão mostra "Em breve". Ao fazer merge na `main`, o
-workflow **Site** publica a página de novo.
+Os 4 links da Kiwify já estão em `CHECKOUT` no `apps/site/index.html`:
+
+| Produto | Link |
+|---|---|
+| Premium mensal | https://pay.kiwify.com.br/n0H1ZPq |
+| Premium anual | https://pay.kiwify.com.br/FrEgO46 |
+| Professor mensal | https://pay.kiwify.com.br/kRd2kcN |
+| Professor anual | https://pay.kiwify.com.br/Yr4KmkN |
+
+Enquanto `VENDA_LIGADA = false` (no mesmo arquivo), os botões do site continuam abrindo o checkout de
+teste, que não cobra nada. Para ligar a venda: troque para `true`, faça merge na `main` (o workflow
+**Site** publica de novo) e desligue o Premium grátis (`update public.premium_config set free_enabled = false;`),
+para o app também mandar para o site de venda.
 
 ## 6. Publicar a função `ia` de novo
 

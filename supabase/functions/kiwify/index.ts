@@ -11,10 +11,10 @@
 //
 // Plano: produto com "professor" no nome vira plano 'professor'; o resto vira 'premium'.
 
+import { accessUntil, planOf, type Json } from './plan.ts';
+
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const DAY = 86_400_000;
-const GRACE_DAYS = 3; // folga para o pagamento da renovação cair
 
 const ok = (body: unknown = { ok: true }, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -40,27 +40,6 @@ function sameText(a: string, b: string): boolean {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
-}
-
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-
-function date(v: unknown): number | null {
-  const t = typeof v === 'string' ? Date.parse(v) : NaN;
-  return Number.isFinite(t) ? t : null;
-}
-
-/** Até quando vale o acesso pago nesta compra/renovação. */
-export function accessUntil(e: Json, now = Date.now()): number {
-  const explicit = date(e.customer_access?.access_until) ?? date(e.Subscription?.next_payment);
-  if (explicit && explicit > now) return explicit + GRACE_DAYS * DAY;
-  const freq = String(e.Subscription?.plan?.frequency ?? e.plan?.frequency ?? '').toLowerCase();
-  const days = /annual|year|anual/.test(freq) ? 366 : /semi/.test(freq) ? 183 : /quarter|trimes/.test(freq) ? 92 : 31;
-  return now + (days + GRACE_DAYS) * DAY;
-}
-
-export function planOf(e: Json): 'premium' | 'professor' {
-  const name = [e.Product?.product_name, e.Product?.name, e.Subscription?.plan?.name, e.plan?.name].filter(Boolean).join(' ');
-  return /professor/i.test(name) ? 'professor' : 'premium';
 }
 
 Deno.serve(async (request) => {

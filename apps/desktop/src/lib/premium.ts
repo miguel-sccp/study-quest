@@ -164,6 +164,11 @@ export async function openPremiumSite(): Promise<void> {
     window.location.hash = '#/premium/assinar';
     return;
   }
+  await openSaleSite();
+}
+
+/** Abre a seção de planos do site de venda (Kiwify), sem passar pelo checkout de teste. */
+export async function openSaleSite(): Promise<void> {
   if (isTauri) {
     const { openUrl } = await import('@tauri-apps/plugin-opener');
     await openUrl(PREMIUM_SITE_URL);

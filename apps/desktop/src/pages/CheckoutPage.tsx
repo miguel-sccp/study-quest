@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CreditCard, Crown, FlaskConical, QrCode, Wallet } from 'lucide-react';
 import { useSession } from '../lib/cloud';
-import { claimFreePremium, usePremiumOffer, useRefreshPremium } from '../lib/premium';
+import { claimFreePremium, openSaleSite, usePremiumOffer, useRefreshPremium } from '../lib/premium';
 import { BRAND_LABEL, brl, cardBrand, cardRequired, checkoutErrors, EMPTY_CHECKOUT, PLANS, SAMPLE_CHECKOUT, TEACHER_PLANS, type CheckoutForm, type PayMethod } from '../lib/checkout';
 import { useQuery } from '@tanstack/react-query';
 import { claimFreeTeacher, teacherOffer } from '../lib/teacherPlan';
@@ -66,7 +66,13 @@ export function CheckoutPage() {
   if (offer.data && !offer.data.free) {
     return (
       <div className="mx-auto max-w-xl px-4 py-8">
-        <Card className="p-6 text-sm text-ink-300">{t('O checkout de teste está desligado.')} <Link to="/premium" className="text-brand-400 underline">{t('Voltar ao Premium')}</Link></Card>
+        <Card className="space-y-4 p-6 text-sm text-ink-300">
+          <p>{t('O checkout de teste está desligado.')} {t('A assinatura agora é feita no site, com o mesmo e-mail da sua conta.')}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => void openSaleSite()}><Crown className="size-4" /> {t('Assinar no site')}</Button>
+            <Link to="/premium" className="text-brand-400 underline">{t('Voltar ao Premium')}</Link>
+          </div>
+        </Card>
       </div>
     );
   }
