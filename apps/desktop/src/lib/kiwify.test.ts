@@ -1,20 +1,10 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { accessUntil, planOf } from '../../../../supabase/functions/kiwify/plan';
 
-// Testa o webhook da Kiwify (supabase/functions/kiwify), que roda no Deno: aqui o Deno é de mentira.
-// O caminho fica numa variável para o typecheck do app não entrar no código do Deno.
-type Hook = {
-  planOf: (e: Record<string, unknown>) => 'premium' | 'professor';
-  accessUntil: (e: Record<string, unknown>, now?: number) => number;
-};
-const WEBHOOK = '../../../../supabase/functions/kiwify/index.ts';
+// Regras do webhook da Kiwify (supabase/functions/kiwify): qual plano libera e até quando.
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-24T12:00:00Z');
-let hook: Hook;
-
-beforeAll(async () => {
-  (globalThis as Record<string, unknown>).Deno = { env: { get: () => 'teste' }, serve: () => undefined };
-  hook = (await import(/* @vite-ignore */ WEBHOOK)) as Hook;
-});
+const hook = { planOf, accessUntil };
 
 const compra = (produto: string, plano: string, frequency: string, next?: string) => ({
   Product: { product_name: produto },
