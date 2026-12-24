@@ -1,8 +1,11 @@
 # Changelog
 
-## Próxima versão: tema de Natal
+## Próxima versão: tema de Natal e idiomas
 
 ### Adicionado
+- App em português, inglês e espanhol. Em Configurações → Idioma o aluno escolhe; o padrão é o idioma do sistema (outros idiomas caem no português). Datas e números seguem o idioma; preços continuam em reais. As lições, o banco de questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil. O tutor da IA explica no idioma escolhido.
+- Traduções feitas por IA, sem revisão humana ainda. Os textos ficam em `apps/desktop/src/locales/en.json` e `es.json` (português → tradução); um teste falha se faltar alguma frase. Para conferir: `node apps/desktop/scripts/i18n-extract.mjs --check`.
+- Site: página principal em português, inglês e espanhol, com seletor PT/EN/ES no menu do topo (segue o idioma do navegador).
 - Tema de Natal: o gatinho (o da ofensiva e o da abertura, em todas as raças) ganha gorrinho vermelho e cachecol verde, e uma neve leve cai por cima do app inteiro (computador, Android e navegador). A neve não pega clique, fica atrás das janelas e avisos, usa menos flocos no celular e some para quem pediu menos movimento no sistema.
 - Liga sozinho de 1º de dezembro até 6 de janeiro. Para desligar antes, trocar `CHRISTMAS_THEME` para `'off'` em `apps/desktop/src/lib/season.ts`.
 
