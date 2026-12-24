@@ -8,6 +8,9 @@
 - Moderação → Questões reportadas: as questões que os alunos reportaram com motivo, já separadas pela IA (Conferir, IA discorda, IA achou problema, IA resolveu). O moderador marca como revista.
 - Banco: tabela `plan_changes` (guarda o plano antigo antes de cada troca) e funções `set_my_plan`, `owner_*`, `list_question_reports`, `review_question_report`. Tudo conferido no servidor: quem não é moderador ou dono recebe erro.
 
+### Corrigido
+- Som de abertura atrasado no iPhone (site): o Safari só libera o som no primeiro toque, e a abertura saía nessa hora, com a tela inicial já aberta. Agora ela toca junto com o gatinho quando o navegador deixa e fica muda quando não deixa. O som também é liberado no primeiro toque, clique ou tecla, para os cliques tocarem logo.
+
 ## Não lançado: cartão de Fórmula no celular
 
 ### Corrigido
