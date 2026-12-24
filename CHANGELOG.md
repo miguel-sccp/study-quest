@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.7 alfa (24/12/2026): venda ligada, IA no seu idioma, ferramentas nos exercícios e tela de descanso
+
+### Adicionado
+- Venda pela Kiwify ligada: Premium mensal R$ 19,90, Premium anual R$ 149, Professor mensal R$ 39,90 e Professor anual R$ 299 (novo). O Premium e o Professor grátis foram desligados para quem ainda não tinha ativado; quem ativou continua até a data que tinha.
+- Botão Ferramentas durante os exercícios (lição, desafio, revisão, simulados e Simulado ENEM), no celular e no computador. No simulado da turma, o professor pode bloquear as ferramentas (liberado por padrão).
+- A IA responde no idioma escolhido (inglês ou espanhol) também na correção da redação, no terminal de código, nas trilhas por tema, no teste de nível e na resposta da denúncia de questão. As mensagens do planejador e da correção das respostas aparecem traduzidas.
+- Tela de descanso: depois de 1 minuto sem mexer, aparece a logo com o gatinho dormindo em cima. Qualquer toque, clique ou tecla volta para a mesma tela. Não abre em lição, exercícios, revisão, simulados, ENEM e Redação.
+- Fórmulas desenhadas nos títulos de lição, etapa, unidade e no plano de hoje.
+
+### Corrigido
+- Com a venda ligada, o botão Assinar Professor do app levava a uma tela sem saída; agora mostra "Assinar no site".
+- Texto espremido nas molduras do perfil, na linha da IA em Configurações e no quadro de ofensiva do Início no celular.
+
 ## 0.2.6 alfa (24/12/2026): tema de Natal e idiomas
 
 ### Adicionado
