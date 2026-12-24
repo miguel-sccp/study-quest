@@ -109,6 +109,18 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.goto('#/biblioteca');
   await expect(page.getByText('slides', { exact: true }).first()).toBeVisible();
 
+  // Idioma: trocar para inglês e espanhol muda as telas na hora; voltar ao português.
+  await page.goto('#/configuracoes');
+  await page.getByLabel('Idioma do app').selectOption('en');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await page.getByLabel('App language').selectOption('es');
+  await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
+  await page.getByLabel('Idioma de la app').selectOption('pt');
+  await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
