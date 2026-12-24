@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.8 alfa (24/12/2026): tela cheia no computador
+
+### Adicionado
+- Tela cheia no app de Windows e Linux: F11 liga e desliga, Esc sai, e há a opção "Tela cheia" em Configurações → Aparência e sons. O app lembra a escolha e abre do mesmo jeito da próxima vez. No Mac fica para a próxima versão.
+
+### Corrigido
+- No iPhone, o botão de assinar o Premium leva ao site de venda (antes abria a tela de checkout de teste).
+
 ## 0.2.7 alfa (24/12/2026): venda ligada, IA no seu idioma, ferramentas nos exercícios e tela de descanso
 
 ### Adicionado

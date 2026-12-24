@@ -1,5 +1,6 @@
 import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSoundsOn } from '../lib/sound';
+import { fullscreenSupported, useFullscreen } from '../lib/fullscreen';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Cloud, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENTS, useTheme, type ThemeChoice } from '../lib/theme';
@@ -96,6 +97,19 @@ function SoundsSetting() {
   );
 }
 
+function FullscreenSetting() {
+  const [on, setOn] = useFullscreen();
+  return (
+    <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 border-t border-ink-700 pt-4">
+      <span>
+        <span className="block text-sm font-medium">{t('Tela cheia')}</span>
+        <span className="block text-xs text-ink-400">{t('O app ocupa a tela toda. Atalho: F11 liga e desliga, Esc sai.')}</span>
+      </span>
+      <input type="checkbox" role="switch" aria-label={t('Tela cheia')} checked={on} onChange={(e) => setOn(e.target.checked)} className="size-5 accent-[var(--color-brand-500)]" />
+    </label>
+  );
+}
+
 function AppearanceSettings() {
   const { choice, setChoice, accent, setAccent } = useTheme();
   const premium = !!usePlan();
@@ -134,6 +148,7 @@ function AppearanceSettings() {
         </div>
         <CatBreedPicker />
         <SoundsSetting />
+        {fullscreenSupported && <FullscreenSetting />}
       </Card>
     </section>
   );
