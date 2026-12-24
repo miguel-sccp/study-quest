@@ -124,6 +124,8 @@ export function usePremiumOffer() {
     enabled: cloudConfigured,
     staleTime: 5 * 60_000,
     initialData: freeModeCached() ? { free: true, days: 30 } : undefined,
+    // O valor guardado no aparelho pode estar velho (ex.: a venda foi ligada depois): busca de novo na hora.
+    initialDataUpdatedAt: 0,
     queryFn: async (): Promise<PremiumOffer> => {
       const { data, error } = await cloud().from('premium_config').select('free_enabled, free_days').maybeSingle();
       const row = data as { free_enabled: boolean; free_days: number } | null;
@@ -157,23 +159,45 @@ export async function claimFreePremium(): Promise<{ plan: PremiumPlan; until: st
 
 /**
  * Botões "Assinar/Torne-se Premium" do app. Com o modo de teste ligado, abre o checkout de teste do próprio app
- * (CheckoutPage, que não cobra nada); senão, abre o site de venda no navegador (app instalado) ou numa aba nova (web).
+ * (CheckoutPage, que não cobra nada); senão, abre o site de venda (no navegador do sistema no app instalado, na mesma aba na web).
  */
 export async function openPremiumSite(): Promise<void> {
-  if (freeModeCached()) {
+  if (await freeModeNow()) {
     window.location.hash = '#/premium/assinar';
     return;
   }
   await openSaleSite();
 }
 
-/** Abre a seção de planos do site de venda (Kiwify), sem passar pelo checkout de teste. */
+/** Pergunta ao servidor se o Premium grátis está ligado; sem resposta, usa o último valor guardado. */
+async function freeModeNow(): Promise<boolean> {
+  if (!cloudConfigured) return freeModeCached();
+  try {
+    const { data, error } = await cloud().from('premium_config').select('free_enabled').maybeSingle();
+    if (error) return freeModeCached();
+    const free = !!(data as { free_enabled?: boolean } | null)?.free_enabled;
+    try {
+      localStorage.setItem(FREE_KEY, free ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+    return free;
+  } catch {
+    return freeModeCached();
+  }
+}
+
+/**
+ * Abre a seção de planos do site de venda (Kiwify), sem passar pelo checkout de teste.
+ * No navegador abre na mesma aba: o iPhone (Safari e app na tela de início) ignora janela nova
+ * aberta pelo app, e o site é do mesmo endereço do app.
+ */
 export async function openSaleSite(): Promise<void> {
   if (isTauri) {
     const { openUrl } = await import('@tauri-apps/plugin-opener');
     await openUrl(PREMIUM_SITE_URL);
   } else {
-    window.open(PREMIUM_SITE_URL, '_blank', 'noopener');
+    window.location.assign(PREMIUM_SITE_URL);
   }
 }
 
