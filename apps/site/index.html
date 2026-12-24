@@ -131,7 +131,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
 .contact .head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
 .contact .head .sq-cat{width:64px;height:64px;flex:none}
 .contact .head h2{margin:0}
-.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
 .chan a{display:flex;gap:16px;align-items:center;padding:22px;border-radius:20px;border:1px solid var(--line);text-decoration:none;background:var(--card)}
 .chan a:hover{border-color:var(--g)}
 .chan a svg{flex:none}
@@ -364,20 +364,24 @@ nav .links a.nav-cta{font-size:15px}
   $('ba').addEventListener('click', () => show(true));
   show(false);
   // Contato: preencha o que quiser mostrar. Vazio = o canal não aparece. Tudo vazio = "em breve".
-  // email: 'nome@dominio.com' · instagram: 'usuario' (sem @) · whatsapp: só números com DDI 55 e DDD
-  const CONTATO = { email: 'miguel.reis@hotmail.com.br', instagram: '', whatsapp: '5511989393895' };
+  // email: 'nome@dominio.com' · instagram/tiktok: 'usuario' (sem @) · whatsapp: só números com DDI 55 e DDD
+  // (o Instagram, o TikTok e o WhatsApp também ficam na constante REDES de links/index.html)
+  const CONTATO = { email: 'miguel.reis@hotmail.com.br', instagram: 'study_questbr', tiktok: 'study_quest', whatsapp: '5511989393895' };
   {
     const ico = {
       email: '<path d="M3 6.5h18v11H3z" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/><path d="m3.5 7 8.5 6.5L20.5 7" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/>',
       instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.2" fill="#1fa463"/>',
+      tiktok: '<path d="M14 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/><path d="M14 3.5c.4 2.6 2.1 4.2 4.7 4.4" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/>',
       whatsapp: '<path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.4 18.6z" fill="none" stroke="#1fa463" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.3 8.6c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.4.9 1.2 1.7 2.1 2.1l.6-.5c.2-.1.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .6-.6.9-.6.3-1.8.4-3.5-.9-1.7-1.3-2.7-2.8-2.9-3.8-.1-.9.1-1.5.4-2z" fill="#1fa463"/>'
     };
     const canais = [];
     const email = String(CONTATO.email || '').trim();
     const insta = String(CONTATO.instagram || '').trim().replace(/^@/, '');
+    const tiktok = String(CONTATO.tiktok || '').trim().replace(/^@/, '');
     const zap = String(CONTATO.whatsapp || '').replace(/\D/g, '');
     if (email) canais.push(['email', 'E-mail', email, 'mailto:' + email]);
     if (insta) canais.push(['instagram', 'Instagram', '@' + insta, 'https://instagram.com/' + encodeURIComponent(insta)]);
+    if (tiktok) canais.push(['tiktok', 'TikTok', '@' + tiktok, 'https://www.tiktok.com/@' + encodeURIComponent(tiktok)]);
     // Mostra o número no formato (11) 98939-3895 quando é celular do Brasil; senão, "Mandar mensagem".
     const zapTexto = /^55\d{11}$/.test(zap) ? '(' + zap.slice(2, 4) + ') ' + zap.slice(4, 9) + '-' + zap.slice(9) : 'Mandar mensagem';
     if (zap) canais.push(['whatsapp', 'WhatsApp', zapTexto, 'https://wa.me/' + zap]);
