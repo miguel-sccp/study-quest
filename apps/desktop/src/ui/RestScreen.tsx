@@ -9,7 +9,7 @@ import { t } from '../lib/i18n';
 
 /**
  * Tela de descanso: depois de 1 minuto sem mexer, a logo do Study Quest aparece grande com o gatinho
- * dormindo em cima (respirando e soltando "Zzz"; de gorrinho no Natal). Tocar, clicar, mexer o mouse ou
+ * dormindo em cima (respirando e soltando "Zzz"; de gorrinho no Natal), sem nenhum texto na tela. Tocar, clicar, mexer o mouse ou
  * apertar uma tecla volta para a mesma tela, do jeito que estava. Não abre em lição, exercício, revisão,
  * simulado, ENEM e redação (ver lib/rest.ts).
  */
@@ -55,8 +55,6 @@ export function RestScreen({ onWake }: { onWake: () => void }) {
             <Logo size={1} />
           </div>
         </div>
-        <div className="mt-7 text-[clamp(28px,7vw,40px)] font-bold tracking-[-0.03em] text-ink-100">Study Quest</div>
-        <div className="mt-2 text-[14px] text-ink-400">{t('Toque na tela ou aperte uma tecla para voltar')}</div>
       </div>
     </div>
   );
