@@ -113,11 +113,21 @@ Por isso a cobrança precisa estar como **anual** nos produtos anuais.
    Se aparecer 401 ("Assinatura inválida"), o token do Supabase não é o mesmo da Kiwify. Se
    aparecer 503, falta o segredo `KIWIFY_TOKEN`.
 
-## 5. Colocar os links de compra no site
+## 5. Links de compra e ligar a venda no site
 
-Em `apps/site/index.html`, preencha `CHECKOUT` com os links `pay.kiwify.com.br/...` de cada
-produto. Enquanto um link estiver vazio, o botão mostra "Em breve". Ao fazer merge na `main`, o
-workflow **Site** publica a página de novo.
+Os 4 links da Kiwify já estão em `CHECKOUT` no `apps/site/index.html`:
+
+| Produto | Link |
+|---|---|
+| Premium mensal | https://pay.kiwify.com.br/n0H1ZPq |
+| Premium anual | https://pay.kiwify.com.br/FrEgO46 |
+| Professor mensal | https://pay.kiwify.com.br/kRd2kcN |
+| Professor anual | https://pay.kiwify.com.br/Yr4KmkN |
+
+Enquanto `VENDA_LIGADA = false` (no mesmo arquivo), os botões do site continuam abrindo o checkout de
+teste, que não cobra nada. Para ligar a venda: troque para `true`, faça merge na `main` (o workflow
+**Site** publica de novo) e desligue o Premium grátis (`update public.premium_config set free_enabled = false;`),
+para o app também mandar para o site de venda.
 
 ## 6. Publicar a função `ia` de novo
 

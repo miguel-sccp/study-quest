@@ -238,7 +238,7 @@ nav .links a.fit-hide{display:none}
       <a class="btn sec" id="cr" href="#">Assinar Professor</a>
     </div>
   </div>
-  <p class="note" data-i18n="planos.note">Por enquanto o Premium e o plano Professor estão em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
+  <p class="note" id="nota-teste" data-i18n="planos.note">Por enquanto o Premium e o plano Professor estão em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.</p>
   <p class="note langnote" data-i18n="lang.note" hidden></p>
 </div></section>
 
@@ -521,9 +521,16 @@ nav .links a.fit-hide{display:none}
   const t = (k) => (I18N[lang] && k in I18N[lang] ? I18N[lang][k] : I18N.pt[k]);
   const fill = (k, p) => t(k).replace('{p}', p);
 
-  // Cole aqui os links de checkout dos produtos criados na Kiwify (pay.kiwify.com.br/...). Vazio = botão "Em breve".
-  const CHECKOUT = { premiumMensal: '', premiumAnual: '', professorMensal: '', professorAnual: '' };
-  // Enquanto não há link da Kiwify, "Assinar Premium" abre o checkout de TESTE do app no navegador (não cobra nada).
+  // VENDA DESLIGADA: todo "Assinar" abre o checkout de TESTE do app no navegador (não cobra nada).
+  // Para ligar a venda (veja PREMIUM.md), troque VENDA_LIGADA para true: os botões passam a abrir a Kiwify.
+  const VENDA_LIGADA = false;
+  // Links de checkout dos produtos da Kiwify. Com a venda ligada, link vazio = botão "Em breve".
+  const CHECKOUT = {
+    premiumMensal: 'https://pay.kiwify.com.br/n0H1ZPq',
+    premiumAnual: 'https://pay.kiwify.com.br/FrEgO46',
+    professorMensal: 'https://pay.kiwify.com.br/kRd2kcN',
+    professorAnual: 'https://pay.kiwify.com.br/Yr4KmkN',
+  };
   const TEST_CHECKOUT = { premium: 'app/#/premium/assinar', professor: 'app/#/premium/assinar?plano=professor' };
   // Preços: troque aqui (e em apps/desktop/src/lib/prices.ts, o app). a: null = sem plano anual.
   const PRICE = { premium: { m: 19.9, a: 149 }, professor: { m: 39.9, a: 299 } };
@@ -545,9 +552,10 @@ nav .links a.fit-hide{display:none}
       const yr = annual && v.a != null;
       $(p).innerHTML = yr ? brl(v.a) + ' <small>' + t('plan.perYear') + '</small>' : brl(v.m) + ' <small>' + t('plan.perMonth') + '</small>';
       $(a).textContent = yr ? fill('plan.worksOut', brl(Math.round((v.a / 12) * 100) / 100)) : v.a != null ? fill('plan.orYear', brl(v.a)) : (k === 'professor' ? t('plan.profAnnual') : '');
-      link($(c), CHECKOUT[k + (yr ? 'Anual' : 'Mensal')] || TEST_CHECKOUT[k], label);
+      link($(c), VENDA_LIGADA ? CHECKOUT[k + (yr ? 'Anual' : 'Mensal')] : TEST_CHECKOUT[k], label);
     }
   }
+  if (VENDA_LIGADA) $('nota-teste').hidden = true;
   $('bm').addEventListener('click', () => show(false));
   $('ba').addEventListener('click', () => show(true));
   // Contato: preencha o que quiser mostrar. Vazio = o canal não aparece. Tudo vazio = "em breve".
