@@ -2,17 +2,19 @@ import { useId } from 'react';
 import type { CatBreed } from '../lib/catBreeds';
 import { cx } from './kit';
 import { t } from '../lib/i18n';
+import { isChristmasSeason } from '../lib/season';
 
 /**
  * Gatinho 2D do Study Quest (estilo desenho, traço escuro): dorme enrolado na almofada e,
  * com awake, levanta a cabeça, abre os olhos e mostra as cores da raça.
  * startFur: cor enquanto dorme (o gato padrão dorme preto ou branco e acorda laranja).
+ * No tema de Natal (lib/season.ts) ganha gorrinho e cachecol, que acompanham a cabeça.
  */
 const LINE = '#2A2238';
 const ROSA = '#FF8FAB';
 
-export function SleepyCat({ breed, awake, startFur, size = 160, className, title }: {
-  breed: CatBreed; awake: boolean; startFur?: string; size?: number; className?: string; title?: string;
+export function SleepyCat({ breed, awake, startFur, size = 160, className, title, festive = isChristmasSeason() }: {
+  breed: CatBreed; awake: boolean; startFur?: string; size?: number; className?: string; title?: string; festive?: boolean;
 }) {
   const uid = useId().replace(/:/g, '');
   const fur = awake || !startFur ? breed.fur : startFur;
@@ -98,6 +100,19 @@ export function SleepyCat({ breed, awake, startFur, size = 160, className, title
         <path d="M-8 18 L8 18 L0 27 Z" fill={ROSA} />
         <path d="M0 27 C-2 36 -12 38 -16 32 M0 27 C2 36 12 38 16 32" fill="none" stroke={LINE} strokeWidth="4" strokeLinecap="round" />
         <path d="M-58 22 L-100 12 M-58 25 L-100 22 M58 22 L100 12 M58 25 L100 22" stroke={breed.points || fur === '#2E2D3A' ? '#D8D2EA' : LINE} strokeWidth="3" strokeLinecap="round" />
+        {festive && (
+          <g className="sq-xmas" aria-hidden>
+            {/* Cachecol: volta no pescoço e uma ponta caída */}
+            <path d="M18 74 L46 70 L54 124 L26 128 Z" fill="#1f8a4c" stroke={LINE} strokeWidth="5" strokeLinejoin="round" />
+            <path d="M23 94 L49 90 M26 110 L52 106" stroke="#F1FAEE" strokeWidth="6" />
+            <path d="M-70 46 C-34 74 34 74 70 46 L72 70 C34 100 -34 100 -72 70 Z" fill="#1f8a4c" stroke={LINE} strokeWidth="5" strokeLinejoin="round" />
+            <path d="M-44 63 L-46 82 M0 71 L0 90 M44 63 L46 82" stroke="#F1FAEE" strokeWidth="6" strokeLinecap="round" />
+            {/* Gorrinho: corpo vermelho caído para a direita, aba branca e pompom */}
+            <path d="M-56 -60 C-50 -118 0 -148 52 -134 C82 -126 104 -104 114 -78 C98 -92 82 -98 68 -94 C68 -82 64 -70 60 -60 Z" fill="#E63946" stroke={LINE} strokeWidth="6" strokeLinejoin="round" />
+            <rect x="-66" y="-74" width="134" height="26" rx="13" fill="#F8F9FA" stroke={LINE} strokeWidth="6" />
+            <circle cx="114" cy="-78" r="15" fill="#F8F9FA" stroke={LINE} strokeWidth="6" />
+          </g>
+        )}
       </g>
       {/* Patinhas */}
       {[350, 400].map((px) => (

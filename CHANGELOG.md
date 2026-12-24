@@ -1,5 +1,11 @@
 # Changelog
 
+## Próxima versão: tema de Natal
+
+### Adicionado
+- Tema de Natal: o gatinho (o da ofensiva e o da abertura, em todas as raças) ganha gorrinho vermelho e cachecol verde, e uma neve leve cai por cima do app inteiro (computador, Android e navegador). A neve não pega clique, fica atrás das janelas e avisos, usa menos flocos no celular e some para quem pediu menos movimento no sistema.
+- Liga sozinho de 1º de dezembro até 6 de janeiro. Para desligar antes, trocar `CHRISTMAS_THEME` para `'off'` em `apps/desktop/src/lib/season.ts`.
+
 ## 0.2.5 alfa (24/12/2026): moderadores, troca de plano e som de abertura
 
 ### Adicionado

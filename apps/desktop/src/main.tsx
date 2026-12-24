@@ -10,6 +10,7 @@ import { applyTheme } from './lib/theme';
 import { installClickSounds } from './lib/sound';
 import { Splash, splashEnabled } from './ui/Splash';
 import { initLang, useLang } from './lib/i18n';
+import { Snowfall } from './ui/Snowfall';
 
 applyTheme();
 installClickSounds();
@@ -36,6 +37,7 @@ void initLang().then(() => createRoot(document.getElementById('root')!).render(
         <ToastProvider>
           <HashRouter>
             <Localized />
+            <Snowfall />
             <Opening />
           </HashRouter>
         </ToastProvider>
