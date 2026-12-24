@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router';
+import { MathText } from '../ui/MathText';
 import { Check, ChevronLeft, ChevronRight, Lock, Swords, CalendarRange } from 'lucide-react';
 import { fmtMin, masteryLabel, unitMastery, type Lesson, type LessonProgressStatus } from '@sq/core';
 import { useTrackView } from '../lib/queries';
@@ -49,7 +50,7 @@ export function TrackPage() {
               <div className="mb-3 flex items-end justify-between gap-4">
                 <div className="min-w-0">
                   <div className="text-[13px] text-ink-400">{t('Unidade {n}', { n: ui + 1 })} · {hasConcepts ? t('domínio {nivel}', { nivel: t(masteryLabel(m)).toLowerCase() }) : t('{done} de {total}', { done: unitDone, total: uv.lessons.length })}</div>
-                  <h2 className={cx('truncate text-[20px] font-semibold tracking-tight', !unlocked && 'text-ink-400')}>{uv.unit.title}</h2>
+                  <h2 className={cx('truncate text-[20px] font-semibold tracking-tight', !unlocked && 'text-ink-400')}><MathText>{uv.unit.title}</MathText></h2>
                 </div>
                 {unlocked && unitDone > 0 && (
                   <Link to={`/praticar/unidade?unit=${uv.unit.id}&track=${tree.track.id}&kind=practice`}>
@@ -86,7 +87,7 @@ function LessonRow({ index, lesson, status, best }: { index: number; lesson: Les
     <div className={cx('flex items-center gap-4 px-4 py-3.5', status !== 'locked' && 'transition-colors hover:bg-ink-800', status === 'available' && 'bg-brand-500/[0.04]')}>
       {marker}
       <div className="min-w-0 flex-1">
-        <div className={cx('truncate text-[15px] font-medium', status === 'locked' && 'text-ink-400')}>{lesson.title}</div>
+        <div className={cx('truncate text-[15px] font-medium', status === 'locked' && 'text-ink-400')}><MathText>{lesson.title}</MathText></div>
         <div className="mt-0.5 text-[13px] text-ink-400">
           {t(KIND_LABEL[lesson.kind])} · {t('{n} min', { n: lesson.estMinutes })}
           {best !== undefined && best > 0 && <> · {t('melhor resultado {pct}%', { pct: Math.round(best * 100) })}</>}

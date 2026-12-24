@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MathText } from '../ui/MathText';
 import { Link } from 'react-router';
 import { ArrowRight, BookOpen, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
@@ -226,7 +227,7 @@ export function PlanItemRow({ item, done, trackId, planId, trackTitle }: { item:
       {done ? <CheckCircle2 className="size-[22px] shrink-0 fill-brand-500 text-ink-850" /> : <Circle className="size-[22px] shrink-0 text-ink-500" strokeWidth={1.5} />}
       <div className="min-w-0 flex-1">
         <div className={cx('truncate text-[15px] font-medium', done && 'text-ink-400')}>
-          {item.title}
+          <MathText>{item.title}</MathText>
           {item.part && <span className="ml-1.5 text-xs text-ink-400">{t('(parte {n})', { n: item.part.index })}</span>}
         </div>
         <div className="mt-0.5 text-[13px] text-ink-400">{t(meta.label)} · {item.minutes} min{trackTitle ? ` · ${trackTitle}` : ''}</div>
