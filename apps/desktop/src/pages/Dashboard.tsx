@@ -283,7 +283,8 @@ function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: n
     : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
   return (
-    <div className="flex items-center gap-3" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
+    // No celular ocupa a linha inteira do quadro: em meia linha, ao lado do gatinho, o texto ficava espremido.
+    <div className="col-span-2 flex items-center gap-3 sm:col-span-1" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
       <Cat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} />
       <div>
         <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
