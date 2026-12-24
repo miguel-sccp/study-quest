@@ -1,4 +1,5 @@
 import { cloud, cloudError } from './cloud';
+import { fmtNum, t, tk } from './i18n';
 
 /**
  * Plano Professor (0.2.3): atividades com nota por bimestre, boletim, banco de aulas, ranking da turma,
@@ -7,25 +8,31 @@ import { cloud, cloudError } from './cloud';
  */
 
 export type ActivityKind = 'tarefa' | 'trabalho' | 'prova' | 'simulado' | 'redacao' | 'aula' | 'outro';
+/** Rótulos marcados com tk(): na tela, t(k.label). O id é o que vai para o servidor. */
 export const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
-  { id: 'tarefa', label: 'Tarefa' },
-  { id: 'trabalho', label: 'Trabalho' },
-  { id: 'prova', label: 'Prova' },
-  { id: 'simulado', label: 'Simulado' },
-  { id: 'redacao', label: 'Redação' },
-  { id: 'aula', label: 'Aula' },
-  { id: 'outro', label: 'Outro' },
+  { id: 'tarefa', label: tk('Tarefa') },
+  { id: 'trabalho', label: tk('Trabalho') },
+  { id: 'prova', label: tk('Prova') },
+  { id: 'simulado', label: tk('Simulado') },
+  { id: 'redacao', label: tk('Redação') },
+  { id: 'aula', label: tk('Aula') },
+  { id: 'outro', label: tk('Outro') },
 ];
-export const kindLabel = (k: ActivityKind) => ACTIVITY_KINDS.find((x) => x.id === k)?.label ?? 'Atividade';
+export const kindLabel = (k: ActivityKind) => {
+  const found = ACTIVITY_KINDS.find((x) => x.id === k);
+  return found ? t(found.label) : t('Atividade');
+};
 export const TERMS = [1, 2, 3, 4] as const;
-export const termLabel = (t: number) => `${t}º bimestre`;
+export const termLabel = (term: number) => t('{n}º bimestre', { n: term });
 
 export type Engagement = 'empenhado' | 'nao_empenhado' | 'sem_opiniao';
-export const ENGAGEMENT_LABEL: Record<Engagement, string> = { empenhado: 'Empenhado', nao_empenhado: 'Não empenhado', sem_opiniao: 'Sem opinião' };
+/** Marcados com tk(): na tela, t(ENGAGEMENT_LABEL[k]). */
+export const ENGAGEMENT_LABEL: Record<Engagement, string> = { empenhado: tk('Empenhado'), nao_empenhado: tk('Não empenhado'), sem_opiniao: tk('Sem opinião') };
 
-/** O que aparece para o aluno antes de entrar numa turma. */
-export const TEACHER_SEES_PLUS =
-  'O professor vê seu nome, seu XP da semana, as matérias em que você mais erra no mês, suas notas nos simulados e atividades da turma e as redações que você entregar. Se ele ligar o ranking da turma, os colegas veem seu nome e seu XP da semana. Suas notas só você e o professor veem.';
+/** O que aparece para o aluno antes de entrar numa turma (marcado com tk(); na tela, t(TEACHER_SEES)). */
+export const TEACHER_SEES_PLUS = tk(
+  'O professor vê seu nome, seu XP da semana, as matérias em que você mais erra no mês, suas notas nos simulados e atividades da turma e as redações que você entregar. Se ele ligar o ranking da turma, os colegas veem seu nome e seu XP da semana. Suas notas só você e o professor veem.',
+);
 
 export interface Activity {
   id: string; title: string; kind: ActivityKind; description: string; due: string | null; points: number | null; term: number;
@@ -50,20 +57,20 @@ export interface StudentReport {
 export interface MyActivity { id: string; classId: string; className: string; title: string; kind: ActivityKind; due: string | null; createdAt: string; done: boolean }
 
 const ERRORS: [RegExp, string][] = [
-  [/professor_plan/, 'Isso faz parte do plano Professor.'],
-  [/not_owner/, 'Só o professor da turma pode fazer isso.'],
-  [/not_member/, 'Você não está nessa turma.'],
-  [/grade_range/, 'A nota precisa ficar entre 0 e o valor da atividade.'],
-  [/essay_short/, 'A redação está curta demais.'],
-  [/already_graded/, 'O professor já deu nota nessa redação.'],
-  [/bad_url/, 'Cole um link que comece com https://'],
-  [/too_many_activities/, 'A turma chegou ao limite de 500 atividades.'],
-  [/too_many_lessons/, 'A turma chegou ao limite de 300 aulas.'],
-  [/free_off/, 'O teste grátis do plano Professor acabou. Veja os planos no site.'],
+  [/professor_plan/, tk('Isso faz parte do plano Professor.')],
+  [/not_owner/, tk('Só o professor da turma pode fazer isso.')],
+  [/not_member/, tk('Você não está nessa turma.')],
+  [/grade_range/, tk('A nota precisa ficar entre 0 e o valor da atividade.')],
+  [/essay_short/, tk('A redação está curta demais.')],
+  [/already_graded/, tk('O professor já deu nota nessa redação.')],
+  [/bad_url/, tk('Cole um link que comece com https://')],
+  [/too_many_activities/, tk('A turma chegou ao limite de 500 atividades.')],
+  [/too_many_lessons/, tk('A turma chegou ao limite de 300 aulas.')],
+  [/free_off/, tk('O teste grátis do plano Professor acabou. Veja os planos no site.')],
 ];
 export function teacherError(e: unknown): Error {
   const msg = String((e as { message?: string })?.message ?? e);
-  for (const [re, text] of ERRORS) if (re.test(msg)) return new Error(text);
+  for (const [re, text] of ERRORS) if (re.test(msg)) return new Error(t(text));
   return cloudError(e);
 }
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -124,7 +131,7 @@ export async function heatmap(classId: string): Promise<HeatCell[]> {
 export async function studentReport(classId: string, userId: string): Promise<StudentReport> {
   const r = await call<Record<string, unknown>>('class_student_report', { p_class: classId, p_user: userId });
   return {
-    name: String(r.name ?? 'Aluno'), lastSeen: (r.last_seen as string) ?? null,
+    name: r.name != null ? String(r.name) : t('Aluno'), lastSeen: (r.last_seen as string) ?? null,
     weeks: ((r.weeks as { week: string; xp: number }[]) ?? []).map((w) => ({ week: w.week, xp: Number(w.xp) })),
     subjects: ((r.subjects as { subject: string; answered: number; wrong: number }[]) ?? []).map((s) => ({ subject: s.subject, answered: Number(s.answered), wrong: Number(s.wrong) })),
     exams: ((r.exams as { title: string; correct: number | null; total: number | null }[]) ?? []),
@@ -138,7 +145,7 @@ export async function myActivities(): Promise<MyActivity[]> {
 export async function claimFreeTeacher(): Promise<{ plan: string; until: string }> {
   const rows = await call<{ plan: string; until: string }[]>('claim_free_teacher');
   const row = rows?.[0];
-  if (!row) throw new Error('Não foi possível ativar o plano Professor.');
+  if (!row) throw new Error(t('Não foi possível ativar o plano Professor.'));
   return row;
 }
 export async function teacherOffer(): Promise<{ free: boolean; days: number }> {
@@ -164,19 +171,19 @@ export function totalsByTerm(acts: { term: number; points: number | null }[], gr
   const out = new Map<number, TermTotal>();
   acts.forEach((a, i) => {
     if (a.points == null) return;
-    const t = out.get(a.term) ?? { term: a.term, got: 0, max: 0, graded: 0 };
+    const tot = out.get(a.term) ?? { term: a.term, got: 0, max: 0, graded: 0 };
     const g = gradeOf(i);
     if (g != null) {
-      t.got += g;
-      t.max += a.points;
-      t.graded += 1;
+      tot.got += g;
+      tot.max += a.points;
+      tot.graded += 1;
     }
-    out.set(a.term, t);
+    out.set(a.term, tot);
   });
-  return [...out.values()].sort((a, b) => a.term - b.term).map((t) => ({ ...t, got: Math.round(t.got * 100) / 100 }));
+  return [...out.values()].sort((a, b) => a.term - b.term).map((x) => ({ ...x, got: Math.round(x.got * 100) / 100 }));
 }
 
-export const fmtPts = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+export const fmtPts = (v: number) => fmtNum(v, { maximumFractionDigits: 2 });
 
 /** Alunos que sumiram: não estudam há `days` dias ou mais (ou nunca estudaram). */
 export function inactiveStudents<T extends { lastSeen: string | null }>(members: T[], days = 7, now = Date.now()): T[] {
@@ -190,11 +197,11 @@ export function gradebookCsv(acts: { id: string; title: string; term: number; po
   const terms = [...new Set(graded.map((a) => a.term))].sort();
   const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const n = (v: number | null) => (v == null ? '' : String(v).replace('.', ','));
-  const head = ['Aluno', ...graded.map((a) => `${termLabel(a.term)} - ${kindLabel(a.kind)}: ${a.title} (${n(a.points)})`), ...terms.map((t) => `Total ${termLabel(t)}`)];
+  const head = [t('Aluno'), ...graded.map((a) => `${termLabel(a.term)} - ${kindLabel(a.kind)}: ${a.title} (${n(a.points)})`), ...terms.map((term) => t('Total {bimestre}', { bimestre: termLabel(term) }))];
   const rows = students.map(([id, name]) => {
     const grades = graded.map((a) => cells.find((c) => c.userId === id && c.activityId === a.id)?.grade ?? null);
-    const totals = terms.map((t) => {
-      const vals = graded.map((a, i) => (a.term === t ? grades[i] : null)).filter((g): g is number => g != null);
+    const totals = terms.map((term) => {
+      const vals = graded.map((a, i) => (a.term === term ? grades[i] : null)).filter((g): g is number => g != null);
       return vals.length ? Math.round(vals.reduce((s, g) => s + g, 0) * 100) / 100 : null;
     });
     return [esc(name), ...grades.map(n), ...totals.map(n)].join(';');
@@ -230,7 +237,7 @@ export function parseGrade(input: string): number | null | 'invalid' {
 export function lessonTracks(lessons: ClassLesson[]): { subject: string; lessons: ClassLesson[] }[] {
   const out = new Map<string, ClassLesson[]>();
   for (const l of [...lessons].sort((a, b) => a.position - b.position)) {
-    const k = l.subject.trim() || 'Geral';
+    const k = l.subject.trim() || t('Geral');
     out.set(k, [...(out.get(k) ?? []), l]);
   }
   return [...out.entries()].map(([subject, ls]) => ({ subject, lessons: ls }));

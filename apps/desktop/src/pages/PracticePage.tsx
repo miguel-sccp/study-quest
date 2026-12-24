@@ -11,6 +11,7 @@ import { usePlan } from '../lib/premium';
 import { PremiumLock } from '../ui/PremiumLock';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
+import { t } from '../lib/i18n';
 
 /**
  * Practice sessions outside a lesson: unit practice/reinforcement, spaced reviews,
@@ -34,24 +35,25 @@ export function PracticePage({ review }: { review?: boolean }) {
     enabled: !locked,
     queryFn: async () => {
       let pool: Question[] = [];
-      let title = 'Prática';
+      let title = t('Prática');
       let unitIds: string[] = [];
       if (kind === 'mistakes') {
         const r = await study.mistakesQueue({ limit: 12 });
-        return { pool: r.questions, title: 'Revisão dos erros', concepts: await repo.getConceptStates(), goal: r.questions.length };
+        return { pool: r.questions, title: t('Revisão dos erros'), concepts: await repo.getConceptStates(), goal: r.questions.length };
       }
       if (kind === 'review_all') {
         const r = await study.reviewQueue({ limit: 12 });
-        return { pool: r.questions, title: 'Revisão espaçada', concepts: await repo.getConceptStates(), goal: r.questions.length };
+        return { pool: r.questions, title: t('Revisão espaçada'), concepts: await repo.getConceptStates(), goal: r.questions.length };
       }
       if (unitId) {
         unitIds = [unitId];
         const u = await repo.getUnit(unitId);
-        title = `${kind === 'reinforce' ? 'Reforço' : kind === 'review' ? 'Revisão' : 'Exercícios'}: ${u?.title ?? ''}`;
+        const nome = u?.title ?? '';
+        title = kind === 'reinforce' ? t('Reforço: {nome}', { nome }) : kind === 'review' ? t('Revisão: {nome}', { nome }) : t('Exercícios: {nome}', { nome });
       } else if (trackId) {
         const tree = await repo.getTrackTree(trackId);
         unitIds = tree?.units.map((u) => u.id) ?? [];
-        title = kind === 'final_review' ? 'Revisão geral dos pontos fracos' : `Prática: ${tree?.track.title ?? ''}`;
+        title = kind === 'final_review' ? t('Revisão geral dos pontos fracos') : t('Prática: {nome}', { nome: tree?.track.title ?? '' });
       }
       pool = (await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice');
       const concepts = trackId ? await repo.getTrackConceptStates(trackId) : await repo.getConceptStates();
@@ -66,8 +68,8 @@ export function PracticePage({ review }: { review?: boolean }) {
   if (locked)
     return (
       <div className="mx-auto max-w-lg px-6 py-16">
-        <PremiumLock title="A revisão dos erros é do Premium" action={<Button variant="secondary" onClick={() => nav('/')}>Voltar</Button>}>
-          As questões que você errou voltam depois de alguns dias, até você acertar. Seus erros continuam guardados.
+        <PremiumLock title={t('A revisão dos erros é do Premium')} action={<Button variant="secondary" onClick={() => nav('/')}>{t('Voltar')}</Button>}>
+          {t('As questões que você errou voltam depois de alguns dias, até você acertar. Seus erros continuam guardados.')}
         </PremiumLock>
       </div>
     );
@@ -97,7 +99,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       if (planItem.includes('#')) await repo.markPlanItemDone(planId, planItem);
     }
     const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
-    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
+    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> {t('Meta diária cumprida! +{xp} XP', { xp: goalXp })}</span>, 'xp');
     setResult({ ...r, bonus: bonus + goalXp });
     await checkAchievements();
     void qc.invalidateQueries();
@@ -108,14 +110,14 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       <div className="mx-auto max-w-lg px-6 py-16">
         <Empty
           icon={kind === 'review_all' ? <CheckCircle2 className="size-10 text-brand-400" /> : <RotateCcw className="size-10" />}
-          title={kind === 'review_all' ? 'Nada para revisar agora' : kind === 'mistakes' ? 'Nenhum erro para refazer agora' : 'Ainda não há questões aqui'}
-          action={<Button onClick={back}>Voltar</Button>}
+          title={kind === 'review_all' ? t('Nada para revisar agora') : kind === 'mistakes' ? t('Nenhum erro para refazer agora') : t('Ainda não há questões aqui')}
+          action={<Button onClick={back}>{t('Voltar')}</Button>}
         >
           {kind === 'review_all'
-            ? 'As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!'
+            ? t('As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!')
             : kind === 'mistakes'
-            ? 'As questões que você errou voltam aqui depois de alguns dias, até você acertar.'
-            : 'Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.'}
+            ? t('As questões que você errou voltam aqui depois de alguns dias, até você acertar.')
+            : t('Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.')}
         </Empty>
       </div>
     );
@@ -126,13 +128,13 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
         <Card className="py-10">
           <Award className="mx-auto mb-3 size-12 text-xp-400" />
           <h1 className="text-xl font-bold">{data.title}</h1>
-          <p className="mt-2 text-ink-300">Você acertou {Math.round(result.score * 100)}% ({result.correct} de {result.answered} de primeira).</p>
+          <p className="mt-2 text-ink-300">{t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct: Math.round(result.score * 100), correct: result.correct, answered: result.answered })}</p>
           <div className="mt-4 flex justify-center gap-2">
             <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{result.newlyProficient} conceito(s) dominado(s)</Badge>}
+            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{t('{n} conceito(s) dominado(s)', { n: result.newlyProficient })}</Badge>}
           </div>
-          {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.</p>}
-          <Button className="mt-6" onClick={back}>Concluir</Button>
+          {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">{t('Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.')}</p>}
+          <Button className="mt-6" onClick={back}>{t('Concluir')}</Button>
         </Card>
       </div>
     );
@@ -145,7 +147,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       context={kind.startsWith('review') || kind === 'final_review' || kind === 'mistakes' ? 'review' : 'lesson'}
       sessionId={timer.sessionId.current}
       onFinish={finish}
-      header={<button aria-label="Sair" onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+      header={<button aria-label={t('Sair')} onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
     />
   );
 }

@@ -41,20 +41,21 @@ import { useBackgroundSync, useInitialSync, useSyncStatus } from './lib/sync';
 import { useNotifier } from './lib/useNotifier';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
+import { t, tk } from './lib/i18n';
 
 const NAV = [
-  { to: '/', label: 'Início', icon: Home, end: true },
-  { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen },
-  { to: '/turmas', label: 'Turmas', icon: Users },
-  { to: '/revisar', label: 'Revisar', icon: RotateCcw },
-  { to: '/provas', label: 'Provas e simulados', icon: CalendarCheck },
-  { to: '/enem', label: 'Simulado ENEM', icon: ClipboardCheck },
-  { to: '/redacao', label: 'Redação ENEM', icon: PenLine },
-  { to: '/conquistas', label: 'Conquistas', icon: Trophy },
-  { to: '/ranking', label: 'Ranking', icon: Medal },
-  { to: '/amigos', label: 'Amigos', icon: UserPlus },
-  { to: '/relatorio', label: 'Relatório do mês', icon: BarChart3 },
-  { to: '/configuracoes', label: 'Configurações', icon: Settings },
+  { to: '/', label: tk('Início'), icon: Home, end: true },
+  { to: '/biblioteca', label: tk('Biblioteca'), icon: BookOpen },
+  { to: '/turmas', label: tk('Turmas'), icon: Users },
+  { to: '/revisar', label: tk('Revisar'), icon: RotateCcw },
+  { to: '/provas', label: tk('Provas e simulados'), icon: CalendarCheck },
+  { to: '/enem', label: tk('Simulado ENEM'), icon: ClipboardCheck },
+  { to: '/redacao', label: tk('Redação ENEM'), icon: PenLine },
+  { to: '/conquistas', label: tk('Conquistas'), icon: Trophy },
+  { to: '/ranking', label: tk('Ranking'), icon: Medal },
+  { to: '/amigos', label: tk('Amigos'), icon: UserPlus },
+  { to: '/relatorio', label: tk('Relatório do mês'), icon: BarChart3 },
+  { to: '/configuracoes', label: tk('Configurações'), icon: Settings },
 ];
 
 export function App() {
@@ -78,7 +79,7 @@ export function App() {
   if (!synced || !accountReady)
     return (
       <div className="grid h-full place-items-center text-ink-400">
-        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Trazendo seu progresso da conta…</div>
+        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> {t('Trazendo seu progresso da conta…')}</div>
       </div>
     );
   // Tela de início (tipo de conta): só para quem tem conta e ainda não respondeu; sem internet não trava.
@@ -142,29 +143,29 @@ function Sidebar() {
       <nav className="flex flex-col gap-0.5">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors', isActive ? 'bg-ink-700/80 font-semibold text-ink-100' : 'text-ink-200 hover:bg-ink-800')}>
-            <n.icon className="size-[18px]" strokeWidth={1.8} /> {n.label}
+            <n.icon className="size-[18px]" strokeWidth={1.8} /> {t(n.label)}
           </NavLink>
         ))}
       </nav>
       <NavLink to="/estudar" className="mt-4 flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
-        <Sparkles className="size-[18px]" strokeWidth={2} /> Estudar um tema
+        <Sparkles className="size-[18px]" strokeWidth={2} /> {t('Estudar um tema')}
       </NavLink>
       <NavLink to="/importar" className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
-        <Plus className="size-[18px]" strokeWidth={2} /> Importar material
+        <Plus className="size-[18px]" strokeWidth={2} /> {t('Importar material')}
       </NavLink>
       <PremiumButton className="mt-auto mb-4" />
       <div className="border-t border-ink-700 px-3 pt-4">
-        <NavLink to="/configuracoes" className="mb-3 flex items-center gap-2.5 rounded-lg hover:opacity-90" title="Trocar avatar">
+        <NavLink to="/configuracoes" className="mb-3 flex items-center gap-2.5 rounded-lg hover:opacity-90" title={t('Trocar avatar')}>
           <Avatar size={32} />
-          <span className="truncate text-[13px] font-medium">{profile.name || 'Seu perfil'}</span>
+          <span className="truncate text-[13px] font-medium">{profile.name || t('Seu perfil')}</span>
         </NavLink>
         <div className="flex items-baseline justify-between text-[13px]">
-          <span className="font-semibold">Nível {s?.level.level ?? 1}</span>
-          <span className="text-ink-400" title="Ofensiva: dias de estudo seguidos (só zera no 3º dia sem estudar)">🔥 {s?.fire?.count ?? 0}</span>
+          <span className="font-semibold">{t('Nível {n}', { n: s?.level.level ?? 1 })}</span>
+          <span className="text-ink-400" title={t('Ofensiva: dias de estudo seguidos (só zera no 3º dia sem estudar)')}>🔥 {s?.fire?.count ?? 0}</span>
         </div>
         <Progress value={s?.level.progress ?? 0} className="mt-2.5" />
         <div className="mt-2 text-xs text-ink-400">
-          {s ? `${s.xpTotal - s.level.current} de ${s.level.next - s.level.current} XP para o nível ${s.level.level + 1}` : ' '}
+          {s ? t('{xp} de {total} XP para o nível {nivel}', { xp: s.xpTotal - s.level.current, total: s.level.next - s.level.current, nivel: s.level.level + 1 }) : ' '}
         </div>
         <ThemeToggle />
         {!isTauri && <DownloadLink className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100" />}
@@ -179,14 +180,14 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
   usePremiumOffer(); // mantém em dia se o Premium grátis está ligado (os botões de Premium do app dependem disso)
   if (compact) {
     return (
-      <NavLink to="/premium" aria-label={plan ? 'Premium ativo' : 'Torne-se Premium'} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
-        <Crown className="size-4" /> {plan ? 'Premium' : 'Seja Premium'}
+      <NavLink to="/premium" aria-label={plan ? t('Premium ativo') : t('Torne-se Premium')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
+        <Crown className="size-4" /> {plan ? 'Premium' : t('Seja Premium')}
       </NavLink>
     );
   }
   return (
     <NavLink to="/premium" className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors', plan ? 'text-xp-500 hover:bg-ink-800' : 'bg-brand-500 text-on-brand hover:bg-brand-600', className)}>
-      <Crown className="size-[18px]" strokeWidth={2} /> {plan ? 'Premium ativo' : 'Torne-se Premium'}
+      <Crown className="size-[18px]" strokeWidth={2} /> {plan ? t('Premium ativo') : t('Torne-se Premium')}
     </NavLink>
   );
 }
@@ -195,7 +196,7 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
 function DownloadLink({ className }: { className: string }) {
   return (
     <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className={className}>
-      <Download className="size-4" /> Baixar o app (Windows, Mac, Linux, Android)
+      <Download className="size-4" /> {t('Baixar o app (Windows, Mac, Linux, Android)')}
     </a>
   );
 }
@@ -205,7 +206,7 @@ function ThemeToggle() {
   const dark = resolved === 'dark';
   return (
     <button type="button" onClick={() => setChoice(dark ? 'light' : 'dark')} className="mt-4 flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
-      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? 'Usar tema claro' : 'Usar tema escuro'}
+      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? t('Usar tema claro') : t('Usar tema escuro')}
     </button>
   );
 }
@@ -215,11 +216,11 @@ function ThemeToggle() {
 // Ranking/Amigos/Conquistas em Social, Premium/Relatório/Configurações em Perfil.
 // `also`: outras telas em que a aba fica acesa.
 const TABS = [
-  { to: '/', label: 'Início', icon: Home, end: true, also: ['/estudar', '/provas', '/enem', '/redacao', '/importar'] },
-  { to: '/biblioteca', label: 'Biblioteca', icon: BookOpen, also: ['/trilha'] },
-  { to: '/turmas', label: 'Turmas', icon: Users },
-  { to: '/social', label: 'Social', icon: Trophy, also: ['/ranking', '/amigos', '/conquistas'] },
-  { to: '/perfil', label: 'Perfil', icon: UserRound, also: ['/premium', '/relatorio', '/configuracoes', '/moderacao'] },
+  { to: '/', label: tk('Início'), icon: Home, end: true, also: ['/estudar', '/provas', '/enem', '/redacao', '/importar'] },
+  { to: '/biblioteca', label: tk('Biblioteca'), icon: BookOpen, also: ['/trilha'] },
+  { to: '/turmas', label: tk('Turmas'), icon: Users },
+  { to: '/social', label: tk('Social'), icon: Trophy, also: ['/ranking', '/amigos', '/conquistas'] },
+  { to: '/perfil', label: tk('Perfil'), icon: UserRound, also: ['/premium', '/relatorio', '/configuracoes', '/moderacao'] },
 ];
 
 function MobileTopBar() {
@@ -238,7 +239,7 @@ function MobileTabBar() {
   const on = (t: (typeof TABS)[number]) =>
     (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)) || !!t.also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   return (
-    <nav aria-label="Navegação" className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden">
+    <nav aria-label={t('Navegação')} className="grid shrink-0 grid-cols-5 border-t border-ink-700 bg-ink-950 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden">
       {TABS.map((n) => {
         const isActive = on(n);
         return (
@@ -246,7 +247,7 @@ function MobileTabBar() {
             <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
               <n.icon className={cx('size-[22px] transition-transform duration-200', isActive && 'scale-110')} strokeWidth={isActive ? 2.2 : 1.8} />
             </span>
-            {n.label}
+            {t(n.label)}
           </NavLink>
         );
       })}
@@ -258,16 +259,16 @@ function ThemeIcon() {
   const { resolved, setChoice } = useTheme();
   const dark = resolved === 'dark';
   return (
-    <button type="button" aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'} onClick={() => setChoice(dark ? 'light' : 'dark')} className="rounded-full p-2 text-ink-300 hover:bg-ink-800">
+    <button type="button" aria-label={dark ? t('Usar tema claro') : t('Usar tema escuro')} onClick={() => setChoice(dark ? 'light' : 'dark')} className="rounded-full p-2 text-ink-300 hover:bg-ink-800">
       {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </button>
   );
 }
 
 const SOCIAL = [
-  { id: 'ranking', label: 'Ranking', icon: Medal },
-  { id: 'amigos', label: 'Amigos', icon: UserPlus },
-  { id: 'conquistas', label: 'Conquistas', icon: Trophy },
+  { id: 'ranking', label: tk('Ranking'), icon: Medal },
+  { id: 'amigos', label: tk('Amigos'), icon: UserPlus },
+  { id: 'conquistas', label: tk('Conquistas'), icon: Trophy },
 ] as const;
 
 /** Aba Social (celular): Ranking, Amigos e Conquistas na mesma tela, trocando pelo seletor de cima. */
@@ -276,11 +277,11 @@ function SocialPage() {
   const ver = SOCIAL.find((x) => x.id === params.get('ver'))?.id ?? 'ranking';
   return (
     <div>
-      <div role="tablist" aria-label="Social" className="mx-auto flex max-w-3xl gap-1 px-4 pt-4 sm:px-8">
+      <div role="tablist" aria-label={t('Social')} className="mx-auto flex max-w-3xl gap-1 px-4 pt-4 sm:px-8">
         {SOCIAL.map((x) => (
           <button key={x.id} role="tab" aria-selected={ver === x.id} onClick={() => setParams({ ver: x.id }, { replace: true })}
             className={cx('flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-medium transition-colors', ver === x.id ? 'bg-brand-500/15 text-brand-500' : 'text-ink-300 hover:bg-ink-800')}>
-            <x.icon className="size-4" /> {x.label}
+            <x.icon className="size-4" /> {t(x.label)}
           </button>
         ))}
       </div>
@@ -298,18 +299,18 @@ function ProfilePage() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   const items = [
-    { to: '/premium', label: 'Premium e estatísticas', icon: Crown },
-    { to: '/relatorio', label: 'Relatório do mês', icon: BarChart3 },
-    { to: '/configuracoes', label: 'Configurações', icon: Settings },
+    { to: '/premium', label: t('Premium e estatísticas'), icon: Crown },
+    { to: '/relatorio', label: t('Relatório do mês'), icon: BarChart3 },
+    { to: '/configuracoes', label: t('Configurações'), icon: Settings },
   ];
   return (
     <div className="mx-auto max-w-md space-y-4 px-4 py-6">
       <NavLink to="/configuracoes" className="flex items-center gap-3 rounded-2xl bg-ink-850 p-4">
         <Avatar size={52} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[17px] font-semibold">{profile.name || 'Seu perfil'}</div>
+          <div className="truncate text-[17px] font-semibold">{profile.name || t('Seu perfil')}</div>
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-ink-300">Nível {s?.level.level ?? 1}</span>
+            <span className="text-ink-300">{t('Nível {n}', { n: s?.level.level ?? 1 })}</span>
             <span className="text-ink-400">🔥 {s?.fire?.count ?? 0}</span>
           </div>
           <Progress value={s?.level.progress ?? 0} className="mt-2" />
@@ -334,7 +335,7 @@ function SyncConflictBanner() {
   return (
     <div className="border-b border-xp-500/40 bg-xp-500/10 px-4 py-2 text-sm">
       {s.message}{' '}
-      <NavLink to="/configuracoes" className="font-medium underline">Escolher em Configurações</NavLink>
+      <NavLink to="/configuracoes" className="font-medium underline">{t('Escolher em Configurações')}</NavLink>
     </div>
   );
 }

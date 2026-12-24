@@ -12,6 +12,7 @@ import type { ReportTarget } from '../lib/questionReport';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Modal, Progress, Spinner, cx } from '../ui/kit';
 import type { MockConfig, MockResult } from './ExamsPage';
+import { t } from '../lib/i18n';
 
 /** Exam mode: no feedback until the end, optional countdown, then a full analysis. */
 export function MockExamPage() {
@@ -40,7 +41,7 @@ export function MockExamPage() {
     },
   });
   if (q.isLoading) return <div className="p-8"><Spinner /></div>;
-  if (!q.data) return <div className="p-8 text-ink-400">Simulado não encontrado.</div>;
+  if (!q.data) return <div className="p-8 text-ink-400">{t('Simulado não encontrado.')}</div>;
   return q.data.rec.result ? <MockReport data={q.data} /> : <MockRunner data={q.data} />;
 }
 
@@ -71,8 +72,8 @@ function MockRunner({ data }: { data: Data }) {
 
   useEffect(() => {
     if (!data.rec.startedAt) void repo.saveMockExam({ ...data.rec, startedAt: new Date(startedAt.current).toISOString() });
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const limitMs = cfg.timeLimitMin ? cfg.timeLimitMin * 60_000 : null;
@@ -128,34 +129,34 @@ function MockRunner({ data }: { data: Data }) {
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 border-b border-ink-700 bg-ink-900/95 px-6 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center gap-4">
-          <Link to="/provas" className="text-sm text-ink-400 hover:text-ink-100">Sair</Link>
+          <Link to="/provas" className="text-sm text-ink-400 hover:text-ink-100">{t('Sair')}</Link>
           <div className="min-w-0 flex-1 truncate text-sm font-semibold">{data.rec.name}</div>
           {left !== null && <span className={cx('flex items-center gap-1.5 font-mono text-sm font-semibold', left < 60_000 ? 'text-danger-400' : 'text-ink-200')}><Clock className="size-4" />{fmtClock(left)}</span>}
-          <Button size="sm" variant="secondary" onClick={() => setConfirm(true)}><Flag className="size-4" /> Entregar</Button>
+          <Button size="sm" variant="secondary" onClick={() => setConfirm(true)}><Flag className="size-4" /> {t('Entregar')}</Button>
         </div>
       </div>
       <div className="mx-auto w-full max-w-4xl flex-1 px-6 py-6">
         <div className="mb-5 flex flex-wrap gap-1.5">
           {questions.map((x, i) => (
-            <button key={x.id} onClick={() => go(i)} aria-label={`Questão ${i + 1}`} className={cx('size-8 rounded-lg text-xs font-semibold', i === idx ? 'bg-info-400 text-ink-950' : answers[x.id] ? 'bg-ink-600 text-ink-100' : 'bg-ink-800 text-ink-400')}>{i + 1}</button>
+            <button key={x.id} onClick={() => go(i)} aria-label={t('Questão {n}', { n: i + 1 })} className={cx('size-8 rounded-lg text-xs font-semibold', i === idx ? 'bg-info-400 text-ink-950' : answers[x.id] ? 'bg-ink-600 text-ink-100' : 'bg-ink-800 text-ink-400')}>{i + 1}</button>
           ))}
         </div>
         <Progress value={answered / questions.length} className="mb-6" />
         <div className="mb-3 flex items-center gap-3 text-sm font-semibold text-ink-400">
-          <span>Questão {idx + 1} de {questions.length}</span>
+          <span>{t('Questão {n} de {total}', { n: idx + 1, total: questions.length })}</span>
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source="mock_exam" onReplaced={replaceQuestion} />
         </div>
         <QuestionInput key={`${q.id}:${version}`} q={q} locked={false} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
-        {q.type === 'essay' && <p className="mt-2 text-xs text-ink-400">Questões dissertativas não entram na nota automática.</p>}
+        {q.type === 'essay' && <p className="mt-2 text-xs text-ink-400">{t('Questões dissertativas não entram na nota automática.')}</p>}
       </div>
       <div className="sticky bottom-0 border-t border-ink-700 bg-ink-900 px-6 py-4">
         <div className="mx-auto flex max-w-4xl justify-between">
-          <Button variant="ghost" disabled={idx === 0} onClick={() => go(idx - 1)}><ArrowLeft className="size-4" /> Anterior</Button>
-          {idx < questions.length - 1 ? <Button onClick={() => go(idx + 1)}>Próxima <ArrowRight className="size-4" /></Button> : <Button onClick={() => setConfirm(true)}>Entregar simulado</Button>}
+          <Button variant="ghost" disabled={idx === 0} onClick={() => go(idx - 1)}><ArrowLeft className="size-4" /> {t('Anterior')}</Button>
+          {idx < questions.length - 1 ? <Button onClick={() => go(idx + 1)}>{t('Próxima')} <ArrowRight className="size-4" /></Button> : <Button onClick={() => setConfirm(true)}>{t('Entregar simulado')}</Button>}
         </div>
       </div>
-      <Modal open={confirm} onClose={() => setConfirm(false)} title="Entregar simulado?" footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>Continuar respondendo</Button><Button loading={busy} onClick={finish}>Entregar</Button></>}>
-        <p className="text-sm text-ink-300">Você respondeu {answered} de {questions.length} questões.{answered < questions.length && ' Questões em branco contam como erradas.'}</p>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={t('Entregar simulado?')} footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>{t('Continuar respondendo')}</Button><Button loading={busy} onClick={finish}>{t('Entregar')}</Button></>}>
+        <p className="text-sm text-ink-300">{t('Você respondeu {feitas} de {total} questões.', { feitas: answered, total: questions.length })}{answered < questions.length && ' ' + t('Questões em branco contam como erradas.')}</p>
       </Modal>
     </div>
   );
@@ -178,19 +179,19 @@ function MockReport({ data }: { data: Data }) {
   const answers = data.rec.answers as Record<string, Answer | null>;
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <Link to="/provas" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> Provas e simulados</Link>
+      <Link to="/provas" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> {t('Provas e simulados')}</Link>
       <Card className={cx('mb-6 flex flex-wrap items-center gap-6', hit ? 'border-brand-500/40' : 'border-danger-500/40')}>
         <div className={cx('text-5xl font-bold', hit ? 'text-brand-300' : 'text-danger-400')}>{pct}%</div>
         <div className="flex-1">
           <h1 className="text-xl font-bold">{data.rec.name}</h1>
-          <p className="text-sm text-ink-300">{r.correct} de {r.total} corretas · {fmtClock(r.timeMs)} · meta {cfg.targetPct}% {hit ? '— alcançada!' : `— faltaram ${cfg.targetPct - pct} pontos`}</p>
+          <p className="text-sm text-ink-300">{hit ? t('{certas} de {total} corretas · {tempo} · meta {meta}% — alcançada!', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct }) : t('{certas} de {total} corretas · {tempo} · meta {meta}% — faltaram {pontos} pontos', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct, pontos: cfg.targetPct - pct })}</p>
         </div>
         <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{XP.mockExamPerQuestion * r.correct} XP</Badge>
       </Card>
 
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <Card>
-          <div className="mb-3 text-sm font-semibold text-ink-200">Desempenho por conteúdo</div>
+          <div className="mb-3 text-sm font-semibold text-ink-200">{t('Desempenho por conteúdo')}</div>
           <ul className="space-y-3">
             {[...byUnit.entries()].map(([id, u]) => (
               <li key={id}>
@@ -201,19 +202,19 @@ function MockReport({ data }: { data: Data }) {
           </ul>
         </Card>
         <Card>
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-200"><Target className="size-4" /> Recomendações</div>
-          {weak.length === 0 ? <p className="text-sm text-ink-300">Você está acima da meta em todos os conteúdos. Mantenha as revisões em dia para não esquecer.</p> : (
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-200"><Target className="size-4" /> {t('Recomendações')}</div>
+          {weak.length === 0 ? <p className="text-sm text-ink-300">{t('Você está acima da meta em todos os conteúdos. Mantenha as revisões em dia para não esquecer.')}</p> : (
             <ul className="space-y-2 text-sm text-ink-200">
               {weak.slice(0, 4).map(([uid, u]) => (
-                <li key={uid}>Reforce <b>{u.title}</b> ({Math.round((u.score / u.total) * 100)}%). <Link className="font-semibold text-brand-300" to={`/praticar/unidade?unit=${uid}&kind=reinforce${cfg.trackIds[0] ? `&track=${cfg.trackIds[0]}` : ''}`}>Praticar agora →</Link></li>
+                <li key={uid}>{t('Reforce')} <b>{u.title}</b> ({Math.round((u.score / u.total) * 100)}%). <Link className="font-semibold text-brand-300" to={`/praticar/unidade?unit=${uid}&kind=reinforce${cfg.trackIds[0] ? `&track=${cfg.trackIds[0]}` : ''}`}>{t('Praticar agora →')}</Link></li>
               ))}
-              <li className="text-ink-400">Os conceitos que você errou entram nas próximas revisões automaticamente.</li>
+              <li className="text-ink-400">{t('Os conceitos que você errou entram nas próximas revisões automaticamente.')}</li>
             </ul>
           )}
         </Card>
       </div>
 
-      <h2 className="mb-3 font-semibold">Correção</h2>
+      <h2 className="mb-3 font-semibold">{t('Correção')}</h2>
       <div className="space-y-3">
         {data.questions.map((q, i) => {
           const p = r.perQuestion.find((x) => x.questionId === q.id);
@@ -225,15 +226,15 @@ function MockReport({ data }: { data: Data }) {
                 {p?.correct ? <CheckCircle2 className="size-5 shrink-0 text-brand-400" /> : <XCircle className="size-5 shrink-0 text-danger-400" />}
                 <span className="text-sm font-semibold text-ink-400">{i + 1}.</span>
                 <span className="min-w-0 flex-1 truncate text-sm">{questionSummary(q)}</span>
-                {!a && <Badge>em branco</Badge>}
+                {!a && <Badge>{t('em branco')}</Badge>}
               </summary>
               <div className="mt-3 space-y-2 border-t border-ink-700 pt-3 text-sm">
                 <Markdown>{tidyMath(q.prompt)}</Markdown>
                 {q.type === 'fill_blank' && <Markdown className="text-ink-200">{blankTemplateToMarkdown(q.template, q.blanks.length)}</Markdown>}
-                <div><b>Resposta esperada:</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
+                <div><b>{t('Resposta esperada:')}</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
                 {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{f}</p>)}
                 {q.explanation && <Markdown className="text-ink-300">{q.explanation}</Markdown>}
-                {q.sourceRefs[0]?.page && <p className="text-xs text-ink-400">Fonte: material, p. {q.sourceRefs[0].page}</p>}
+                {q.sourceRefs[0]?.page && <p className="text-xs text-ink-400">{t('Fonte: material, p. {pagina}', { pagina: q.sourceRefs[0].page })}</p>}
               </div>
             </details>
           );

@@ -9,6 +9,7 @@ import { TutorButton } from './Tutor';
 import { NoCopy } from './NoCopy';
 import { ReportQuestionButton } from './ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
+import { t } from '../lib/i18n';
 
 export interface QuizResult {
   score: number;
@@ -70,7 +71,7 @@ export function QuizRunner({
     setBusy(true);
     try {
       const out = await study.answer(q, a, { context, sessionId, timeMs: Date.now() - started.current, hintsUsed: hints, firstTry: tries === 0 });
-      setTries((t) => t + 1);
+      setTries((n) => n + 1);
       setResult(out.result);
       setXp((x) => x + out.xpGained);
       if (out.xpGained) {
@@ -143,9 +144,9 @@ export function QuizRunner({
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {/* No celular as etiquetas não quebram no meio: se não couberem, o "Reportar questão" desce para a linha de baixo. */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Badge tone="neutral" className="whitespace-nowrap">{TYPE_LABEL[q.type]}</Badge>
-          {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">do material</Badge>}
-          {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">gerada por IA</Badge>}
+          <Badge tone="neutral" className="whitespace-nowrap">{t(TYPE_LABEL[q.type])}</Badge>
+          {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">{t('do material')}</Badge>}
+          {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">{t('gerada por IA')}</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
@@ -161,7 +162,7 @@ export function QuizRunner({
             )}
             {hints < q.hints.length && (
               <button className="text-sm font-medium text-ink-400 hover:text-xp-400" onClick={() => setHints((h) => h + 1)}>
-                <Lightbulb className="mr-1 inline size-4" /> {hints ? 'Outra dica' : 'Pedir uma dica'} <span className="text-xs">(vale menos XP)</span>
+                <Lightbulb className="mr-1 inline size-4" /> {hints ? t('Outra dica') : t('Pedir uma dica')} <span className="text-xs">{t('(vale menos XP)')}</span>
               </button>
             )}
           </NoCopy>
@@ -169,17 +170,17 @@ export function QuizRunner({
 
         {phase === 'self' && q.type === 'essay' && (
           <NoCopy className="mt-6 animate-fade-up rounded-2xl border border-ink-600 bg-ink-850 p-5">
-            <div className="mb-2 text-sm font-semibold text-ink-200">Compare com a resposta esperada</div>
+            <div className="mb-2 text-sm font-semibold text-ink-200">{t('Compare com a resposta esperada')}</div>
             <Markdown className="text-sm">{q.modelAnswer}</Markdown>
             {q.rubric.length > 0 && (
               <>
-                <div className="mt-3 text-sm font-semibold text-ink-200">Pontos que deveriam aparecer</div>
+                <div className="mt-3 text-sm font-semibold text-ink-200">{t('Pontos que deveriam aparecer')}</div>
                 <ul className="mt-1 list-disc pl-5 text-sm text-ink-300">{q.rubric.map((r, i) => <li key={i}>{r}</li>)}</ul>
               </>
             )}
-            <div className="mt-4 text-sm text-ink-300">Quanto da sua resposta corresponde ao esperado?</div>
+            <div className="mt-4 text-sm text-ink-300">{t('Quanto da sua resposta corresponde ao esperado?')}</div>
             <div className="mt-2 flex flex-wrap gap-2">
-              {[{ v: 0, l: 'Quase nada' }, { v: 0.5, l: 'Parcialmente' }, { v: 0.8, l: 'Quase tudo' }, { v: 1, l: 'Tudo' }].map((o) => (
+              {[{ v: 0, l: t('Quase nada') }, { v: 0.5, l: t('Parcialmente') }, { v: 0.8, l: t('Quase tudo') }, { v: 1, l: t('Tudo') }].map((o) => (
                 <Button key={o.v} variant="secondary" size="sm" onClick={() => answer && submit({ ...(answer as Extract<Answer, { type: 'essay' }>), selfScore: o.v })}>{o.l}</Button>
               ))}
             </div>
@@ -194,27 +195,27 @@ export function QuizRunner({
               <NoCopy className="min-w-0 flex-1 animate-fade-up">
                 <div className={cx('flex items-center gap-2 text-lg font-bold', result.correct ? 'text-brand-300' : 'text-danger-400')}>
                   {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
-                  {result.correct ? (tries > 1 ? 'Agora sim!' : 'Correto!') : result.score > 0 ? `Parcialmente correto (${Math.round(result.score * 100)}%)` : canRetry ? 'Ainda não…' : 'Não foi dessa vez'}
+                  {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">
                   {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{f}</p>)}
-                  {canRetry && <p className="text-ink-300">Releia o enunciado e tente outra vez — você ainda pode acertar.</p>}
+                  {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
                   {showAnswer && !result.correct && (
-                    <div><span className="font-semibold text-ink-200">Resposta esperada: </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>
+                    <div><span className="font-semibold text-ink-200">{t('Resposta esperada:')} </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>
                   )}
                   {showAnswer && q.explanation && <Markdown className="text-sm text-ink-200">{q.explanation}</Markdown>}
-                  {showAnswer && q.type === 'numeric' && q.solution && <details><summary className="cursor-pointer font-semibold text-ink-300">Ver resolução</summary><Markdown className="text-sm">{q.solution}</Markdown></details>}
-                  {showAnswer && q.sourceRefs[0]?.page && <p className="flex items-center gap-1 text-xs text-ink-400"><FileText className="size-3.5" /> Fonte: material, página {q.sourceRefs[0].page}</p>}
+                  {showAnswer && q.type === 'numeric' && q.solution && <details><summary className="cursor-pointer font-semibold text-ink-300">{t('Ver resolução')}</summary><Markdown className="text-sm">{q.solution}</Markdown></details>}
+                  {showAnswer && q.sourceRefs[0]?.page && <p className="flex items-center gap-1 text-xs text-ink-400"><FileText className="size-3.5" /> {t('Fonte: material, página {page}', { page: q.sourceRefs[0].page })}</p>}
                 </div>
               </NoCopy>
               <div className="flex shrink-0 flex-col gap-2">
                 {canRetry ? (
                   <>
-                    <Button onClick={retry} autoFocus>Tentar novamente</Button>
-                    <Button variant="ghost" onClick={() => setTries(2)}>Ver resposta</Button>
+                    <Button onClick={retry} autoFocus>{t('Tentar novamente')}</Button>
+                    <Button variant="ghost" onClick={() => setTries(2)}>{t('Ver resposta')}</Button>
                   </>
                 ) : (
-                  <Button onClick={next} autoFocus variant={result.correct ? 'primary' : 'danger'}>Continuar</Button>
+                  <Button onClick={next} autoFocus variant={result.correct ? 'primary' : 'danger'}>{t('Continuar')}</Button>
                 )}
                 {!result.correct && !canRetry && <TutorButton question={q} answer={answer} />}
               </div>
@@ -222,7 +223,7 @@ export function QuizRunner({
           ) : (
             <div className="flex w-full justify-end">
               <Button size="lg" disabled={!answer || busy || phase === 'self'} loading={busy} onClick={() => submit()}>
-                {q.type === 'essay' ? 'Enviar resposta' : 'Verificar'}
+                {q.type === 'essay' ? t('Enviar resposta') : t('Verificar')}
               </Button>
             </div>
           )}

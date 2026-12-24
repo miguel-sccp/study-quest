@@ -3,6 +3,7 @@
  * Aceita + − × ÷ ^ %, parênteses, vírgula decimal, raiz/sqrt, sen/sin, cos, tg/tan, log, ln, abs, fatorial (!),
  * pi/π e e. Ângulos em graus ou radianos.
  */
+import { t } from './i18n';
 
 type Tok = { t: 'num'; v: number } | { t: 'op'; v: string } | { t: 'fn'; v: string } | { t: '(' } | { t: ')' };
 
@@ -37,21 +38,21 @@ function tokenize(src: string): Tok[] {
       const w = word[0].toLowerCase();
       if (w in FNS) out.push({ t: 'fn', v: w });
       else if (w in CONSTS) out.push({ t: 'num', v: CONSTS[w]! });
-      else throw new CalcError(`Não conheço "${word[0]}".`);
+      else throw new CalcError(t('Não conheço "{palavra}".', { palavra: word[0] }));
       i += word[0].length;
       continue;
     }
     if ('+-*/^%!'.includes(ch)) out.push({ t: 'op', v: ch });
     else if (ch === '(') out.push({ t: '(' });
     else if (ch === ')') out.push({ t: ')' });
-    else throw new CalcError(`Não entendi o símbolo "${ch}".`);
+    else throw new CalcError(t('Não entendi o símbolo "{simbolo}".', { simbolo: ch }));
     i++;
   }
   return out;
 }
 
 function factorial(n: number) {
-  if (n < 0 || !Number.isInteger(n)) throw new CalcError('Fatorial só de número inteiro e positivo.');
+  if (n < 0 || !Number.isInteger(n)) throw new CalcError(t('Fatorial só de número inteiro e positivo.'));
   if (n > 170) return Infinity;
   let r = 1;
   for (let k = 2; k <= n; k++) r *= k;
@@ -61,7 +62,7 @@ function factorial(n: number) {
 /** Calcula a expressão. Lança CalcError com a explicação em português. */
 export function calculate(src: string, degrees = true): number {
   const toks = tokenize(src);
-  if (!toks.length) throw new CalcError('Escreva uma conta.');
+  if (!toks.length) throw new CalcError(t('Escreva uma conta.'));
   let i = 0;
   const peek = () => toks[i];
   // Descida recursiva: soma > produto > sinal > potência > posfixo > átomo.
@@ -80,7 +81,7 @@ export function calculate(src: string, degrees = true): number {
       if (p?.t === 'op' && (p.v === '*' || p.v === '/')) {
         i++;
         const r = unary();
-        if (p.v === '/' && r === 0) throw new CalcError('Divisão por zero.');
+        if (p.v === '/' && r === 0) throw new CalcError(t('Divisão por zero.'));
         v = p.v === '*' ? v * r : v / r;
       } else if (p && (p.t === 'num' || p.t === '(' || p.t === 'fn')) {
         v *= power(); // multiplicação implícita: 2π, 3(4+1)
@@ -116,28 +117,32 @@ export function calculate(src: string, degrees = true): number {
   }
   function atom(): number {
     const p = toks[i++];
-    if (!p) throw new CalcError('A conta terminou no meio.');
+    if (!p) throw new CalcError(t('A conta terminou no meio.'));
     if (p.t === 'num') return p.v;
     if (p.t === '(') {
       const v = expr();
-      if (toks[i++]?.t !== ')') throw new CalcError('Falta fechar um parêntese.');
+      if (toks[i++]?.t !== ')') throw new CalcError(t('Falta fechar um parêntese.'));
       return v;
     }
     if (p.t === 'fn') {
       const arg = peek()?.t === '(' ? atom() : postfix();
       return FNS[p.v]!(arg, degrees);
     }
-    throw new CalcError('A conta tem um sinal no lugar errado.');
+    throw new CalcError(t('A conta tem um sinal no lugar errado.'));
   }
   const v = expr();
-  if (i < toks.length) throw new CalcError(toks[i]!.t === ')' ? 'Tem um parêntese fechando sem ter aberto.' : 'A conta tem um sinal no lugar errado.');
-  if (Number.isNaN(v)) throw new CalcError('Essa conta não tem resultado nos números reais.');
+  if (i < toks.length) throw new CalcError(toks[i]!.t === ')' ? t('Tem um parêntese fechando sem ter aberto.') : t('A conta tem um sinal no lugar errado.'));
+  if (Number.isNaN(v)) throw new CalcError(t('Essa conta não tem resultado nos números reais.'));
   return v;
 }
 
-/** Resultado no jeito brasileiro: vírgula decimal, sem lixo de arredondamento. */
+/**
+ * Resultado no jeito brasileiro: vírgula decimal, sem lixo de arredondamento.
+ * Fica com vírgula em todos os idiomas de propósito: o resultado volta para o campo da conta e
+ * ui/Calculator.tsx tira os pontos dele (r.replace(/\./g, '')); com ponto decimal, 0.3 viraria 03.
+ */
 export function formatNumber(v: number): string {
-  if (!Number.isFinite(v)) return v > 0 ? 'infinito' : '-infinito';
+  if (!Number.isFinite(v)) return v > 0 ? t('infinito') : '-' + t('infinito');
   if (v !== 0 && (Math.abs(v) >= 1e15 || Math.abs(v) < 1e-9)) return v.toExponential(6).replace('.', ',');
   const r = Number(v.toPrecision(12));
   return r.toLocaleString('pt-BR', { maximumFractionDigits: 10, useGrouping: false });

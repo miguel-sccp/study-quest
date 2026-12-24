@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 export function cx(...xs: (string | false | null | undefined)[]) {
   return xs.filter(Boolean).join(' ');
@@ -100,7 +101,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       <div role="dialog" aria-modal="true" className={cx('animate-pop flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-ink-700 bg-ink-900 pb-[env(safe-area-inset-bottom)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] sm:max-h-[90dvh] sm:rounded-2xl sm:pb-0', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
           <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
-          <button aria-label="Fechar" onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
+          <button aria-label={t('Fechar')} onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 px-5 pb-5 pt-3">{footer}</div>}
@@ -157,7 +158,7 @@ export function Empty({ icon, title, children, action }: { icon?: ReactNode; tit
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-sm text-ink-400">
-      <Loader2 className="size-4 animate-spin" /> {label ?? 'Carregando…'}
+      <Loader2 className="size-4 animate-spin" /> {label ?? t('Carregando…')}
     </div>
   );
 }

@@ -6,6 +6,7 @@
 import { localDayKey } from '@sq/core';
 import { streakReminder, REMINDER_HOUR } from './streakReminder';
 import type { FriendRow } from './friends';
+import { fmtNum, t, tk, tn } from './i18n';
 
 export type NotifKind = 'streak' | 'lessons' | 'friends' | 'ranking' | 'teacher';
 
@@ -24,11 +25,11 @@ export interface NotifPrefs {
 export const DEFAULT_NOTIF_PREFS: NotifPrefs = { on: false, streak: true, lessons: true, lessonHour: 18, friends: true, ranking: true, teacher: true };
 
 export const NOTIF_KINDS: { id: NotifKind; label: string; hint: string }[] = [
-  { id: 'streak', label: 'Ofensiva', hint: 'Às 20h, se a ofensiva estiver para apagar.' },
-  { id: 'lessons', label: 'Lembrete de estudar', hint: 'No horário que você escolher, se ainda não estudou no dia.' },
-  { id: 'friends', label: 'Amigos', hint: 'Pedido de amizade, pedido aceito e amigo que passou você na semana.' },
-  { id: 'ranking', label: 'Ranking', hint: 'Quando alguém passa você no ranking.' },
-  { id: 'teacher', label: 'Professor', hint: 'Atividade nova na turma e nota lançada.' },
+  { id: 'streak', label: tk('Ofensiva'), hint: tk('Às 20h, se a ofensiva estiver para apagar.') },
+  { id: 'lessons', label: tk('Lembrete de estudar'), hint: tk('No horário que você escolher, se ainda não estudou no dia.') },
+  { id: 'friends', label: tk('Amigos'), hint: tk('Pedido de amizade, pedido aceito e amigo que passou você na semana.') },
+  { id: 'ranking', label: tk('Ranking'), hint: tk('Quando alguém passa você no ranking.') },
+  { id: 'teacher', label: tk('Professor'), hint: tk('Atividade nova na turma e nota lançada.') },
 ];
 
 export interface Notice {
@@ -58,17 +59,19 @@ export function timeNotices(now: Date, prefs: NotifPrefs, s: DayStats): Notice[]
   const hour = now.getHours();
   const out: Notice[] = [];
   const streakText = prefs.streak ? streakReminder(hour, s.fire, s.goalMetToday) : null;
-  if (streakText) out.push({ kind: 'streak', key: `streak:${day}`, title: 'Sua ofensiva 🔥', body: streakText, to: '/' });
+  if (streakText) out.push({ kind: 'streak', key: `streak:${day}`, title: t('Sua ofensiva 🔥'), body: streakText, to: '/' });
   // Lembrete de estudar: no horário escolhido, se não estudou nada hoje (e não é dia de descanso).
   // Se a ofensiva já avisou agora, não manda dois avisos juntos.
   if (prefs.lessons && !s.restDay && hour >= prefs.lessonHour && s.minutesToday === 0 && !streakText) {
-    out.push({ kind: 'lessons', key: `lessons:${day}`, title: 'Bora estudar?', body: lessonBody(s.fire.count), to: '/' });
+    out.push({ kind: 'lessons', key: `lessons:${day}`, title: t('Bora estudar?'), body: lessonBody(s.fire.count), to: '/' });
   }
   return out;
 }
 
 const lessonBody = (fire: number) =>
-  fire > 0 ? `Uma lição rapidinha já conta pro dia e mantém sua ofensiva de ${fire} ${fire === 1 ? 'dia' : 'dias'}.` : 'Uma lição de 10 minutos já conta pro dia. Que tal agora?';
+  fire > 0
+    ? tn(fire, 'Uma lição rapidinha já conta pro dia e mantém sua ofensiva de {n} dia.', 'Uma lição rapidinha já conta pro dia e mantém sua ofensiva de {n} dias.')
+    : t('Uma lição de 10 minutos já conta pro dia. Que tal agora?');
 
 /** Próximo horário de cada lembrete (para o Android agendar com o app fechado). */
 export interface PlannedReminder { kind: 'streak' | 'lessons'; at: Date; title: string; body: string }
@@ -84,11 +87,11 @@ export function planReminders(now: Date, prefs: NotifPrefs, s: DayStats, restWee
     return d;
   };
   if (prefs.streak && s.fire.count > 0) {
-    const dias = `${s.fire.count} ${s.fire.count === 1 ? 'dia' : 'dias'}`;
-    out.push({ kind: 'streak', at: nextAt(REMINDER_HOUR, s.goalMetToday), title: 'Sua ofensiva 🔥', body: `Estude hoje para não perder sua ofensiva de ${dias}.` });
+    const body = tn(s.fire.count, 'Estude hoje para não perder sua ofensiva de {n} dia.', 'Estude hoje para não perder sua ofensiva de {n} dias.');
+    out.push({ kind: 'streak', at: nextAt(REMINDER_HOUR, s.goalMetToday), title: t('Sua ofensiva 🔥'), body });
   }
   if (prefs.lessons) {
-    out.push({ kind: 'lessons', at: nextAt(prefs.lessonHour, s.minutesToday > 0), title: 'Bora estudar?', body: lessonBody(s.fire.count) });
+    out.push({ kind: 'lessons', at: nextAt(prefs.lessonHour, s.minutesToday > 0), title: t('Bora estudar?'), body: lessonBody(s.fire.count) });
   }
   return out;
 }
@@ -106,7 +109,7 @@ export interface CloudSnapshot {
   grades: Record<string, number>;
 }
 
-const name = (r: { name: string; username: string | null }) => r.name.trim() || (r.username ? `@${r.username}` : 'Alguém');
+const name = (r: { name: string; username: string | null }) => r.name.trim() || (r.username ? `@${r.username}` : t('Alguém'));
 
 export function friendNotices(prev: CloudSnapshot | null, rows: FriendRow[]): Notice[] {
   if (!prev) return [];
@@ -115,11 +118,11 @@ export function friendNotices(prev: CloudSnapshot | null, rows: FriendRow[]): No
   for (const r of rows) {
     const was = prev.friends[r.userId];
     if (r.status === 'recebido' && was !== 'recebido')
-      out.push({ kind: 'friends', key: `friend-req:${r.userId}`, title: 'Pedido de amizade', body: `${name(r)} quer ser seu amigo no Study Quest.`, to: '/social?ver=amigos' });
+      out.push({ kind: 'friends', key: `friend-req:${r.userId}`, title: t('Pedido de amizade'), body: t('{nome} quer ser seu amigo no Study Quest.', { nome: name(r) }), to: '/social?ver=amigos' });
     if (r.status === 'amigo' && was === 'enviado')
-      out.push({ kind: 'friends', key: `friend-ok:${r.userId}`, title: 'Pedido aceito', body: `${name(r)} aceitou seu pedido de amizade.`, to: '/social?ver=amigos' });
+      out.push({ kind: 'friends', key: `friend-ok:${r.userId}`, title: t('Pedido aceito'), body: t('{nome} aceitou seu pedido de amizade.', { nome: name(r) }), to: '/social?ver=amigos' });
     if (me && r.status === 'amigo' && was === 'amigo' && r.weekXp > me.weekXp && me.weekXp > 0 && !prev.friendsAhead.includes(r.userId))
-      out.push({ kind: 'friends', key: `friend-pass:${r.userId}:${me.weekXp}`, title: 'Desafio da semana', body: `${name(r)} passou você no desafio da semana. Bora recuperar?`, to: '/social?ver=amigos' });
+      out.push({ kind: 'friends', key: `friend-pass:${r.userId}:${me.weekXp}`, title: t('Desafio da semana'), body: t('{nome} passou você no desafio da semana. Bora recuperar?', { nome: name(r) }), to: '/social?ver=amigos' });
   }
   return out;
 }
@@ -135,8 +138,10 @@ export function rankingNotice(prevPos: number | null | undefined, pos: number | 
   return {
     kind: 'ranking',
     key: `rank:${prevPos}->${pos}:${localDayKey(new Date())}`,
-    title: 'Ranking',
-    body: `${above ? `${above} passou você` : 'Passaram você'} no ranking. Agora você está em ${pos}º lugar.`,
+    title: t('Ranking'),
+    body: above
+      ? t('{nome} passou você no ranking. Agora você está em {pos}º lugar.', { nome: above, pos })
+      : t('Passaram você no ranking. Agora você está em {pos}º lugar.', { pos }),
     to: '/social?ver=ranking',
   };
 }
@@ -144,7 +149,9 @@ export function rankingNotice(prevPos: number | null | undefined, pos: number | 
 export interface ActivityLite { id: string; title: string; className: string }
 export interface GradeLite { activityId: string; title: string; className: string; grade: number; points: number | null }
 
-const fmtGrade = (g: GradeLite) => `${String(g.grade).replace('.', ',')}${g.points != null ? ` de ${String(g.points).replace('.', ',')}` : ''}`;
+// Sem separador de milhar e com todas as casas decimais (como String(n)), só trocando o ponto pela vírgula do idioma.
+const fmtScore = (n: number) => fmtNum(n, { useGrouping: false, maximumFractionDigits: 20 });
+const fmtGrade = (g: GradeLite) => (g.points != null ? t('{nota} de {total}', { nota: fmtScore(g.grade), total: fmtScore(g.points) }) : fmtScore(g.grade));
 
 export function teacherNotices(prev: CloudSnapshot | null, acts: ActivityLite[], grades: GradeLite[]): Notice[] {
   if (!prev) return [];
@@ -152,16 +159,16 @@ export function teacherNotices(prev: CloudSnapshot | null, acts: ActivityLite[],
   const fresh = acts.filter((a) => !prev.activities.includes(a.id));
   if (fresh.length === 1) {
     const a = fresh[0]!;
-    out.push({ kind: 'teacher', key: `act:${a.id}`, title: `Atividade nova · ${a.className}`, body: a.title, to: '/turmas' });
+    out.push({ kind: 'teacher', key: `act:${a.id}`, title: t('Atividade nova · {turma}', { turma: a.className }), body: a.title, to: '/turmas' });
   } else if (fresh.length > 1) {
-    out.push({ kind: 'teacher', key: `act:${fresh.map((a) => a.id).sort().join(',')}`, title: 'Atividades novas', body: `${fresh.length} atividades novas nas suas turmas.`, to: '/turmas' });
+    out.push({ kind: 'teacher', key: `act:${fresh.map((a) => a.id).sort().join(',')}`, title: t('Atividades novas'), body: tn(fresh.length, '{n} atividade nova nas suas turmas.', '{n} atividades novas nas suas turmas.'), to: '/turmas' });
   }
   const graded = grades.filter((g) => prev.grades[g.activityId] !== g.grade);
   if (graded.length === 1) {
     const g = graded[0]!;
-    out.push({ kind: 'teacher', key: `grade:${g.activityId}:${g.grade}`, title: `Nota lançada · ${g.className}`, body: `${g.title}: ${fmtGrade(g)}`, to: '/turmas' });
+    out.push({ kind: 'teacher', key: `grade:${g.activityId}:${g.grade}`, title: t('Nota lançada · {turma}', { turma: g.className }), body: `${g.title}: ${fmtGrade(g)}`, to: '/turmas' });
   } else if (graded.length > 1) {
-    out.push({ kind: 'teacher', key: `grade:${graded.map((g) => `${g.activityId}=${g.grade}`).sort().join(',')}`, title: 'Notas lançadas', body: `${graded.length} notas novas nas suas turmas.`, to: '/turmas' });
+    out.push({ kind: 'teacher', key: `grade:${graded.map((g) => `${g.activityId}=${g.grade}`).sort().join(',')}`, title: t('Notas lançadas'), body: tn(graded.length, '{n} nota nova nas suas turmas.', '{n} notas novas nas suas turmas.'), to: '/turmas' });
   }
   return out;
 }

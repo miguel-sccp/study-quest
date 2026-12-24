@@ -1,5 +1,6 @@
 import { Logo } from '../ui/kit';
 import { AuthForm } from './ClassesPage';
+import { t } from '../lib/i18n';
 
 /**
  * Tela de login obrigatória ao abrir o app (quando há servidor configurado e ninguém entrou).
@@ -12,8 +13,8 @@ export function LoginScreen() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <Logo size={48} />
-          <h1 className="text-2xl font-bold tracking-tight">Entre no Study Quest</h1>
-          <p className="text-sm text-ink-400">Entre ou crie sua conta para usar o app. Seu progresso de estudo fica neste aparelho.</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t('Entre no Study Quest')}</h1>
+          <p className="text-sm text-ink-400">{t('Entre ou crie sua conta para usar o app. Seu progresso de estudo fica neste aparelho.')}</p>
         </div>
         <AuthForm />
       </div>

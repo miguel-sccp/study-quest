@@ -14,6 +14,7 @@ import {
   type StudyPlan,
   type StudyService,
 } from '@sq/core';
+import { t } from './i18n';
 
 export interface PlanGoal {
   /** What the student said they want, for display ("Prova em 7 dias"). */
@@ -36,7 +37,7 @@ export interface PlanBundle {
 /** Builds planner input from the current state of a track (progress + mastery). */
 export async function planInputsForTrack(study: StudyService, trackId: string): Promise<PlanUnitInput[]> {
   const view = await study.trackView(trackId);
-  if (!view) throw new Error('Trilha não encontrada');
+  if (!view) throw new Error(t('Trilha não encontrada'));
   return view.units.map((uv) => {
     const completed = uv.lessons.filter((l) => view.progress.get(l.id)?.status === 'completed').map((l) => l.id);
     const boss = uv.lessons.find((l) => l.kind === 'boss');

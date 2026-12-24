@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { cloud, cloudConfigured, useSession } from './cloud';
+import { t } from './i18n';
 
 /**
  * Títulos da conta, usados na saudação do Início. Sem servidor: nenhum.
@@ -24,12 +25,11 @@ export function useTitles() {
 }
 
 /** Saudação do Início: dono > especial > moderador > desde o início > testador > normal. */
-export function greetingFor(t: Titles | undefined, base: string, name: string): string {
-  const who = name ? ` ${name}` : '';
-  if (t?.owner) return 'Bem-vindo, mestre';
-  if (t?.special) return 'Bem-vinda, princesa';
-  if (t?.moderator) return `${base}, guardião${who}`;
-  if (t?.founder) return `${base}, veterano${who}`;
-  if (t?.tester) return `${base}, pioneiro${who}`;
+export function greetingFor(titles: Titles | undefined, base: string, name: string): string {
+  if (titles?.owner) return t('Bem-vindo, mestre');
+  if (titles?.special) return t('Bem-vinda, princesa');
+  if (titles?.moderator) return name ? t('{saudacao}, guardião {nome}', { saudacao: base, nome: name }) : t('{saudacao}, guardião', { saudacao: base });
+  if (titles?.founder) return name ? t('{saudacao}, veterano {nome}', { saudacao: base, nome: name }) : t('{saudacao}, veterano', { saudacao: base });
+  if (titles?.tester) return name ? t('{saudacao}, pioneiro {nome}', { saudacao: base, nome: name }) : t('{saudacao}, pioneiro', { saudacao: base });
   return `${base}${name ? `, ${name}` : ''}`;
 }

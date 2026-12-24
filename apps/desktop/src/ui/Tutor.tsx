@@ -6,14 +6,15 @@ import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, explainMistake, useAi } from '../lib/ai';
 import { Button, Input, Modal, Spinner } from './kit';
 import { Markdown } from './Markdown';
+import { t } from '../lib/i18n';
 
 /** "Quero entender meu erro": saved explanation first; with AI configured, a personalized one. */
 export function TutorButton({ question, answer }: { question: Question; answer: Answer | null }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}><MessageCircleQuestion className="size-4" /> Quero entender meu erro</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Entendendo o erro" wide>
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}><MessageCircleQuestion className="size-4" /> {t('Quero entender meu erro')}</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={t('Entendendo o erro')} wide>
         <TutorPanel question={question} answer={answer} />
       </Modal>
     </>
@@ -85,13 +86,13 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
   return (
     <div className="space-y-4 text-sm">
       <div>
-        <div className="mb-1 text-sm font-semibold text-ink-200">Resposta esperada</div>
+        <div className="mb-1 text-sm font-semibold text-ink-200">{t('Resposta esperada')}</div>
         <p className="whitespace-pre-line text-ink-100">{expectedAnswerText(question)}</p>
       </div>
-      {question.explanation ? <Markdown>{question.explanation}</Markdown> : <p className="text-ink-400">Esta questão não tem explicação salva.</p>}
+      {question.explanation ? <Markdown>{question.explanation}</Markdown> : <p className="text-ink-400">{t('Esta questão não tem explicação salva.')}</p>}
       {chat.map((c, i) => (
         <div key={i} className="space-y-2">
-          {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">Você: {c.q}</p>}
+          {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">{t('Você: {texto}', { texto: c.q })}</p>}
           <div className="rounded-xl border border-boss-500/30 bg-boss-500/5 px-4 py-3"><Markdown>{c.a}</Markdown></div>
         </div>
       ))}
@@ -99,18 +100,18 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
       {canAi ? (
         chat.length === 0 ? (
           <div className="space-y-2">
-            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> Explicar meu erro com IA</Button>
-            <p className="text-xs text-ink-400">Envia a {providers.data![0]!.name} a questão, sua resposta e o trecho da página do material.</p>
+            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> {t('Explicar meu erro com IA')}</Button>
+            <p className="text-xs text-ink-400">{t('Envia a {ia} a questão, sua resposta e o trecho da página do material.', { ia: providers.data![0]!.name })}</p>
           </div>
         ) : (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (follow.trim()) void ask(follow.trim()); }}>
-            <Input value={follow} maxLength={600} placeholder="Ainda com dúvida? Pergunte ao tutor…" onChange={(e) => setFollow(e.target.value)} />
-            <Button type="submit" loading={busy} disabled={!follow.trim()} aria-label="Enviar pergunta"><Send className="size-4" /></Button>
+            <Input value={follow} maxLength={600} placeholder={t('Ainda com dúvida? Pergunte ao tutor…')} onChange={(e) => setFollow(e.target.value)} />
+            <Button type="submit" loading={busy} disabled={!follow.trim()} aria-label={t('Enviar pergunta')}><Send className="size-4" /></Button>
           </form>
         )
       ) : (
         <p className="rounded-xl bg-ink-800 px-4 py-3 text-xs text-ink-400">
-          {aiSupported ? 'Configure um provedor de IA em Configurações para receber uma explicação personalizada do seu erro.' : 'No aplicativo de desktop, com um provedor de IA configurado, o tutor explica seu erro de forma personalizada.'}
+          {aiSupported ? t('Configure um provedor de IA em Configurações para receber uma explicação personalizada do seu erro.') : t('No aplicativo de desktop, com um provedor de IA configurado, o tutor explica seu erro de forma personalizada.')}
         </p>
       )}
       {busy && <Spinner />}

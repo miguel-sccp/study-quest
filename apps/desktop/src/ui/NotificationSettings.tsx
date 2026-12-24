@@ -4,6 +4,7 @@ import { NOTIF_KINDS, saveNotifPrefs } from '../lib/notifications';
 import { useNotifPrefs } from '../lib/useNotifier';
 import { askPermission, notifyReachText, notifySupport, showNow } from '../platform/notify';
 import { Button, Card, SectionTitle, cx, useToast } from './kit';
+import { t } from '../lib/i18n';
 
 async function turnOn(): Promise<boolean> {
   const ok = await askPermission().catch(() => false);
@@ -21,21 +22,21 @@ export function NotificationSettings() {
     setBusy(true);
     const ok = await turnOn();
     setBusy(false);
-    if (!ok) toast('O aparelho não deixou mostrar notificações. Libere o Study Quest nas configurações de notificação do sistema ou do navegador.', 'danger');
+    if (!ok) toast(t('O aparelho não deixou mostrar notificações. Libere o Study Quest nas configurações de notificação do sistema ou do navegador.'), 'danger');
   };
   return (
     <section>
-      <SectionTitle>Notificações</SectionTitle>
+      <SectionTitle>{t('Notificações')}</SectionTitle>
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>
-            <span className="block text-sm font-medium">{prefs.on ? 'Notificações ligadas' : 'Notificações desligadas'}</span>
+            <span className="block text-sm font-medium">{prefs.on ? t('Notificações ligadas') : t('Notificações desligadas')}</span>
             <span className="block text-xs text-ink-400">{notifyReachText()}</span>
           </span>
           {support !== 'ok' ? null : prefs.on ? (
-            <Button variant="secondary" size="sm" onClick={() => saveNotifPrefs({ on: false })}><BellOff className="size-4" /> Desligar</Button>
+            <Button variant="secondary" size="sm" onClick={() => saveNotifPrefs({ on: false })}><BellOff className="size-4" /> {t('Desligar')}</Button>
           ) : (
-            <Button size="sm" loading={busy} onClick={enable}><Bell className="size-4" /> Ligar</Button>
+            <Button size="sm" loading={busy} onClick={enable}><Bell className="size-4" /> {t('Ligar')}</Button>
           )}
         </div>
         {prefs.on && (
@@ -43,15 +44,15 @@ export function NotificationSettings() {
             {NOTIF_KINDS.map((k) => (
               <label key={k.id} className="flex cursor-pointer items-center justify-between gap-4">
                 <span>
-                  <span className="block text-sm font-medium">{k.label}</span>
-                  <span className="block text-xs text-ink-400">{k.hint}</span>
+                  <span className="block text-sm font-medium">{t(k.label)}</span>
+                  <span className="block text-xs text-ink-400">{t(k.hint)}</span>
                 </span>
-                <input type="checkbox" role="switch" aria-label={k.label} checked={prefs[k.id]} onChange={(e) => saveNotifPrefs({ [k.id]: e.target.checked })} className="size-5 shrink-0 accent-[var(--color-brand-500)]" />
+                <input type="checkbox" role="switch" aria-label={t(k.label)} checked={prefs[k.id]} onChange={(e) => saveNotifPrefs({ [k.id]: e.target.checked })} className="size-5 shrink-0 accent-[var(--color-brand-500)]" />
               </label>
             ))}
             {prefs.lessons && (
               <label className="flex items-center justify-between gap-4 text-sm">
-                <span className="font-medium">Horário do lembrete de estudar</span>
+                <span className="font-medium">{t('Horário do lembrete de estudar')}</span>
                 <select value={prefs.lessonHour} onChange={(e) => saveNotifPrefs({ lessonHour: Number(e.target.value) })}
                   className="rounded-lg border border-ink-600 bg-ink-900 px-2 py-1.5 text-[16px]">
                   {Array.from({ length: 17 }, (_, i) => i + 6).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
@@ -59,8 +60,8 @@ export function NotificationSettings() {
               </label>
             )}
             <button type="button" className="text-[13px] font-medium text-brand-400 hover:underline"
-              onClick={() => void showNow({ key: `teste:${Date.now()}`, title: 'Study Quest', body: 'É assim que as notificações vão aparecer.', to: '/' })}>
-              Mandar uma de teste
+              onClick={() => void showNow({ key: `teste:${Date.now()}`, title: 'Study Quest', body: t('É assim que as notificações vão aparecer.'), to: '/' })}>
+              {t('Mandar uma de teste')}
             </button>
           </div>
         )}
@@ -80,9 +81,9 @@ export function NotificationInvite() {
   return (
     <div className={cx('sq-rise mb-6 flex items-center gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm')}>
       <Bell className="size-5 shrink-0 text-brand-500" />
-      <span className="flex-1">Quer lembretes da ofensiva, dos estudos, dos amigos, do ranking e do professor?</span>
-      <Button size="sm" onClick={async () => { if (await turnOn()) close(); }}>Ligar</Button>
-      <button type="button" aria-label="Agora não" onClick={close} className="rounded-full p-1 text-ink-400 hover:bg-ink-800"><X className="size-4" /></button>
+      <span className="flex-1">{t('Quer lembretes da ofensiva, dos estudos, dos amigos, do ranking e do professor?')}</span>
+      <Button size="sm" onClick={async () => { if (await turnOn()) close(); }}>{t('Ligar')}</Button>
+      <button type="button" aria-label={t('Agora não')} onClick={close} className="rounded-full p-1 text-ink-400 hover:bg-ink-800"><X className="size-4" /></button>
     </div>
   );
 }

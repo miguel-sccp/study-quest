@@ -1,4 +1,5 @@
 import { Chess, type Move, type PieceSymbol, type Color } from 'chess.js';
+import { t } from './i18n';
 
 /**
  * Adversário do tabuleirozinho, todo no próprio app (sem IA e sem internet).
@@ -84,14 +85,14 @@ export function bestMove(fen: string, level: Level = 2, random = Math.random): M
 
 /** Situação do jogo em português. */
 export function gameStatus(game: Chess): { text: string; over: boolean } {
-  const side = game.turn() === 'w' ? 'brancas' : 'pretas';
-  if (game.isCheckmate()) return { text: `Xeque-mate! Vitória das ${game.turn() === 'w' ? 'pretas' : 'brancas'}.`, over: true };
-  if (game.isStalemate()) return { text: 'Empate por afogamento: o rei não está em xeque, mas não há lance possível.', over: true };
-  if (game.isThreefoldRepetition()) return { text: 'Empate por repetição de posição.', over: true };
-  if (game.isInsufficientMaterial()) return { text: 'Empate: não sobrou peça suficiente para dar xeque-mate.', over: true };
-  if (game.isDraw()) return { text: 'Empate pela regra dos 50 lances.', over: true };
-  if (game.inCheck()) return { text: `Xeque! Vez das ${side}.`, over: false };
-  return { text: `Vez das ${side}.`, over: false };
+  const white = game.turn() === 'w';
+  if (game.isCheckmate()) return { text: white ? t('Xeque-mate! Vitória das pretas.') : t('Xeque-mate! Vitória das brancas.'), over: true };
+  if (game.isStalemate()) return { text: t('Empate por afogamento: o rei não está em xeque, mas não há lance possível.'), over: true };
+  if (game.isThreefoldRepetition()) return { text: t('Empate por repetição de posição.'), over: true };
+  if (game.isInsufficientMaterial()) return { text: t('Empate: não sobrou peça suficiente para dar xeque-mate.'), over: true };
+  if (game.isDraw()) return { text: t('Empate pela regra dos 50 lances.'), over: true };
+  if (game.inCheck()) return { text: white ? t('Xeque! Vez das brancas.') : t('Xeque! Vez das pretas.'), over: false };
+  return { text: white ? t('Vez das brancas.') : t('Vez das pretas.'), over: false };
 }
 
 /** Pede o lance ao trabalhador em segundo plano; sem Worker (testes), calcula aqui mesmo. */

@@ -267,3 +267,10 @@ body {
   .sq-rise, .sq-screen, .sq-lesson > h2, .sq-lesson-text > *, .sq-lesson .katex-display, .sq-lesson pre, .sq-correct, .sq-check-pop,
   .animate-fade-up, .animate-pop, .animate-shake { animation: none !important; }
 }
+
+/* Tema de Natal (lib/season.ts): neve caindo no app inteiro. Fica abaixo das janelas (z-50) e não pega clique. */
+.sq-snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
+.sq-snow span { position: absolute; top: -10px; border-radius: 9999px; background: #ffffff; box-shadow: 0 0 3px rgba(40, 60, 90, 0.35); animation: sq-snow-fall linear infinite; will-change: transform; }
+[data-theme='light'] .sq-snow span { background: #d6e6f5; box-shadow: 0 0 2px rgba(60, 90, 130, 0.45); }
+@keyframes sq-snow-fall { from { transform: translate3d(0, -10px, 0); } to { transform: translate3d(var(--sq-drift, 0px), 105vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .sq-snow { display: none; } }

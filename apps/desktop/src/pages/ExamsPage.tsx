@@ -8,6 +8,7 @@ import { useApp } from '../lib/app';
 import { useSubjects, useTracks } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, SectionTitle, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { fmtDate } from './PlanPage';
+import { fmtDate as fmtDay, t } from '../lib/i18n';
 
 export interface MockConfig {
   trackIds: string[];
@@ -48,33 +49,33 @@ export function ExamsPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Provas e simulados</h1>
-          <p className="text-sm text-ink-400">Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.</p>
+          <h1 className="text-2xl font-bold tracking-tight">{t('Provas e simulados')}</h1>
+          <p className="text-sm text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> Nova prova</Button>
-          <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> Novo simulado</Button>
+          <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> {t('Nova prova')}</Button>
+          <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> {t('Novo simulado')}</Button>
         </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <SectionTitle>Próximas provas</SectionTitle>
-          {upcoming.length === 0 ? <Empty title="Nenhuma prova cadastrada">Cadastre a data e o conteúdo para organizar seu cronograma.</Empty> : (
+          <SectionTitle>{t('Próximas provas')}</SectionTitle>
+          {upcoming.length === 0 ? <Empty title={t('Nenhuma prova cadastrada')}>{t('Cadastre a data e o conteúdo para organizar seu cronograma.')}</Empty> : (
             <div className="space-y-3">
               {upcoming.map((e) => <ExamCard key={e.id} e={e} onEdit={() => setEditExam(e)} />)}
             </div>
           )}
           {pastExams.length > 0 && (
             <details className="mt-4 text-sm text-ink-400">
-              <summary className="cursor-pointer">Provas passadas ({pastExams.length})</summary>
+              <summary className="cursor-pointer">{t('Provas passadas ({n})', { n: pastExams.length })}</summary>
               <div className="mt-2 space-y-2">{pastExams.map((e) => <ExamCard key={e.id} e={e} onEdit={() => setEditExam(e)} />)}</div>
             </details>
           )}
         </div>
         <div>
-          <SectionTitle>Histórico de simulados</SectionTitle>
-          {(mocks.data ?? []).length === 0 ? <Empty title="Nenhum simulado ainda">Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.</Empty> : (
+          <SectionTitle>{t('Histórico de simulados')}</SectionTitle>
+          {(mocks.data ?? []).length === 0 ? <Empty title={t('Nenhum simulado ainda')}>{t('Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.')}</Empty> : (
             <div className="space-y-2">
               {mocks.data!.map((m) => <MockRow key={m.id} m={m} />)}
             </div>
@@ -94,14 +95,14 @@ function ExamCard({ e, onEdit }: { e: Exam; onEdit: () => void }) {
     <Card className="flex items-center gap-4 p-4">
       <div className={cx('grid size-12 shrink-0 place-items-center rounded-xl text-center leading-none', days < 0 ? 'bg-ink-700 text-ink-400' : days <= 3 ? 'bg-danger-500/15 text-danger-400' : 'bg-brand-500/10 text-brand-300')}>
         <span className="text-lg font-bold">{Math.abs(days)}</span>
-        <span className="text-[9px] uppercase">{days < 0 ? 'atrás' : days === 1 ? 'dia' : 'dias'}</span>
+        <span className="text-[9px] uppercase">{days < 0 ? t('atrás') : days === 1 ? t('dia') : t('dias')}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{e.name}</div>
-        <div className="text-xs text-ink-400">{fmtDate(e.date)}{e.time ? ` às ${e.time}` : ''}{e.targetPct ? ` · meta ${e.targetPct}%` : ''}{e.estQuestions ? ` · ~${e.estQuestions} questões` : ''}</div>
+        <div className="text-xs text-ink-400">{fmtDate(e.date)}{e.time ? ' ' + t('às {hora}', { hora: e.time }) : ''}{e.targetPct ? ' · ' + t('meta {meta}%', { meta: e.targetPct }) : ''}{e.estQuestions ? ' · ' + t('~{n} questões', { n: e.estQuestions }) : ''}</div>
         {e.notes && <div className="mt-1 truncate text-xs text-ink-500">{e.notes}</div>}
       </div>
-      <button aria-label="Editar prova" onClick={onEdit} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>
+      <button aria-label={t('Editar prova')} onClick={onEdit} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700"><Pencil className="size-4" /></button>
     </Card>
   );
 }
@@ -114,9 +115,9 @@ function MockRow({ m }: { m: MockExamRecord }) {
       <Card className="flex items-center gap-3 p-4 hover:border-ink-500">
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{m.name}</div>
-          <div className="text-xs text-ink-400">{new Date(m.createdAt).toLocaleDateString('pt-BR')} · {m.questionIds.length} questões{cfg.timeLimitMin ? ` · ${cfg.timeLimitMin} min` : ''}</div>
+          <div className="text-xs text-ink-400">{fmtDay(m.createdAt)} · {t('{n} questões', { n: m.questionIds.length })}{cfg.timeLimitMin ? ' · ' + t('{n} min', { n: cfg.timeLimitMin }) : ''}</div>
         </div>
-        {r ? <Badge tone={r.score * 100 >= cfg.targetPct ? 'brand' : 'danger'}>{Math.round(r.score * 100)}% (meta {cfg.targetPct}%)</Badge> : <Badge tone="info">não concluído</Badge>}
+        {r ? <Badge tone={r.score * 100 >= cfg.targetPct ? 'brand' : 'danger'}>{t('{pct}% (meta {meta}%)', { pct: Math.round(r.score * 100), meta: cfg.targetPct })}</Badge> : <Badge tone="info">{t('não concluído')}</Badge>}
       </Card>
     </Link>
   );
@@ -137,15 +138,15 @@ function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: ()
     queryKey: ['exam-units', e?.subjectId],
     enabled: !!e?.subjectId,
     queryFn: async () => {
-      const ts = (tracks.data ?? []).filter((t) => t.subjectId === e!.subjectId);
+      const ts = (tracks.data ?? []).filter((tr) => tr.subjectId === e!.subjectId);
       const out: { id: string; title: string; track: string }[] = [];
-      for (const t of ts) for (const u of (await repo.getTrackTree(t.id))?.units ?? []) out.push({ id: u.id, title: u.title, track: t.title });
+      for (const tr of ts) for (const u of (await repo.getTrackTree(tr.id))?.units ?? []) out.push({ id: u.id, title: u.title, track: tr.title });
       return out;
     },
   });
   const save = useMutation({
     mutationFn: async () => {
-      if (!e?.name.trim()) throw new Error('Informe o nome da prova.');
+      if (!e?.name.trim()) throw new Error(t('Informe o nome da prova.'));
       await repo.saveExam({ ...e, name: e.name.trim() });
     },
     onSuccess: () => { void qc.invalidateQueries(); onClose(); },
@@ -154,27 +155,27 @@ function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: ()
   if (!e) return null;
   const set = <K extends keyof Exam>(k: K, v: Exam[K]) => setE({ ...e, [k]: v });
   return (
-    <Modal open={!!value} onClose={onClose} wide title={value === 'new' ? 'Nova prova' : 'Editar prova'} footer={
+    <Modal open={!!value} onClose={onClose} wide title={value === 'new' ? t('Nova prova') : t('Editar prova')} footer={
       <>
-        {value !== 'new' && <Button variant="danger" className="mr-auto" onClick={() => del.mutate()}><Trash2 className="size-4" /> Excluir</Button>}
-        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button loading={save.isPending} onClick={() => save.mutate()}>Salvar</Button>
+        {value !== 'new' && <Button variant="danger" className="mr-auto" onClick={() => del.mutate()}><Trash2 className="size-4" /> {t('Excluir')}</Button>}
+        <Button variant="ghost" onClick={onClose}>{t('Cancelar')}</Button>
+        <Button loading={save.isPending} onClick={() => save.mutate()}>{t('Salvar')}</Button>
       </>
     }>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nome" className="sm:col-span-2"><Input autoFocus value={e.name} onChange={(x) => set('name', x.target.value)} placeholder="Ex.: Prova bimestral de Biologia" /></Field>
-        <Field label="Disciplina">
+        <Field label={t('Nome')} className="sm:col-span-2"><Input autoFocus value={e.name} onChange={(x) => set('name', x.target.value)} placeholder={t('Ex.: Prova bimestral de Biologia')} /></Field>
+        <Field label={t('Disciplina')}>
           <Select value={e.subjectId ?? ''} onChange={(x) => setE({ ...e, subjectId: x.target.value || null, unitIds: [] })}>
             <option value="">—</option>
             {(subjects.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Data"><Input type="date" value={e.date} onChange={(x) => x.target.value && set('date', x.target.value)} /></Field>
-          <Field label="Horário (opcional)"><Input type="time" value={e.time ?? ''} onChange={(x) => set('time', x.target.value || null)} /></Field>
+          <Field label={t('Data')}><Input type="date" value={e.date} onChange={(x) => x.target.value && set('date', x.target.value)} /></Field>
+          <Field label={t('Horário (opcional)')}><Input type="time" value={e.time ?? ''} onChange={(x) => set('time', x.target.value || null)} /></Field>
         </div>
         {e.subjectId && (
-          <Field group label="Conteúdos cobrados" className="sm:col-span-2">
+          <Field group label={t('Conteúdos cobrados')} className="sm:col-span-2">
             <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-ink-600 p-2">
               {(units.data ?? []).map((u) => (
                 <label key={u.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-ink-800">
@@ -182,18 +183,18 @@ function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: ()
                   {u.title} <span className="text-xs text-ink-500">({u.track})</span>
                 </label>
               ))}
-              {units.data?.length === 0 && <p className="px-2 text-sm text-ink-400">Nenhuma trilha nesta disciplina.</p>}
+              {units.data?.length === 0 && <p className="px-2 text-sm text-ink-400">{t('Nenhuma trilha nesta disciplina.')}</p>}
             </div>
           </Field>
         )}
-        <Field label="Quantidade estimada de questões"><Input type="number" min={1} value={e.estQuestions ?? ''} onChange={(x) => set('estQuestions', x.target.value ? Number(x.target.value) : null)} /></Field>
-        <Field label="Dificuldade esperada">
+        <Field label={t('Quantidade estimada de questões')}><Input type="number" min={1} value={e.estQuestions ?? ''} onChange={(x) => set('estQuestions', x.target.value ? Number(x.target.value) : null)} /></Field>
+        <Field label={t('Dificuldade esperada')}>
           <Select value={e.difficulty ?? ''} onChange={(x) => set('difficulty', x.target.value ? Number(x.target.value) : null)}>
-            <option value="">—</option><option value="2">Fácil</option><option value="3">Média</option><option value="4">Difícil</option>
+            <option value="">—</option><option value="2">{t('Fácil')}</option><option value="3">{t('Média')}</option><option value="4">{t('Difícil')}</option>
           </Select>
         </Field>
-        <Field label="Meta de acertos (%)"><Input type="number" min={1} max={100} value={e.targetPct ?? ''} onChange={(x) => set('targetPct', x.target.value ? Number(x.target.value) : null)} /></Field>
-        <Field label="Observações" className="sm:col-span-2"><Textarea rows={2} value={e.notes} onChange={(x) => set('notes', x.target.value)} placeholder="Ex.: pode usar calculadora; cai o capítulo 3 inteiro" /></Field>
+        <Field label={t('Meta de acertos (%)')}><Input type="number" min={1} max={100} value={e.targetPct ?? ''} onChange={(x) => set('targetPct', x.target.value ? Number(x.target.value) : null)} /></Field>
+        <Field label={t('Observações')} className="sm:col-span-2"><Textarea rows={2} value={e.notes} onChange={(x) => set('notes', x.target.value)} placeholder={t('Ex.: pode usar calculadora; cai o capítulo 3 inteiro')} /></Field>
       </div>
       {save.error && <p className="mt-3 text-sm text-danger-400">{String((save.error as Error).message)}</p>}
     </Modal>
@@ -223,15 +224,15 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
       let unitIds: string[] = [];
       const exam = exams.data?.find((x) => x.id === examId);
       if (exam?.unitIds.length) unitIds = exam.unitIds;
-      else for (const t of trackIds) unitIds.push(...((await repo.getTrackTree(t))?.units.map((u) => u.id) ?? []));
-      if (!unitIds.length) throw new Error('Escolha ao menos uma trilha.');
+      else for (const tid of trackIds) unitIds.push(...((await repo.getTrackTree(tid))?.units.map((u) => u.id) ?? []));
+      if (!unitIds.length) throw new Error(t('Escolha ao menos uma trilha.'));
       let pool = (await repo.getQuestionsForUnits(unitIds)).filter((q) => q.type !== 'essay');
       if (difficulty !== 'any') {
         const ok = (q: Question) => (difficulty === 'easy' ? q.difficulty <= 2 : difficulty === 'medium' ? q.difficulty === 3 : q.difficulty >= 4);
         const filtered = pool.filter(ok);
         if (filtered.length >= Math.min(count, 5)) pool = filtered;
       }
-      if (!pool.length) throw new Error('Não há questões nesses conteúdos ainda. Gere exercícios com IA ou estude as lições primeiro.');
+      if (!pool.length) throw new Error(t('Não há questões nesses conteúdos ainda. Gere exercícios com IA ou estude as lições primeiro.'));
       // Balanced sample across units, one item per variant group.
       const byUnit = new Map<string, Question[]>();
       for (const q of shuffle(pool)) byUnit.set(q.unitId, [...(byUnit.get(q.unitId) ?? []), q]);
@@ -247,19 +248,19 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
         }
       }
       const config: MockConfig = { trackIds, unitIds, count: chosen.length, difficulty, timeLimitMin: timer, targetPct: target, examId: examId || null, planId, planItem };
-      const rec: MockExamRecord = { id: newId('mck_'), name: name.trim() || (exam ? `Simulado: ${exam.name}` : 'Simulado'), config, questionIds: chosen.map((q) => q.id), answers: {}, result: null, startedAt: null, finishedAt: null, createdAt: nowIso() };
+      const rec: MockExamRecord = { id: newId('mck_'), name: name.trim() || (exam ? t('Simulado: {prova}', { prova: exam.name }) : t('Simulado')), config, questionIds: chosen.map((q) => q.id), answers: {}, result: null, startedAt: null, finishedAt: null, createdAt: nowIso() };
       await repo.saveMockExam(rec);
-      if (chosen.length < count) toast(`Só havia ${chosen.length} questões disponíveis nesses conteúdos.`, 'info');
+      if (chosen.length < count) toast(t('Só havia {n} questões disponíveis nesses conteúdos.', { n: chosen.length }), 'info');
       return rec.id;
     },
     onSuccess: (id) => nav(`/simulado/${id}`),
   });
   return (
-    <Modal open={open} onClose={onClose} title="Novo simulado" footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button loading={create.isPending} onClick={() => create.mutate()}><Plus className="size-4" /> Criar e começar</Button></>}>
+    <Modal open={open} onClose={onClose} title={t('Novo simulado')} footer={<><Button variant="ghost" onClick={onClose}>{t('Cancelar')}</Button><Button loading={create.isPending} onClick={() => create.mutate()}><Plus className="size-4" /> {t('Criar e começar')}</Button></>}>
       <div className="space-y-4">
-        <Field label="Nome"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Revisão para a prova" /></Field>
+        <Field label={t('Nome')}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Ex.: Revisão para a prova')} /></Field>
         {(exams.data ?? []).some((e) => e.unitIds.length) && (
-          <Field label="Basear em uma prova cadastrada (opcional)">
+          <Field label={t('Basear em uma prova cadastrada (opcional)')}>
             <Select value={examId} onChange={(e) => { setExamId(e.target.value); const ex = exams.data!.find((x) => x.id === e.target.value); if (ex?.targetPct) setTarget(ex.targetPct); if (ex?.estQuestions) setCount(ex.estQuestions); }}>
               <option value="">—</option>
               {exams.data!.filter((e) => e.unitIds.length).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -267,25 +268,25 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
           </Field>
         )}
         {!examId && (
-          <Field group label="Conteúdos (trilhas)">
+          <Field group label={t('Conteúdos (trilhas)')}>
             <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-ink-600 p-2">
-              {(tracks.data ?? []).map((t) => (
-                <label key={t.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-ink-800">
-                  <input type="checkbox" checked={trackIds.includes(t.id)} onChange={() => setTrackIds(trackIds.includes(t.id) ? trackIds.filter((x) => x !== t.id) : [...trackIds, t.id])} /> {t.title}
+              {(tracks.data ?? []).map((tr) => (
+                <label key={tr.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-ink-800">
+                  <input type="checkbox" checked={trackIds.includes(tr.id)} onChange={() => setTrackIds(trackIds.includes(tr.id) ? trackIds.filter((x) => x !== tr.id) : [...trackIds, tr.id])} /> {tr.title}
                 </label>
               ))}
             </div>
           </Field>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Quantidade de questões"><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /></Field>
-          <Field label="Dificuldade">
+          <Field label={t('Quantidade de questões')}><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /></Field>
+          <Field label={t('Dificuldade')}>
             <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as MockConfig['difficulty'])}>
-              <option value="any">Misturada</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option>
+              <option value="any">{t('Misturada')}</option><option value="easy">{t('Fácil')}</option><option value="medium">{t('Média')}</option><option value="hard">{t('Difícil')}</option>
             </Select>
           </Field>
-          <Field label={<span className="flex items-center gap-1"><Timer className="size-3.5" /> Tempo (min, opcional)</span>}><Input type="number" min={1} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Math.max(1, Number(e.target.value)) : null)} placeholder="Sem cronômetro" /></Field>
-          <Field label="Meta de acertos (%)"><Input type="number" min={1} max={100} value={target} onChange={(e) => setTarget(Math.max(1, Math.min(100, Number(e.target.value) || 70)))} /></Field>
+          <Field label={<span className="flex items-center gap-1"><Timer className="size-3.5" /> {t('Tempo (min, opcional)')}</span>}><Input type="number" min={1} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Math.max(1, Number(e.target.value)) : null)} placeholder={t('Sem cronômetro')} /></Field>
+          <Field label={t('Meta de acertos (%)')}><Input type="number" min={1} max={100} value={target} onChange={(e) => setTarget(Math.max(1, Math.min(100, Number(e.target.value) || 70)))} /></Field>
         </div>
         {create.error && <p className="text-sm text-danger-400">{String((create.error as Error).message)}</p>}
       </div>

@@ -1,6 +1,8 @@
 import { useTheme } from '../lib/theme';
 import { cx } from './kit';
 import { catColors, catLevel } from '../lib/cat';
+import { t } from '../lib/i18n';
+import { isChristmasSeason } from '../lib/season';
 
 export { catColors, catLevel, FIRE_CAT_DAYS } from '../lib/cat';
 
@@ -8,17 +10,18 @@ export { catColors, catLevel, FIRE_CAT_DAYS } from '../lib/cat';
  * Gatinho do Study Quest (versão provisória, até chegar o desenho do Miguel).
  * Ofensiva apagada: preto no tema escuro, branco no tema claro.
  * Ofensiva acesa: laranja, mais forte quanto maior a ofensiva; com 30 dias ou mais vira o gato de fogo.
+ * No tema de Natal (lib/season.ts) ganha gorrinho e cachecol por cima do desenho.
  */
 
-export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title }: {
-  streak?: number; level?: number; size?: number; theme?: 'light' | 'dark'; className?: string; title?: string;
+export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title, festive = isChristmasSeason() }: {
+  streak?: number; level?: number; size?: number; theme?: 'light' | 'dark'; className?: string; title?: string; festive?: boolean;
 }) {
   const { resolved } = useTheme();
   const theme = forcedTheme ?? resolved;
   const level = forced ?? catLevel(streak);
   const c = catColors(level, theme);
   const onFire = level >= 1;
-  const label = title ?? (level <= 0 ? 'Gatinho do Study Quest, esperando a ofensiva acender' : onFire ? 'Gato de fogo' : 'Gatinho do Study Quest com a ofensiva acesa');
+  const label = title ?? (level <= 0 ? t('Gatinho do Study Quest, esperando a ofensiva acender') : onFire ? t('Gato de fogo') : t('Gatinho do Study Quest com a ofensiva acesa'));
   const fill = { transition: 'fill 700ms ease, stroke 700ms ease' };
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', className)}>
@@ -57,6 +60,24 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
       <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482" />
       <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke={c.line} strokeWidth="1.8" strokeLinecap="round" style={fill} />
       <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke={c.line} strokeWidth="1.4" strokeLinecap="round" style={fill} />
+      {festive && <CatChristmas line={c.line} />}
     </svg>
+  );
+}
+
+/** Gorrinho de Natal e cachecol do gatinho pequeno (mesmo viewBox 0 0 120 120). */
+function CatChristmas({ line }: { line: string }) {
+  return (
+    <g className="sq-xmas" aria-hidden>
+      {/* Cachecol: volta no pescoço e uma ponta caída na frente */}
+      <path d="M68 76 L78 75 L80 97 L69 98 Z" fill="#1f8a4c" stroke={line} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M69.5 84 L79 83.5 M70 90 L79.6 89.5" stroke="#f1faee" strokeWidth="2.2" />
+      <path d="M37 69 C50 77 70 77 83 69 L84 77 C70 86 50 86 36 77 Z" fill="#1f8a4c" stroke={line} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M47 74.5 L46 81.5 M60 76.5 L60 83.5 M73 74.5 L74 81.5" stroke="#f1faee" strokeWidth="2.2" strokeLinecap="round" />
+      {/* Gorrinho: corpo vermelho caído para a direita, aba branca e pompom */}
+      <path d="M41 26 C43 10 58 1 74 3 C85 5 93 13 97 24 C91 19 84 17 79 19 C80 21 80 24 80 26 Z" fill="#e63946" stroke={line} strokeWidth="2" strokeLinejoin="round" />
+      <rect x="37" y="22" width="47" height="10" rx="5" fill="#f8f9fa" stroke={line} strokeWidth="2" />
+      <circle cx="97" cy="25" r="5.5" fill="#f8f9fa" stroke={line} strokeWidth="2" />
+    </g>
   );
 }

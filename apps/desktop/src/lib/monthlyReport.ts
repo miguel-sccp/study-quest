@@ -1,4 +1,5 @@
 import type { Repo } from '@sq/core';
+import { fmtDate, t } from './i18n';
 
 /** Relatório do mês: em qual matéria a pessoa mais erra. Só com os dados deste aparelho. */
 export interface SubjectMonth { subject: string; answered: number; wrong: number; accuracy: number }
@@ -16,7 +17,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const monthKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number);
-  return new Date(y!, m! - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return fmtDate(new Date(y!, m! - 1, 1), { month: 'long', year: 'numeric' });
 }
 
 /** Junta as tentativas por matéria. A matéria que "mais erra" é a com mais erros; empate, a de pior acerto. */
@@ -49,7 +50,7 @@ export async function computeMonthlyReport(repo: Repo, now = new Date()): Promis
   );
   const inMonth = (key: string) => rows
     .filter((r) => monthKey(new Date(String(r.created_at))) === key)
-    .map((r) => ({ subject: r.subject ?? 'Sem matéria', correct: Number(r.correct) === 1 }));
+    .map((r) => ({ subject: r.subject ?? t('Sem matéria'), correct: Number(r.correct) === 1 }));
   const cur = inMonth(month);
   const prev = inMonth(prevMonth);
   const subjects = summarize(cur);

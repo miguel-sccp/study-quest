@@ -1,4 +1,5 @@
 import { PRICES } from './prices';
+import { t, tk } from './i18n';
 /**
  * Checkout de teste do Premium (enquanto a venda pela Kiwify não está ligada).
  * Só confere o FORMATO do que a pessoa digitou, aqui no aparelho. Nada disto é salvo, registrado
@@ -29,14 +30,15 @@ export const SAMPLE_CHECKOUT: Omit<CheckoutForm, 'method'> = {
   cardCvv: '123',
 };
 
+/** Rótulos marcados com tk(): na tela, t(plan.label). */
 export const PLANS = {
-  mensal: { label: 'Premium mensal', price: PRICES.premium.month },
-  anual: { label: 'Premium anual', price: PRICES.premium.year ?? PRICES.premium.month * 12 },
+  mensal: { label: tk('Premium mensal'), price: PRICES.premium.month },
+  anual: { label: tk('Premium anual'), price: PRICES.premium.year ?? PRICES.premium.month * 12 },
 } as const;
 export type PlanKey = keyof typeof PLANS;
 export const TEACHER_PLANS = {
-  mensal: { label: 'Professor mensal', price: PRICES.professor.month },
-  ...(PRICES.professor.year ? { anual: { label: 'Professor anual', price: PRICES.professor.year } } : {}),
+  mensal: { label: tk('Professor mensal'), price: PRICES.professor.month },
+  ...(PRICES.professor.year ? { anual: { label: tk('Professor anual'), price: PRICES.professor.year } } : {}),
 } as Record<string, { label: string; price: number }>;
 
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -86,13 +88,13 @@ const needsCard = (m: PayMethod) => m === 'credito' || m === 'debito';
 /** Erros por campo (vazio = pode confirmar). */
 export function checkoutErrors(f: CheckoutForm, now = new Date()): Partial<Record<keyof CheckoutForm, string>> {
   const e: Partial<Record<keyof CheckoutForm, string>> = {};
-  if (!isValidPhone(f.phone)) e.phone = 'Telefone com DDD, só números.';
-  if (!isValidCpf(f.cpf)) e.cpf = 'CPF inválido.';
+  if (!isValidPhone(f.phone)) e.phone = t('Telefone com DDD, só números.');
+  if (!isValidCpf(f.cpf)) e.cpf = t('CPF inválido.');
   if (needsCard(f.method)) {
-    if (!isValidCardNumber(f.cardNumber)) e.cardNumber = 'Número do cartão inválido.';
-    if (f.cardName.trim().length < 3) e.cardName = 'Nome como está no cartão.';
-    if (!isValidExpiry(f.cardExpiry, now)) e.cardExpiry = 'Validade no formato MM/AA.';
-    if (!/^\d{3,4}$/.test(f.cardCvv)) e.cardCvv = '3 ou 4 números.';
+    if (!isValidCardNumber(f.cardNumber)) e.cardNumber = t('Número do cartão inválido.');
+    if (f.cardName.trim().length < 3) e.cardName = t('Nome como está no cartão.');
+    if (!isValidExpiry(f.cardExpiry, now)) e.cardExpiry = t('Validade no formato MM/AA.');
+    if (!/^\d{3,4}$/.test(f.cardCvv)) e.cardCvv = t('3 ou 4 números.');
   }
   return e;
 }

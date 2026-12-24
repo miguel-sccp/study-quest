@@ -5,6 +5,7 @@ import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea } from './kit';
 import { NoCopy } from './NoCopy';
+import { t, tk } from '../lib/i18n';
 
 /** Deterministic shuffle so options keep their order while a question is on screen. */
 function seededShuffle<T>(xs: T[], seed: string): T[] {
@@ -20,15 +21,15 @@ function seededShuffle<T>(xs: T[], seed: string): T[] {
 }
 
 export const TYPE_LABEL: Record<Question['type'], string> = {
-  multiple_choice: 'Múltipla escolha',
-  true_false: 'Verdadeiro ou falso',
-  fill_blank: 'Complete',
-  short_answer: 'Resposta curta',
-  numeric: 'Cálculo',
-  ordering: 'Ordene as etapas',
-  matching: 'Associe',
-  find_error: 'Encontre o erro',
-  essay: 'Dissertativa',
+  multiple_choice: tk('Múltipla escolha'),
+  true_false: tk('Verdadeiro ou falso'),
+  fill_blank: tk('Complete'),
+  short_answer: tk('Resposta curta'),
+  numeric: tk('Cálculo'),
+  ordering: tk('Ordene as etapas'),
+  matching: tk('Associe'),
+  find_error: tk('Encontre o erro'),
+  essay: tk('Dissertativa'),
 };
 
 export interface QuestionInputProps {
@@ -72,11 +73,11 @@ function Body({ q, locked, onChange, onSubmit }: QuestionInputProps) {
     case 'fill_blank':
       return <FillBlank q={q} locked={locked} onChange={onChange} onKeyDown={enter} />;
     case 'short_answer':
-      return <TextAnswer locked={locked} placeholder="Digite sua resposta" onKeyDown={enter} onText={(t) => onChange(t.trim() ? { type: 'short_answer', text: t } : null)} />;
+      return <TextAnswer locked={locked} placeholder={t('Digite sua resposta')} onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'short_answer', text: s } : null)} />;
     case 'numeric':
       return (
         <div className="flex items-center gap-3">
-          <TextAnswer locked={locked} placeholder="Ex.: 3,5 ou 7/2" inputMode="decimal" onKeyDown={enter} onText={(t) => onChange(t.trim() ? { type: 'numeric', text: t } : null)} />
+          <TextAnswer locked={locked} placeholder={t('Ex.: 3,5 ou 7/2')} inputMode="decimal" onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'numeric', text: s } : null)} />
           {q.unit && <span className="text-ink-300">{q.unit}</span>}
         </div>
       );
@@ -138,7 +139,7 @@ function MultipleChoice({ q, locked, onChange }: { q: Extract<Question, { type: 
   });
   return (
     <div className="space-y-2.5">
-      {multi && <div className="text-xs font-medium text-ink-400">Selecione todas as corretas.</div>}
+      {multi && <div className="text-xs font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
       {opts.map((o, i) => (
         <Choice key={o.id} kbd={String(i + 1)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
           <InlineMd>{o.text}</InlineMd>
@@ -154,7 +155,7 @@ function TrueFalse({ q, locked, onChange }: { q: Extract<Question, { type: 'true
     <div className="grid max-w-md grid-cols-2 gap-3">
       {[true, false].map((b) => (
         <Choice key={String(b)} selected={v === b} locked={locked} onClick={() => { setV(b); onChange({ type: 'true_false', value: b }); }} mark={locked ? (q.answer === b ? 'right' : v === b ? 'wrong' : undefined) : undefined}>
-          <span className="font-semibold">{b ? 'Verdadeiro' : 'Falso'}</span>
+          <span className="font-semibold">{b ? t('Verdadeiro') : t('Falso')}</span>
         </Choice>
       ))}
     </div>
@@ -175,7 +176,7 @@ function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { 
         return (
           <input
             key={i}
-            aria-label={`Lacuna ${idx + 1}`}
+            aria-label={t('Lacuna {n}', { n: idx + 1 })}
             autoFocus={idx === 0}
             disabled={locked}
             onKeyDown={onKeyDown}
@@ -213,8 +214,8 @@ function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'order
   const [moved, setMoved] = useState<string | null>(null);
   useEffect(() => {
     if (!moved) return;
-    const t = setTimeout(() => setMoved(null), 700);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setMoved(null), 700);
+    return () => clearTimeout(timer);
   }, [moved]);
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -227,7 +228,7 @@ function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'order
   const arrow = 'grid size-10 place-items-center rounded-xl border border-ink-600 bg-ink-800 text-ink-200 hover:bg-ink-700 active:bg-ink-600 disabled:border-transparent disabled:bg-transparent disabled:opacity-25';
   return (
     <div>
-      {!locked && <p className="mb-2 text-[13px] text-ink-400">Use as setas para subir ou descer cada etapa até ficar na ordem certa (a 1ª no topo).</p>}
+      {!locked && <p className="mb-2 text-[13px] text-ink-400">{t('Use as setas para subir ou descer cada etapa até ficar na ordem certa (a 1ª no topo).')}</p>}
       <ol className="space-y-2">
         {items.map((it, i) => (
           <li key={it.id} className={cx('flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 transition-colors duration-300', locked ? (q.items[i]!.id === it.id ? 'border-brand-400/70' : 'border-danger-400/70') : moved === it.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-600 bg-ink-850')}>
@@ -235,8 +236,8 @@ function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'order
             <span className="min-w-0 flex-1"><InlineMd>{it.text}</InlineMd></span>
             {!locked && (
               <span className="flex shrink-0 gap-1.5">
-                <button type="button" aria-label="Subir esta etapa" onClick={() => move(i, -1)} disabled={i === 0} className={arrow}><ArrowUp className="size-5" /></button>
-                <button type="button" aria-label="Descer esta etapa" onClick={() => move(i, 1)} disabled={i === items.length - 1} className={arrow}><ArrowDown className="size-5" /></button>
+                <button type="button" aria-label={t('Subir esta etapa')} onClick={() => move(i, -1)} disabled={i === 0} className={arrow}><ArrowUp className="size-5" /></button>
+                <button type="button" aria-label={t('Descer esta etapa')} onClick={() => move(i, 1)} disabled={i === items.length - 1} className={arrow}><ArrowDown className="size-5" /></button>
               </span>
             )}
           </li>
@@ -256,7 +257,7 @@ function Matching({ q, locked, onChange }: { q: Extract<Question, { type: 'match
           <div className="rounded-xl border border-ink-600 bg-ink-850 px-3 py-2.5 text-sm"><InlineMd>{p.left}</InlineMd></div>
           <span className="text-ink-500">→</span>
           <Select
-            aria-label={`Par para ${p.left}`}
+            aria-label={t('Par para {item}', { item: p.left })}
             disabled={locked}
             value={sel[i]}
             className={cx(locked && (sel[i] === p.right ? 'border-brand-400' : 'border-danger-400'))}
@@ -267,7 +268,7 @@ function Matching({ q, locked, onChange }: { q: Extract<Question, { type: 'match
               onChange(next.every(Boolean) ? { type: 'matching', rightForLeft: next } : null);
             }}
           >
-            <option value="">Escolha…</option>
+            <option value="">{t('Escolha…')}</option>
             {rights.map((r) => <option key={r} value={r}>{r}</option>)}
           </Select>
         </div>
@@ -280,7 +281,7 @@ function FindError({ q, locked, onChange }: { q: Extract<Question, { type: 'find
   const [sel, setSel] = useState<number | null>(null);
   return (
     <div className="space-y-2">
-      <div className="text-xs font-medium text-ink-400">Clique no passo que contém o erro.</div>
+      <div className="text-xs font-medium text-ink-400">{t('Clique no passo que contém o erro.')}</div>
       {q.steps.map((s, i) => (
         <Choice key={i} kbd={String(i + 1)} selected={sel === i} locked={locked} onClick={() => { setSel(i); onChange({ type: 'find_error', stepIndex: i }); }} mark={locked ? (q.wrongStepIndex === i ? 'right' : sel === i ? 'wrong' : undefined) : undefined}>
           <InlineMd>{s}</InlineMd>
@@ -291,5 +292,5 @@ function FindError({ q, locked, onChange }: { q: Extract<Question, { type: 'find
 }
 
 function EssayInput({ locked, onChange }: { locked: boolean; onChange: QuestionInputProps['onChange'] }) {
-  return <Textarea autoFocus disabled={locked} rows={6} placeholder="Escreva sua resposta com suas palavras…" onChange={(e) => onChange(e.target.value.trim() ? { type: 'essay', text: e.target.value } : null)} />;
+  return <Textarea autoFocus disabled={locked} rows={6} placeholder={t('Escreva sua resposta com suas palavras…')} onChange={(e) => onChange(e.target.value.trim() ? { type: 'essay', text: e.target.value } : null)} />;
 }

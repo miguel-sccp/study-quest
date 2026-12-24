@@ -1,21 +1,22 @@
 import { detectCodeLanguage, type CodeLang } from './codeRunner';
 import { detectLanguageLesson } from './translator';
+import { tk } from './i18n';
 
-/** Ferramentinhas das lições, cada uma aparece na matéria em que faz sentido. Nome sempre no diminutivo. */
+/** Ferramentinhas das lições, cada uma aparece na matéria em que faz sentido. Nome sempre no diminutivo. Na tela: t(TOOL_NAMES[id]), t(TOOL_PITCH[id]). */
 export type ToolId = 'terminal' | 'tabuleiro' | 'tradutor' | 'calculadora';
 
 export const TOOL_NAMES: Record<ToolId, string> = {
-  terminal: 'terminalzinho',
-  tabuleiro: 'tabuleirozinho',
-  tradutor: 'tradutorzinho',
-  calculadora: 'calculadorazinha',
+  terminal: tk('terminalzinho'),
+  tabuleiro: tk('tabuleirozinho'),
+  tradutor: tk('tradutorzinho'),
+  calculadora: tk('calculadorazinha'),
 };
 
 export const TOOL_PITCH: Record<ToolId, string> = {
-  terminal: 'Praticar no terminalzinho: escreva o código, rode e a IA corrige',
-  tabuleiro: 'Jogar no tabuleirozinho: pratique o que a lição ensinou contra o app',
-  tradutor: 'Abrir o tradutorzinho: traduza frases e ouça a pronúncia',
-  calculadora: 'Abrir a calculadorazinha: confira as contas da lição',
+  terminal: tk('Praticar no terminalzinho: escreva o código, rode e a IA corrige'),
+  tabuleiro: tk('Jogar no tabuleirozinho: pratique o que a lição ensinou contra o app'),
+  tradutor: tk('Abrir o tradutorzinho: traduza frases e ouça a pronúncia'),
+  calculadora: tk('Abrir a calculadorazinha: confira as contas da lição'),
 };
 
 export interface LessonTools {

@@ -10,6 +10,7 @@ import {
   type LessonSection,
   type Question,
 } from '@sq/core';
+import { t, tk } from './i18n';
 
 /**
  * "Reportar questão" (0.2.3). O aluno segura o botão por 5 segundos e conta o motivo (opcional).
@@ -23,7 +24,8 @@ export const REPORT_HOLD_MS = 5000;
 export const REPORT_REASON_MAX = 500;
 /** Questão guardada no servidor: no máximo isto em bytes (o servidor aceita até 16 KB). */
 export const REPORT_QUESTION_MAX_BYTES = 12_000;
-export const REPORT_CHIPS = ['Resposta errada', 'Enunciado confuso', 'Fórmula quebrada', 'Conteúdo ofensivo'] as const;
+/** Ficam em português no motivo guardado no servidor; na tela, mostre com t(chip). */
+export const REPORT_CHIPS = [tk('Resposta errada'), tk('Enunciado confuso'), tk('Fórmula quebrada'), tk('Conteúdo ofensivo')] as const;
 
 /** Onde a questão apareceu (vai junto no aviso). */
 export type ReportSource = 'lesson' | 'boss' | 'review' | 'placement' | 'mock_exam' | 'check' | 'enem' | 'enem_real' | 'turma';
@@ -204,14 +206,14 @@ function asBool(v: unknown): boolean | null {
 const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/<\/?[a-z][^>]*>/gi, '').trim().slice(0, max) : '');
 
 function parseCheck(raw: unknown): QuickCheck {
-  if (!isObj(raw)) throw new Error('pergunta nova inválida');
+  if (!isObj(raw)) throw new Error(t('pergunta nova inválida'));
   const prompt = cleanText(raw.prompt, 400);
   const options = Array.isArray(raw.options) ? raw.options.map((o) => cleanText(o, 300)).filter(Boolean) : [];
   const correct = Number(raw.correct);
-  if (prompt.length < 5) throw new Error('pergunta nova sem enunciado');
-  if (options.length < 2 || options.length > 5) throw new Error('pergunta nova precisa de 2 a 5 opções');
-  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new Error('opções repetidas');
-  if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) throw new Error('índice da resposta certa inválido');
+  if (prompt.length < 5) throw new Error(t('pergunta nova sem enunciado'));
+  if (options.length < 2 || options.length > 5) throw new Error(t('pergunta nova precisa de 2 a 5 opções'));
+  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new Error(t('opções repetidas'));
+  if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) throw new Error(t('índice da resposta certa inválido'));
   const explanation = cleanText(raw.explanation, 600);
   return { prompt, options, correct, ...(explanation ? { explanation } : {}) };
 }
@@ -222,20 +224,20 @@ function parseCheck(raw: unknown): QuickCheck {
  * A questão nova fica com o mesmo id, lição, unidade, conceitos e grupo da antiga: simulados e
  * histórico continuam apontando para ela.
  */
-export function parseReportVerdict(raw: unknown, t: ReportTarget, replace = canReplace(t)): ReportVerdict {
-  if (!isObj(raw)) throw new Error('a revisão veio em formato inválido');
+export function parseReportVerdict(raw: unknown, target: ReportTarget, replace = canReplace(target)): ReportVerdict {
+  if (!isObj(raw)) throw new Error(t('a revisão veio em formato inválido'));
   const problem = asBool(raw.problem);
-  if (problem === null) throw new Error('a revisão não disse se há problema');
+  if (problem === null) throw new Error(t('a revisão não disse se há problema'));
   const message = cleanText(raw.message, 600);
   if (!problem || !replace) return { problem, message, replacement: null };
   const rep = raw.replacement;
-  if (!isObj(rep)) throw new Error('a IA confirmou o problema mas não mandou a questão nova');
-  if (t.kind === 'check') return { problem, message, replacement: { kind: 'check', check: parseCheck(rep) } };
-  if (t.kind === 'enem') {
-    const [q] = parseEnemQuestions({ questions: [rep] }, t.q.area);
+  if (!isObj(rep)) throw new Error(t('a IA confirmou o problema mas não mandou a questão nova'));
+  if (target.kind === 'check') return { problem, message, replacement: { kind: 'check', check: parseCheck(rep) } };
+  if (target.kind === 'enem') {
+    const [q] = parseEnemQuestions({ questions: [rep] }, target.q.area);
     return { problem, message, replacement: { kind: 'enem', q: q!, replaceable: true } };
   }
-  const old = t.q;
+  const old = target.q;
   // Mesmo tipo: a tela, a correção e o simulado continuam fazendo sentido.
   const built = buildQuestion({ ...rep, type: old.type }, { lessonId: old.lessonId, unitId: old.unitId, conceptIds: old.conceptIds, sourceRefs: old.sourceRefs });
   const q = { ...built, id: old.id, variantGroup: old.variantGroup } as Question;

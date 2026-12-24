@@ -18,6 +18,7 @@ import { useInvalidate, useSubjects } from '../lib/queries';
 import { SUBJECT_COLORS } from './Library';
 import { Badge, Button, Card, ErrorBox, Field, Input, Progress, Select, cx, useToast } from '../ui/kit';
 import { Markdown } from '../ui/Markdown';
+import { fmtNum, t } from '../lib/i18n';
 
 type Step = 'pick' | 'processing' | 'review';
 
@@ -45,13 +46,13 @@ export function ImportWizard() {
   async function handleFile(f: File) {
     setError(null);
     if (!effectiveSubject && !newSubject.trim()) {
-      setError(new Error('Escolha ou crie a disciplina antes de enviar o arquivo.'));
+      setError(new Error(t('Escolha ou crie a disciplina antes de enviar o arquivo.')));
       return;
     }
     const bytes = new Uint8Array(await f.arrayBuffer());
     setFile({ name: f.name, bytes, mime: f.type || 'application/octet-stream' });
     setStep('processing');
-    setProgress({ stage: 'Lendo o arquivo…', value: 0.05 });
+    setProgress({ stage: t('Lendo o arquivo…'), value: 0.05 });
     try {
       const { pdfjsLib, renderPdfPageForOcr } = await import('../platform/pdf');
       const { ocrEngine } = await import('../platform/ocr');
@@ -61,18 +62,18 @@ export function ImportWizard() {
         renderPdfPage: renderPdfPageForOcr,
         onProgress: (done, total, stage) =>
           setProgress({
-            stage: stage === 'ocr' ? `Reconhecendo texto de páginas digitalizadas (${done}/${total})…` : `Extraindo texto (${done}/${total} páginas)…`,
+            stage: stage === 'ocr' ? t('Reconhecendo texto de páginas digitalizadas ({done}/{total})…', { done, total }) : t('Extraindo texto ({done}/{total} páginas)…', { done, total }),
             value: stage === 'ocr' ? 0.5 + (done / total) * 0.45 : (done / total) * 0.5,
           }),
       });
-      setProgress({ stage: 'Organizando os assuntos…', value: 0.97 });
+      setProgress({ stage: t('Organizando os assuntos…'), value: 0.97 });
       const d = buildDraftStructure(ex);
       setExtraction(ex);
       setDraft(d);
       setTitle(d.title);
       setStep('review');
     } catch (e) {
-      setError(e instanceof ImportError ? e : new Error('Falha ao processar o arquivo: ' + String((e as Error)?.message ?? e)));
+      setError(e instanceof ImportError ? e : new Error(t('Falha ao processar o arquivo: {erro}', { erro: String((e as Error)?.message ?? e) })));
       setStep('pick');
     }
   }
@@ -82,7 +83,7 @@ export function ImportWizard() {
     setSaving(true);
     try {
       let sid = effectiveSubject;
-      if (newSubject.trim() || !sid) sid = (await repo.createSubject(newSubject.trim() || 'Geral', SUBJECT_COLORS[(subjects.data?.length ?? 0) % SUBJECT_COLORS.length]!)).id;
+      if (newSubject.trim() || !sid) sid = (await repo.createSubject(newSubject.trim() || t('Geral'), SUBJECT_COLORS[(subjects.data?.length ?? 0) % SUBJECT_COLORS.length]!)).id;
       const sha = await sha256Hex(file.bytes);
       let material = await repo.findMaterialBySha(sid, sha);
       if (!material) {
@@ -107,7 +108,7 @@ export function ImportWizard() {
       const tree = draftToTrackTree(draft, { subjectId: sid, materialId: material.id, title: title.trim() || draft.title });
       await repo.saveTrackTree(tree);
       invalidate();
-      toast('Trilha criada! Agora defina seu prazo e ritmo de estudo.');
+      toast(t('Trilha criada! Agora defina seu prazo e ritmo de estudo.'));
       // Back to a clean state: if this screen is shown again it must not reuse this import.
       setStep('pick');
       setDraft(null);
@@ -124,23 +125,23 @@ export function ImportWizard() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Importar material</h1>
-      <p className="mb-6 text-sm text-ink-400">PDF, Word (.docx), PowerPoint (.pptx), texto (.txt/.md) ou fotos de páginas.</p>
+      <h1 className="text-2xl font-bold tracking-tight">{t('Importar material')}</h1>
+      <p className="mb-6 text-sm text-ink-400">{t('PDF, Word (.docx), PowerPoint (.pptx), texto (.txt/.md) ou fotos de páginas.')}</p>
       {error ? <div className="mb-4"><ErrorBox error={error} /></div> : null}
 
       {step === 'pick' && (
         <div className="space-y-5">
           <Card>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Disciplina">
+              <Field label={t('Disciplina')}>
                 <Select value={newSubject ? '__new' : effectiveSubject} onChange={(e) => { if (e.target.value === '__new') setNewSubject(' '); else { setSubjectId(e.target.value); setNewSubject(''); } }}>
                   {(subjects.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  <option value="__new">+ Nova disciplina…</option>
+                  <option value="__new">{t('+ Nova disciplina…')}</option>
                 </Select>
               </Field>
               {(newSubject || !(subjects.data ?? []).length) && (
-                <Field label="Nome da nova disciplina">
-                  <Input autoFocus value={newSubject.trimStart()} onChange={(e) => setNewSubject(e.target.value)} placeholder="Ex.: Biologia" />
+                <Field label={t('Nome da nova disciplina')}>
+                  <Input autoFocus value={newSubject.trimStart()} onChange={(e) => setNewSubject(e.target.value)} placeholder={t('Ex.: Biologia')} />
                 </Field>
               )}
             </div>
@@ -153,13 +154,13 @@ export function ImportWizard() {
             className={cx('flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-16 text-center transition-colors', dragOver ? 'border-brand-400 bg-brand-500/10' : 'border-ink-600 hover:border-ink-500 hover:bg-ink-850')}
           >
             <FileUp className="mb-3 size-10 text-ink-400" />
-            <div className="font-semibold">Arraste o arquivo aqui ou clique para escolher</div>
-            <div className="mt-1 text-sm text-ink-400">{ACCEPTED_EXTENSIONS.join(' ')} · até 150 MB</div>
+            <div className="font-semibold">{t('Arraste o arquivo aqui ou clique para escolher')}</div>
+            <div className="mt-1 text-sm text-ink-400">{ACCEPTED_EXTENSIONS.join(' ')} · {t('até 150 MB')}</div>
             <input ref={fileInput} type="file" hidden accept={ACCEPTED_EXTENSIONS.join(',')} data-testid="file-input" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); e.target.value = ''; }} />
           </div>
           <p className="flex items-start gap-2 text-xs text-ink-400">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
-            O arquivo é processado neste computador, inclusive o reconhecimento de texto em páginas digitalizadas. Nada é enviado para a internet nesta etapa.
+            {t('O arquivo é processado neste computador, inclusive o reconhecimento de texto em páginas digitalizadas. Nada é enviado para a internet nesta etapa.')}
           </p>
         </div>
       )}
@@ -215,22 +216,22 @@ function StructureReview(props: {
     <div className="space-y-5">
       <Card>
         <div className="flex flex-wrap items-end gap-4">
-          <Field label="Nome da trilha" className="min-w-64 flex-1">
+          <Field label={t('Nome da trilha')} className="min-w-64 flex-1">
             <Input value={props.title} onChange={(e) => props.setTitle(e.target.value)} />
           </Field>
           <div className="flex gap-2 pb-1 text-xs">
-            <Badge>{props.extraction.pageCount} página(s)</Badge>
-            <Badge>{draft.stats.words.toLocaleString('pt-BR')} palavras</Badge>
-            <Badge tone="brand">{draft.stats.definitions} definições</Badge>
-            <Badge tone="info">{draft.stats.formulas} fórmulas</Badge>
-            <Badge tone="xp">≈ {Math.round(totalMin / 6) / 10} h de estudo</Badge>
+            <Badge>{t('{n} página(s)', { n: props.extraction.pageCount })}</Badge>
+            <Badge>{t('{n} palavras', { n: fmtNum(draft.stats.words) })}</Badge>
+            <Badge tone="brand">{t('{n} definições', { n: draft.stats.definitions })}</Badge>
+            <Badge tone="info">{t('{n} fórmulas', { n: draft.stats.formulas })}</Badge>
+            <Badge tone="xp">{t('≈ {h} h de estudo', { h: Math.round(totalMin / 6) / 10 })}</Badge>
           </div>
         </div>
       </Card>
 
       {draft.warnings.length > 0 && (
         <Card className="border-xp-500/30 bg-xp-500/5">
-          <div className="mb-2 flex items-center gap-2 font-semibold text-xp-400"><AlertTriangle className="size-4" /> Pontos de atenção</div>
+          <div className="mb-2 flex items-center gap-2 font-semibold text-xp-400"><AlertTriangle className="size-4" /> {t('Pontos de atenção')}</div>
           <ul className="list-disc space-y-1 pl-5 text-sm text-ink-200">
             {draft.warnings.map((w, i) => <li key={i}>{w.message}</li>)}
           </ul>
@@ -239,22 +240,22 @@ function StructureReview(props: {
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-semibold">Estrutura identificada</h2>
-          <span className="text-xs text-ink-400">Renomeie, reordene, junte ou remova partes antes de começar.</span>
+          <h2 className="font-semibold">{t('Estrutura identificada')}</h2>
+          <span className="text-xs text-ink-400">{t('Renomeie, reordene, junte ou remova partes antes de começar.')}</span>
         </div>
         <div className="space-y-2">
           {draft.units.map((u, i) => (
             <Card key={u.key} className="p-0">
               <div className="flex items-center gap-2 px-4 py-3">
-                <button aria-label="Expandir" onClick={() => setOpen(open === u.key ? null : u.key)} className="text-ink-400">{open === u.key ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button>
+                <button aria-label={t('Expandir')} onClick={() => setOpen(open === u.key ? null : u.key)} className="text-ink-400">{open === u.key ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button>
                 <span className="w-7 shrink-0 text-sm font-semibold text-ink-400">{i + 1}.</span>
-                <input aria-label="Título da unidade" className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 font-semibold hover:bg-ink-800 focus:bg-ink-800 focus:outline-none" value={u.title} onChange={(e) => update(draft.units.map((x) => (x.key === u.key ? { ...x, title: e.target.value } : x)))} />
-                <span className="hidden text-xs text-ink-400 md:inline">p. {u.pageFrom}{u.pageTo !== u.pageFrom ? `–${u.pageTo}` : ''} · {u.lessons.length} lição(ões) · {u.lessons.reduce((s, l) => s + l.estMinutes, 0)} min</span>
+                <input aria-label={t('Título da unidade')} className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 font-semibold hover:bg-ink-800 focus:bg-ink-800 focus:outline-none" value={u.title} onChange={(e) => update(draft.units.map((x) => (x.key === u.key ? { ...x, title: e.target.value } : x)))} />
+                <span className="hidden text-xs text-ink-400 md:inline">{t('p. {paginas}', { paginas: `${u.pageFrom}${u.pageTo !== u.pageFrom ? `–${u.pageTo}` : ''}` })} · {t('{n} lição(ões)', { n: u.lessons.length })} · {t('{n} min', { n: u.lessons.reduce((s, l) => s + l.estMinutes, 0) })}</span>
                 <DifficultyPicker value={u.difficulty} onChange={(d) => update(draft.units.map((x) => (x.key === u.key ? { ...x, difficulty: d } : x)))} />
-                <IconBtn label="Subir" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
-                <IconBtn label="Descer" onClick={() => move(i, 1)} disabled={i === draft.units.length - 1}><ArrowDown className="size-4" /></IconBtn>
-                <IconBtn label="Juntar com a anterior" onClick={() => mergeIntoPrevious(i)} disabled={i === 0}><Merge className="size-4" /></IconBtn>
-                <IconBtn label="Remover unidade" danger onClick={() => update(draft.units.filter((x) => x.key !== u.key))}><Trash2 className="size-4" /></IconBtn>
+                <IconBtn label={t('Subir')} onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
+                <IconBtn label={t('Descer')} onClick={() => move(i, 1)} disabled={i === draft.units.length - 1}><ArrowDown className="size-4" /></IconBtn>
+                <IconBtn label={t('Juntar com a anterior')} onClick={() => mergeIntoPrevious(i)} disabled={i === 0}><Merge className="size-4" /></IconBtn>
+                <IconBtn label={t('Remover unidade')} danger onClick={() => update(draft.units.filter((x) => x.key !== u.key))}><Trash2 className="size-4" /></IconBtn>
               </div>
               {open === u.key && (
                 <div className="space-y-2 border-t border-ink-700 px-4 py-3">
@@ -262,14 +263,14 @@ function StructureReview(props: {
                     <details key={l.key} className="group rounded-xl bg-ink-900/60 px-3 py-2">
                       <summary className="flex cursor-pointer list-none items-center gap-2">
                         <ChevronRight className="size-3.5 text-ink-400 transition-transform group-open:rotate-90" />
-                        <input aria-label="Título da lição" className="min-w-0 flex-1 rounded bg-transparent px-1 text-sm hover:bg-ink-800 focus:bg-ink-800 focus:outline-none" value={l.title} onClick={(e) => e.preventDefault()} onChange={(e) => update(draft.units.map((x) => (x.key === u.key ? { ...x, lessons: x.lessons.map((y) => (y.key === l.key ? { ...y, title: e.target.value } : y)) } : x)))} />
-                        {l.isExercises && <Badge tone="xp">exercícios do material</Badge>}
-                        {l.concepts.length > 0 && <Badge tone="brand">{l.concepts.length} def.</Badge>}
-                        <span className="text-xs text-ink-400">p. {l.pageFrom} · {l.estMinutes} min</span>
-                        <IconBtn label="Remover lição" danger onClick={() => update(draft.units.map((x) => (x.key === u.key ? { ...x, lessons: x.lessons.filter((y) => y.key !== l.key) } : x)).filter((x) => x.lessons.length))}><Trash2 className="size-3.5" /></IconBtn>
+                        <input aria-label={t('Título da lição')} className="min-w-0 flex-1 rounded bg-transparent px-1 text-sm hover:bg-ink-800 focus:bg-ink-800 focus:outline-none" value={l.title} onClick={(e) => e.preventDefault()} onChange={(e) => update(draft.units.map((x) => (x.key === u.key ? { ...x, lessons: x.lessons.map((y) => (y.key === l.key ? { ...y, title: e.target.value } : y)) } : x)))} />
+                        {l.isExercises && <Badge tone="xp">{t('exercícios do material')}</Badge>}
+                        {l.concepts.length > 0 && <Badge tone="brand">{t('{n} def.', { n: l.concepts.length })}</Badge>}
+                        <span className="text-xs text-ink-400">{t('p. {paginas}', { paginas: l.pageFrom })} · {t('{n} min', { n: l.estMinutes })}</span>
+                        <IconBtn label={t('Remover lição')} danger onClick={() => update(draft.units.map((x) => (x.key === u.key ? { ...x, lessons: x.lessons.filter((y) => y.key !== l.key) } : x)).filter((x) => x.lessons.length))}><Trash2 className="size-3.5" /></IconBtn>
                       </summary>
                       <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-ink-700 bg-ink-950/60 p-3">
-                        <Markdown className="text-sm">{l.text || '_(sem texto)_'}</Markdown>
+                        <Markdown className="text-sm">{l.text || t('_(sem texto)_')}</Markdown>
                       </div>
                     </details>
                   ))}
@@ -280,8 +281,8 @@ function StructureReview(props: {
         </div>
       </div>
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={props.onCancel}>Cancelar</Button>
-        <Button size="lg" loading={props.saving} disabled={!draft.units.length} onClick={props.onCreate}>Criar trilha</Button>
+        <Button variant="ghost" onClick={props.onCancel}>{t('Cancelar')}</Button>
+        <Button size="lg" loading={props.saving} disabled={!draft.units.length} onClick={props.onCreate}>{t('Criar trilha')}</Button>
       </div>
     </div>
   );
@@ -296,11 +297,11 @@ function IconBtn({ children, label, onClick, disabled, danger }: { children: Rea
 }
 
 function DifficultyPicker({ value, onChange }: { value: number; onChange: (d: 1 | 2 | 3 | 4 | 5) => void }) {
-  const labels = ['', 'Muito fácil', 'Fácil', 'Médio', 'Difícil', 'Muito difícil'];
+  const labels = ['', t('Muito fácil'), t('Fácil'), t('Médio'), t('Difícil'), t('Muito difícil')];
   return (
-    <div className="flex items-center gap-0.5" title={`Dificuldade: ${labels[value]}`}>
+    <div className="flex items-center gap-0.5" title={t('Dificuldade: {nivel}', { nivel: labels[value] ?? '' })}>
       {[1, 2, 3, 4, 5].map((d) => (
-        <button key={d} type="button" aria-label={`Dificuldade ${d}`} onClick={() => onChange(d as 1)} className={cx('h-3 w-1.5 rounded-sm', d <= value ? (value >= 4 ? 'bg-danger-400' : value >= 3 ? 'bg-xp-400' : 'bg-brand-400') : 'bg-ink-600')} />
+        <button key={d} type="button" aria-label={t('Dificuldade {n}', { n: d })} onClick={() => onChange(d as 1)} className={cx('h-3 w-1.5 rounded-sm', d <= value ? (value >= 4 ? 'bg-danger-400' : value >= 3 ? 'bg-xp-400' : 'bg-brand-400') : 'bg-ink-600')} />
       ))}
     </div>
   );

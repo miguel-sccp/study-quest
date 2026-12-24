@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:1420/',
     acceptDownloads: true,
     screenshot: 'only-on-failure',
+    // As telas seguem o idioma do sistema: os testes rodam em português.
+    locale: 'pt-BR',
   },
   projects: [
     {

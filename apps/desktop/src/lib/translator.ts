@@ -1,20 +1,22 @@
 import type { AiRequest, AiRouter } from '@sq/core';
+import { tk } from './i18n';
 
 /** Tradutorzinho das lições de idioma: tradução pela IA, com uma dica curta de vocabulário ou gramática. */
 
+/** label: nome do idioma em português (marcado com tk; na tela, t(label); no pedido à IA vai o português). voice: código da voz (dado). */
 export interface Idioma { id: string; label: string; voice: string }
 
 export const IDIOMAS: Idioma[] = [
-  { id: 'pt', label: 'Português', voice: 'pt-BR' },
-  { id: 'en', label: 'Inglês', voice: 'en-US' },
-  { id: 'es', label: 'Espanhol', voice: 'es-ES' },
-  { id: 'fr', label: 'Francês', voice: 'fr-FR' },
-  { id: 'de', label: 'Alemão', voice: 'de-DE' },
-  { id: 'it', label: 'Italiano', voice: 'it-IT' },
-  { id: 'ja', label: 'Japonês', voice: 'ja-JP' },
-  { id: 'zh', label: 'Chinês', voice: 'zh-CN' },
-  { id: 'ko', label: 'Coreano', voice: 'ko-KR' },
-  { id: 'la', label: 'Latim', voice: 'it-IT' },
+  { id: 'pt', label: tk('Português'), voice: 'pt-BR' },
+  { id: 'en', label: tk('Inglês'), voice: 'en-US' },
+  { id: 'es', label: tk('Espanhol'), voice: 'es-ES' },
+  { id: 'fr', label: tk('Francês'), voice: 'fr-FR' },
+  { id: 'de', label: tk('Alemão'), voice: 'de-DE' },
+  { id: 'it', label: tk('Italiano'), voice: 'it-IT' },
+  { id: 'ja', label: tk('Japonês'), voice: 'ja-JP' },
+  { id: 'zh', label: tk('Chinês'), voice: 'zh-CN' },
+  { id: 'ko', label: tk('Coreano'), voice: 'ko-KR' },
+  { id: 'la', label: tk('Latim'), voice: 'it-IT' },
 ];
 
 export const idioma = (id: string) => IDIOMAS.find((i) => i.id === id) ?? IDIOMAS[1]!;

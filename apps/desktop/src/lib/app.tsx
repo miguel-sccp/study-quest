@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Repo, StudyService, type SqlDriver } from '@sq/core';
 import { isTauri } from '../platform/env';
+import { t } from './i18n';
 
 export interface AppServices {
   repo: Repo;
@@ -65,16 +66,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return (
       <div className="grid h-full place-items-center p-10 text-center">
         <div className="max-w-md">
-          <h1 className="text-xl font-semibold">Não foi possível abrir seus dados</h1>
+          <h1 className="text-xl font-semibold">{t('Não foi possível abrir seus dados')}</h1>
           <p className="mt-2 text-ink-300">{state.error}</p>
-          <p className="mt-4 text-sm text-ink-400">Seus dados não foram apagados. Feche e abra o aplicativo novamente; se o problema continuar, restaure um backup em Configurações.</p>
+          <p className="mt-4 text-sm text-ink-400">{t('Seus dados não foram apagados. Feche e abra o aplicativo novamente; se o problema continuar, restaure um backup em Configurações.')}</p>
         </div>
       </div>
     );
   if (!state.services)
     return (
       <div className="grid h-full place-items-center text-ink-400">
-        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> Carregando…</div>
+        <div className="flex items-center gap-3"><span className="size-3 animate-ping rounded-full bg-brand-400" /> {t('Carregando…')}</div>
       </div>
     );
   return (
@@ -82,7 +83,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {state.notice && (
         <div role="alert" className="fixed inset-x-0 top-0 z-[70] flex items-start gap-3 border-b border-xp-500/40 bg-ink-900 px-6 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm text-xp-400">
           <span className="flex-1">{state.notice}</span>
-          <button className="text-ink-300 hover:text-ink-100" onClick={() => setState((s) => ({ ...s, notice: undefined }))}>Entendi</button>
+          <button className="text-ink-300 hover:text-ink-100" onClick={() => setState((s) => ({ ...s, notice: undefined }))}>{t('Entendi')}</button>
         </div>
       )}
       {children}
