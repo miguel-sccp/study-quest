@@ -12,6 +12,7 @@ import type { ReportTarget } from '../lib/questionReport';
 import { Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Modal, Progress, Spinner, cx } from '../ui/kit';
 import type { MockConfig, MockResult } from './ExamsPage';
+import { coreText } from '../lib/coreText';
 import { t } from '../lib/i18n';
 
 /** Exam mode: no feedback until the end, optional countdown, then a full analysis. */
@@ -232,7 +233,7 @@ function MockReport({ data }: { data: Data }) {
                 <Markdown>{tidyMath(q.prompt)}</Markdown>
                 {q.type === 'fill_blank' && <Markdown className="text-ink-200">{blankTemplateToMarkdown(q.template, q.blanks.length)}</Markdown>}
                 <div><b>{t('Resposta esperada:')}</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
-                {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{f}</p>)}
+                {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{coreText(f)}</p>)}
                 {q.explanation && <Markdown className="text-ink-300">{q.explanation}</Markdown>}
                 {q.sourceRefs[0]?.page && <p className="text-xs text-ink-400">{t('Fonte: material, p. {pagina}', { pagina: q.sourceRefs[0].page })}</p>}
               </div>

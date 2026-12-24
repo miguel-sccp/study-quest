@@ -4,6 +4,7 @@ import {
   type AiRouter, type EnemArea, type EnemQuestion, type EssayGrade, type Repo,
 } from '@sq/core';
 import { usePlan } from './premium';
+import { inUserLang } from './aiLang';
 
 /** Redações corrigidas e simulados ENEM ficam só no aparelho (tabela de configurações). */
 export interface EssayRecord { id: string; createdAt: string; theme: string; essay: string; grade: EssayGrade }
@@ -37,8 +38,11 @@ export function useWeeklyGate(dates: string[] | undefined) {
   return { premium, used, allowed: premium || used < FREE_PER_WEEK };
 }
 
+/** A redação é corrigida pelas regras do ENEM (em português); só os comentários vão no idioma do aluno. */
+export const ESSAY_LANG_NOTE = 'Corrija a redação pelas regras do ENEM para textos em português (inclusive a competência 1, norma padrão da língua portuguesa); só os comentários e o resumo vão nesse idioma.';
+
 export async function gradeEssay(repo: Repo, router: AiRouter, theme: string, essay: string): Promise<EssayRecord> {
-  const res = await router.chat('essay', buildEssayRequest(theme, essay), { parse: (r) => parseEssayGrade(extractJson(r.text)) });
+  const res = await router.chat('essay', inUserLang(buildEssayRequest(theme, essay), ESSAY_LANG_NOTE), { parse: (r) => parseEssayGrade(extractJson(r.text)) });
   const rec: EssayRecord = { id: newId('ess_'), createdAt: nowIso(), theme: theme.trim(), essay: essay.trim(), grade: res.value };
   const list = await repo.getSetting<EssayRecord[]>(ESSAYS, []);
   await repo.setSetting(ESSAYS, [rec, ...list].slice(0, 50));

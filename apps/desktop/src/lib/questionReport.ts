@@ -11,6 +11,7 @@ import {
   type Question,
 } from '@sq/core';
 import { t, tk } from './i18n';
+import { inUserLang } from './aiLang';
 
 /**
  * "Reportar questão" (0.2.3). O aluno segura o botão por 5 segundos e conta o motivo (opcional).
@@ -246,7 +247,7 @@ export function parseReportVerdict(raw: unknown, target: ReportTarget, replace =
 
 /** `replace` falso: a IA só julga, sem mandar questão nova (questão oficial, do professor ou sem onde guardar). */
 export async function checkReportedQuestion(router: AiRouter, t: ReportTarget, reason: string, replace = canReplace(t)): Promise<ReportVerdict> {
-  const res = await router.chat('report', buildReportCheckRequest(t, reason, replace), { parse: (r) => parseReportVerdict(extractJson(r.text), t, replace) });
+  const res = await router.chat('report', inUserLang(buildReportCheckRequest(t, reason, replace), 'Só o campo message vai nesse idioma; a questão corrigida continua em português, porque entra no banco de questões.'), { parse: (r) => parseReportVerdict(extractJson(r.text), t, replace) });
   return res.value;
 }
 

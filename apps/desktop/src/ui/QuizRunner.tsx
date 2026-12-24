@@ -9,6 +9,7 @@ import { TutorButton } from './Tutor';
 import { NoCopy } from './NoCopy';
 import { ReportQuestionButton } from './ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
+import { coreText } from '../lib/coreText';
 import { t } from '../lib/i18n';
 
 export interface QuizResult {
@@ -198,7 +199,7 @@ export function QuizRunner({
                   {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">
-                  {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{f}</p>)}
+                  {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{coreText(f)}</p>)}
                   {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
                   {showAnswer && !result.correct && (
                     <div><span className="font-semibold text-ink-200">{t('Resposta esperada:')} </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>
