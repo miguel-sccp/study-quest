@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Copy, Crown, ExternalLink, Gift, RefreshCw, Share2 } from 'lucide-react';
+import { Copy, Crown, ExternalLink, Gift, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { DAILY_LIMIT, openPremiumSite, planLabel, redeemPremiumCode, usePremium, useRefreshPremium } from '../lib/premium';
 import { useBuiltinUsageToday } from '../lib/builtin-ai';
 import { canEnterFriendCode, enterFriendCode, getReferralStatus, referralShareText } from '../lib/referral';
-import { Badge, Button, Card, Field, Input, SectionTitle, useToast } from '../ui/kit';
+import { useTitles } from '../lib/titles';
+import { setMyPlan, STAFF_PLANS, type StaffPlan } from '../lib/staff';
+import { Badge, Button, Card, Field, Input, SectionTitle, cx, useToast } from '../ui/kit';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -52,7 +54,7 @@ export function PremiumSettings() {
                 </div>
                 <div className="text-xs text-ink-400">
                   IA do Study Quest hoje: {usage.data ?? 0} de {limit} pedidos.
-                  {plan && premium.data?.until ? ` Vale até ${date(premium.data.until)}.` : ''}
+                  {plan && premium.data?.until ? (premium.data.source === 'moderador' ? ' Plano de moderador, sem prazo.' : ` Vale até ${date(premium.data.until)}.`) : ''}
                   {premium.data?.expired && premium.data.until ? ` Venceu em ${date(premium.data.until)}.` : ''}
                 </div>
               </div>
@@ -65,6 +67,7 @@ export function PremiumSettings() {
                 <div className="mt-3"><Button size="sm" onClick={() => void openPremiumSite()}><ExternalLink className="size-3.5" /> Ver planos</Button></div>
               </div>
             )}
+            <ModeratorPlanSwitch current={plan ?? 'gratis'} />
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); redeem.mutate(); }}>
               <Field label="Resgatar código" className="min-w-48 flex-1">
                 <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ex.: ABCD-EFGH-2345" autoCapitalize="characters" autoComplete="off" />
@@ -126,6 +129,45 @@ function ReferralCard({ userId }: { userId: string }) {
           <Button type="submit" variant="secondary" loading={submit.isPending} disabled={!friend.trim()}>Usar código</Button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Só para moderadores (e o dono): troca o próprio plano sem pagar. O servidor confere se a conta é moderadora. */
+function ModeratorPlanSwitch({ current }: { current: StaffPlan }) {
+  const titles = useTitles();
+  const refresh = useRefreshPremium();
+  const toast = useToast();
+  const change = useMutation({
+    mutationFn: (p: StaffPlan) => setMyPlan(p),
+    onSuccess: async (p) => {
+      await refresh();
+      toast(`Seu plano agora é ${STAFF_PLANS.find((x) => x.id === p)?.label ?? p}.`);
+    },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  if (!titles.data?.moderator) return null;
+  return (
+    <div className="rounded-xl border border-brand-500/30 bg-brand-500/5 px-4 py-3">
+      <div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck className="size-4 text-brand-400" /> Trocar meu plano (moderador)</div>
+      <p className="mt-1 text-xs text-ink-400">Sem cobrança. A troca substitui o plano que a conta tem agora.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Plano da conta">
+        {STAFF_PLANS.map((p) => (
+          <Button
+            key={p.id}
+            size="sm"
+            role="radio"
+            aria-checked={current === p.id}
+            variant={current === p.id ? 'primary' : 'secondary'}
+            className={cx(current === p.id && 'pointer-events-none')}
+            loading={change.isPending && change.variables === p.id}
+            disabled={change.isPending}
+            onClick={() => change.mutate(p.id)}
+          >
+            {p.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -63,10 +63,42 @@ function tone(c: AudioContext, opts: { freq: number; to?: number; start: number;
   osc.stop(t0 + opts.dur + 0.05);
 }
 
+/**
+ * Abertura só toca junto com a animação, nunca atrasada. Navegadores (Safari no iPhone, Chrome, Brave) deixam o som
+ * "pausado" até o primeiro toque na página; antes isso agendava a abertura e ela saía depois, no primeiro toque,
+ * com a tela inicial já aberta. Agora: se o som não liberar em até OPENING_WAIT_MS, a abertura fica muda.
+ * Devolve quando o "pim" deve tocar (em segundos a partir de agora) ou null para não tocar.
+ */
+export const OPENING_WAIT_MS = 250;
+export function openingPimAt(running: boolean, waitedMs: number, pimAt: number): number | null {
+  if (!running || waitedMs > OPENING_WAIT_MS) return null;
+  const left = pimAt - waitedMs / 1000;
+  return left >= 0.3 ? left : null;
+}
+
 /** Abertura: um som que nasce baixinho, cresce e termina num "pim" (o gatinho fica laranja no pim). */
 export function playOpening(pimAt = 1.1) {
   const c = audio();
   if (!c) return;
+  if (c.state === 'running') {
+    scheduleOpening(c, pimAt);
+    return;
+  }
+  // Pausado: espera um pouquinho o navegador liberar (o app instalado libera na hora); se não liberar, fica mudo.
+  const started = Date.now();
+  let done = false;
+  const tryNow = () => {
+    if (done) return;
+    const at = openingPimAt(c.state === 'running', Date.now() - started, pimAt);
+    if (at === null && Date.now() - started <= OPENING_WAIT_MS) return;
+    done = true;
+    if (at !== null) scheduleOpening(c, at);
+  };
+  void c.resume().then(tryNow, () => {});
+  setTimeout(tryNow, OPENING_WAIT_MS);
+}
+
+function scheduleOpening(c: AudioContext, pimAt: number) {
   const t0 = c.currentTime;
   // Crescendo: duas notas suaves subindo juntas, do quase silêncio até o pim.
   for (const [f, to] of [[220, 440], [330, 660]] as const) {
@@ -101,7 +133,24 @@ export function playFire() {
   [659.3, 880, 1318.5].forEach((f, i) => tone(c, { freq: f, start: i * 0.09, dur: 0.35, gain: 0.08, type: 'triangle' }));
 }
 
-/** Toca o clique em todo botão e link do app (uma vez, no início). */
+/**
+ * Libera o som no primeiro toque, clique ou tecla (o Safari do iPhone só libera em touchend/click).
+ * Toca um silêncio de 1 amostra, que é o que o iOS pede para destravar o Web Audio.
+ */
+function unlock() {
+  const c = audio();
+  if (!c || c.state === 'running') return;
+  try {
+    const src = c.createBufferSource();
+    src.buffer = c.createBuffer(1, 1, 22050);
+    src.connect(c.destination);
+    src.start(0);
+  } catch {
+    /* sem Web Audio */
+  }
+}
+
+/** Toca o clique em todo botão e link do app (uma vez, no início) e libera o som no primeiro gesto. */
 export function installClickSounds() {
   if (typeof document === 'undefined') return () => {};
   const h = (e: Event) => {
@@ -109,6 +158,11 @@ export function installClickSounds() {
     if (!el || (el as HTMLButtonElement).disabled) return;
     playClick();
   };
+  const unlockEvents = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
   document.addEventListener('pointerdown', h, { capture: true, passive: true });
-  return () => document.removeEventListener('pointerdown', h, { capture: true });
+  unlockEvents.forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  return () => {
+    document.removeEventListener('pointerdown', h, { capture: true });
+    unlockEvents.forEach((ev) => document.removeEventListener(ev, unlock, { capture: true }));
+  };
 }

@@ -1,13 +1,22 @@
 # Changelog
 
-## Não lançado: cartão de Fórmula no celular
+## 0.2.5 alfa (24/12/2026): moderadores, troca de plano e som de abertura
+
+### Adicionado
+- Moderador troca o próprio plano (Grátis, Premium ou Professor) sem pagar, em Configurações → Premium. A troca substitui o plano que a conta tinha.
+- Dono do app, na tela Moderação → Dono: busca uma conta pelo nome de usuário ou e-mail, troca o plano dela e coloca ou tira moderadores. A conta do dono não pode ser tirada.
+- Moderação → Questões reportadas: as questões que os alunos reportaram com motivo, já separadas pela IA (Conferir, IA discorda, IA achou problema, IA resolveu). O moderador marca como revista.
+- Banco: tabela `plan_changes` (guarda o plano antigo antes de cada troca) e funções `set_my_plan`, `owner_*`, `list_question_reports`, `review_question_report`. Tudo conferido no servidor: quem não é moderador ou dono recebe erro.
 
 ### Corrigido
+- Som de abertura atrasado no iPhone (site): o Safari só libera o som no primeiro toque, e a abertura saía nessa hora, com a tela inicial já aberta. Agora ela toca junto com o gatinho quando o navegador deixa e fica muda quando não deixa. O som também é liberado no primeiro toque, clique ou tecla, para os cliques tocarem logo.
+
+### Corrigido (cartão de Fórmula no celular)
 - Comando ou código que a IA mandava como "fórmula" (ex.: `javac NomeDoArquivo.java`) aparecia como conta, em itálico, gigante e cortado no iPhone. Agora aparece como código, inteiro, quebrando a linha se precisar.
 - Fórmula comprida diminui sozinha até caber na largura do cartão; se nem assim couber, rola só dentro do cartão (antes o começo sumia para fora da tela).
 - Na legenda da fórmula, símbolo comprido (ex.: NomeDoArquivo) ficava em cima do texto. Agora o texto desce para a linha de baixo, e palavras inteiras aparecem em letra normal.
 
-### Mudado
+### Mudado (cartão de Fórmula)
 - A IA foi orientada a não usar o cartão de Fórmula para comandos e código (vão como bloco de código na explicação).
 - Teste de iPhone novo para o cartão de Fórmula.
 

@@ -218,7 +218,7 @@ function PhotoSettings() {
           <Upload className="size-3.5" /> {photo.data ? 'Trocar foto' : 'Enviar foto'}
         </Button>
         {photo.data && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate()}>Remover</Button>}
-        {mod.data && <Link to="/moderacao" className="text-sm text-brand-400 underline">Moderação de fotos</Link>}
+        {mod.data && <Link to="/moderacao" className="text-sm text-brand-400 underline">Moderação</Link>}
       </div>
       <p className="mt-2 text-xs text-ink-400">
         {photo.data ? PHOTO_STATUS[photo.data.status] : 'A IA de moderação confere a foto antes de ela aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.'}
