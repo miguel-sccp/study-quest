@@ -1,11 +1,11 @@
 /**
  * Preços dos planos: troque SÓ AQUI no app (e em PRICE no apps/site/index.html, o site de venda).
  * O que se cobra de verdade é o que estiver no produto da Kiwify; isto é o que o app e o site mostram.
- * Professor anual (pacote de escola): ainda sem valor definido; null = não aparece.
+ * year: null = o plano anual não aparece.
  */
 export const PRICES = {
   premium: { month: 19.9, year: 149 as number | null },
-  professor: { month: 39.9, year: null as number | null },
+  professor: { month: 39.9, year: 299 as number | null },
 } as const;
 
 export const priceLabel = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

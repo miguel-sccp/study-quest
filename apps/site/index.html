@@ -525,8 +525,8 @@ nav .links a.fit-hide{display:none}
   const CHECKOUT = { premiumMensal: '', premiumAnual: '', professorMensal: '', professorAnual: '' };
   // Enquanto não há link da Kiwify, "Assinar Premium" abre o checkout de TESTE do app no navegador (não cobra nada).
   const TEST_CHECKOUT = { premium: 'app/#/premium/assinar', professor: 'app/#/premium/assinar?plano=professor' };
-  // Preços: troque aqui (e em apps/desktop/src/lib/prices.ts, o app). Professor anual (pacote de escola): sem valor ainda (null).
-  const PRICE = { premium: { m: 19.9, a: 149 }, professor: { m: 39.9, a: null } };
+  // Preços: troque aqui (e em apps/desktop/src/lib/prices.ts, o app). a: null = sem plano anual.
+  const PRICE = { premium: { m: 19.9, a: 149 }, professor: { m: 39.9, a: 299 } };
   // As listas dos planos ficam no I18N (list.free, list.prem, list.prof), uma por idioma.
   const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
   const tick = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1fa463"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
