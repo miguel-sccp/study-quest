@@ -88,7 +88,7 @@ export function installFullscreen() {
   if (!fullscreenSupported || installed) return;
   installed = true;
   if (fullscreenSaved()) void setFullscreen(true);
-  addEventListener('keydown', (e) => {
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
     // Com a tela de descanso aberta a tecla não chega aqui: ela só acorda o app.
     const dialogOpen = !!document.querySelector('[role="dialog"][aria-modal="true"]');
     const action = fullscreenKeyAction(e, current, dialogOpen);
@@ -98,7 +98,7 @@ export function installFullscreen() {
   });
   // Espera a janela parar de mudar de tamanho antes de conferir, para não pegar o meio da troca.
   let timer: ReturnType<typeof setTimeout> | undefined;
-  addEventListener('resize', () => {
+  window.addEventListener('resize', () => {
     clearTimeout(timer);
     timer = setTimeout(() => void syncFromWindow(), 400);
   });
