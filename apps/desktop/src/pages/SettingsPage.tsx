@@ -16,7 +16,7 @@ import { cloudConfigured, useSession } from '../lib/cloud';
 import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
 import { isTauri } from '../platform/env';
-import { Button, Card, Field, Input, Modal, SectionTitle, cx, useToast } from '../ui/kit';
+import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 import { AccountTypeSettings } from './AccountTypeSettings';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
@@ -24,11 +24,13 @@ import { PremiumSettings } from './PremiumSettings';
 import { UsernameSettings } from './UsernameSettings';
 import { UpdateSettings } from '../ui/Updater';
 import { NotificationSettings } from '../ui/NotificationSettings';
+import { LANGS, getLangChoice, setLangChoice, t, useLang, type Lang } from '../lib/i18n';
 
 export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
+      <LanguageSettings />
       <AppearanceSettings />
       <ProfileSettings />
       <NotificationSettings />
@@ -41,6 +43,29 @@ export function SettingsPage() {
       <UpdateSettings />
       <PrivacyInfo />
     </div>
+  );
+}
+
+/** Idioma das telas. O conteúdo de estudo (lições, questões, ENEM, redação) continua em português. */
+function LanguageSettings() {
+  useLang();
+  const [choice, setChoice] = useState<Lang | 'system'>(getLangChoice);
+  const pick = (v: Lang | 'system') => {
+    setChoice(v);
+    void setLangChoice(v);
+  };
+  return (
+    <section>
+      <SectionTitle>{t('Idioma')}</SectionTitle>
+      <Card>
+        <label className="block text-sm font-medium" htmlFor="sq-lang">{t('Idioma do app')}</label>
+        <Select id="sq-lang" value={choice} onChange={(e) => pick(e.target.value as Lang | 'system')} className="mt-2 w-full">
+          <option value="system">{t('Igual ao do sistema')}</option>
+          {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </Select>
+        <p className="mt-3 text-xs text-ink-400">{t('As lições, as questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil.')}</p>
+      </Card>
+    </section>
   );
 }
 

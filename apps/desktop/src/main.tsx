@@ -9,6 +9,7 @@ import { App } from './App';
 import { applyTheme } from './lib/theme';
 import { installClickSounds } from './lib/sound';
 import { Splash, splashEnabled } from './ui/Splash';
+import { initLang, useLang } from './lib/i18n';
 
 applyTheme();
 installClickSounds();
@@ -20,19 +21,25 @@ function Opening() {
   return show ? <Splash onDone={done} /> : null;
 }
 
+/** Ao trocar o idioma, redesenha as telas (a rota fica no endereço, então o aluno não sai da página). */
+function Localized() {
+  const lang = useLang();
+  return <App key={lang} />;
+}
+
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: false, retry: false } } });
 
-createRoot(document.getElementById('root')!).render(
+void initLang().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProvider>
       <QueryClientProvider client={qc}>
         <ToastProvider>
           <HashRouter>
-            <App />
+            <Localized />
             <Opening />
           </HashRouter>
         </ToastProvider>
       </QueryClientProvider>
     </AppProvider>
   </StrictMode>,
-);
+));
