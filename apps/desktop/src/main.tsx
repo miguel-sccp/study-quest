@@ -8,12 +8,14 @@ import { ToastProvider } from './ui/kit';
 import { App } from './App';
 import { applyTheme } from './lib/theme';
 import { installClickSounds } from './lib/sound';
+import { installFullscreen } from './lib/fullscreen';
 import { Splash, splashEnabled } from './ui/Splash';
 import { initLang, useLang } from './lib/i18n';
 import { Snowfall } from './ui/Snowfall';
 
 applyTheme();
 installClickSounds();
+installFullscreen();
 
 /** Abertura (Study Quest + gatinho + som) por cima do app enquanto ele carrega. */
 function Opening() {
