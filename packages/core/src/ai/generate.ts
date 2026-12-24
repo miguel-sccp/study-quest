@@ -260,7 +260,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     const extra = interactiveFields(kind, s);
     if (extra === null || (!extra && body.length < 10)) continue;
     const external = !ctx.topic && (s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length);
-    sections.push({ kind, title: str(s['title'], 120) || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
+    sections.push({ kind, title: tidyMath(str(s['title'], 120)).replace(/\s*\n+\s*/g, ' ') || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
   }
   dropWeakSections(sections);
   if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new LessonQualityError(['a lição não tem explicação']);

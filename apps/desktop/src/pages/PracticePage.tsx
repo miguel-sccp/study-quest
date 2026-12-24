@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
@@ -148,6 +149,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       sessionId={timer.sessionId.current}
       onFinish={finish}
       header={<button aria-label={t('Sair')} onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+      tools={<ToolsDock titles={[data.title]} bodies={data.pool.map((q) => q.prompt)} lessonTitle={data.title} />}
     />
   );
 }

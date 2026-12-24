@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardList, GraduationCap, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, ClipboardList, GraduationCap, Lock, Trash2, Users, Wrench } from 'lucide-react';
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { listClasses } from '../lib/cloud';
 import { aiErrorText, useAi } from '../lib/ai';
 import { generateEnemQuestions } from '../lib/enem';
 import { usePlan } from '../lib/premium';
 import { pickRealQuestions, realCount } from '../lib/realExams';
-import { classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, type ClassExam } from '../lib/teacher';
+import { blockedToolExams, classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, setClassExamTools, type ClassExam } from '../lib/teacher';
 import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { ActivitiesSection, ClassSettingsCard, HeatmapSection, LessonsSection, RankingSection, StudentReportModal, StudentsCard, TeacherPlanUpsell, useClassBoard } from './TeacherPlanSections';
 import type { EnemQuestion } from '@sq/core';
@@ -124,6 +124,7 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [perArea, setPerArea] = useState(5);
   const [due, setDue] = useState('');
+  const [toolsAllowed, setToolsAllowed] = useState(true);
   const [step, setStep] = useState(0);
   const available = realCount(areas);
   const toggle = (a: EnemArea) => setAreas((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]));
@@ -131,14 +132,17 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
     mutationFn: async () => {
       const questions = kind === 'proprio' ? own : kind === 'real' ? pickRealQuestions(areas, perArea) : await generateEnemQuestions(router, areas, perArea, setStep);
       if (!questions.length) throw new Error(t('Nenhuma questão para essas áreas.'));
-      await createClassExam({ classId, title: title.trim() || newClassExamTitle(mine.length + 1), kind, areas: kind === 'proprio' ? [...new Set(own.map((x) => x.area))] : areas, questions, due: due || null });
+      const id = await createClassExam({ classId, title: title.trim() || newClassExamTitle(mine.length + 1), kind, areas: kind === 'proprio' ? [...new Set(own.map((x) => x.area))] : areas, questions, due: due || null });
+      if (!toolsAllowed) await setClassExamTools(id, false).catch(() => toast(t('O simulado foi criado, mas não deu para bloquear as ferramentas agora. Tente de novo na lista abaixo.'), 'danger'));
       return questions.length;
     },
     onSuccess: async (n) => {
       setTitle('');
       setDue('');
       setOwn([]);
+      setToolsAllowed(true);
       await qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] });
+      await qc.invalidateQueries({ queryKey: ['cloud', 'exam-tools'] });
       toast(t('Simulado criado com {n} questões. Ele já aparece para os alunos em Turmas.', { n }));
     },
     onError: (e) => toast(aiErrorText(e), 'danger'),
@@ -179,6 +183,13 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
             <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           </Field>
         </div>
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={toolsAllowed} onChange={(e) => setToolsAllowed(e.target.checked)} />
+          <span>
+            <span className="block font-medium">{t('Liberar as ferramentas durante o simulado')}</span>
+            <span className="block text-xs text-ink-400">{t('Calculadora, terminal, tradutor e tabuleiro. Desmarque para uma prova sem consulta.')}</span>
+          </span>
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button loading={create.isPending} disabled={kind === 'proprio' ? own.length === 0 : !areas.length || (kind === 'real' && available === 0)} onClick={() => create.mutate()}>
             <ClipboardList className="size-4" /> {t('Criar simulado')}
@@ -203,16 +214,27 @@ function ExamRow({ e, members }: { e: ClassExam; members: number }) {
   const [confirm, setConfirm] = useState(false);
   const results = useQuery({ queryKey: ['cloud', 'class-exam', e.id], enabled: open, queryFn: () => classExamResults(e.id) });
   const del = useMutation({ mutationFn: () => deleteClassExam(e.id), onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] }) });
+  const toast = useToast();
+  const blocked = useQuery({ queryKey: ['cloud', 'exam-tools'], queryFn: blockedToolExams });
+  const toolsOff = !!blocked.data?.has(e.id);
+  const tools = useMutation({
+    mutationFn: () => setClassExamTools(e.id, toolsOff),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'exam-tools'] }),
+    onError: () => toast(t('Não deu para mudar as ferramentas agora. Tente de novo.'), 'danger'),
+  });
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <div className="font-medium">{e.title}</div>
           <div className="text-xs text-ink-400">
             {e.kind === 'real' ? t('Provas reais') : e.kind === 'proprio' ? t('Questões do professor') : t('Criadas pela IA')} · {t('criado em {data}', { data: fmtShort(e.createdAt) })}{e.due && <> · {t('prazo {data}', { data: fmtShort(`${e.due}T12:00:00`) })}</>}
           </div>
         </div>
         <Badge>{t('{a} de {b} fizeram', { a: e.doneCount ?? 0, b: members })}{e.avgPct != null && <> · {t('média {pct}%', { pct: e.avgPct })}</>}</Badge>
+        <Button size="sm" variant="ghost" loading={tools.isPending} onClick={() => tools.mutate()} title={toolsOff ? t('Liberar as ferramentas neste simulado') : t('Bloquear as ferramentas neste simulado')}>
+          {toolsOff ? <><Lock className="size-4" /> {t('Ferramentas bloqueadas')}</> : <><Wrench className="size-4" /> {t('Ferramentas liberadas')}</>}
+        </Button>
         <Button size="sm" variant="secondary" onClick={() => setOpen((o) => !o)}>{open ? t('Esconder notas') : t('Ver notas')}</Button>
         {confirm ? (
           <>

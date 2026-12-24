@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { useLocation } from 'react-router';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, XCircle } from 'lucide-react';
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { createEnemMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
-import { submitClassExam } from '../lib/teacher';
+import { blockedToolExams, submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { Markdown } from '../ui/Markdown';
 import { NoCopy } from '../ui/NoCopy';
@@ -164,6 +165,9 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   // Simulado passado pelo professor: no Android, sem print nem gravação de tela.
   useSecureScreen(mock.kind === 'turma');
   const official = mock.kind === 'real' || mock.kind === 'turma' || !!q.source;
+  // Ferramentas liberadas, menos no simulado da turma em que o professor desligou (até saber, ficam escondidas).
+  const toolsBlocked = useQuery({ queryKey: ['cloud', 'exam-tools'], queryFn: blockedToolExams, enabled: !!mock.classExamId });
+  const blocked = !!mock.classExamId && (toolsBlocked.isLoading || !!toolsBlocked.data?.has(mock.classExamId));
 
   // Guarda as respostas a cada mudança (dá para fechar e continuar depois).
   useEffect(() => { void saveEnemMock(repo, { ...mock, questions, answers }); }, [answers, questions]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -197,7 +201,10 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
         <span>{label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
-        <span className="tabular-nums">{t('{atual} de {total}', { atual: i + 1, total: questions.length })}</span>
+        <span className="flex items-center gap-1">
+          <ToolsDock titles={[label(q.area), q.topic]} bodies={[q.text]} lessonTitle={q.topic} blocked={blocked} />
+          <span className="tabular-nums">{t('{atual} de {total}', { atual: i + 1, total: questions.length })}</span>
+        </span>
       </div>
       <Progress value={answered / questions.length} className="mb-6" />
       <NoCopy>

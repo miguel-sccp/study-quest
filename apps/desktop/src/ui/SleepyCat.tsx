@@ -13,8 +13,10 @@ import { isChristmasSeason } from '../lib/season';
 const LINE = '#2A2238';
 const ROSA = '#FF8FAB';
 
-export function SleepyCat({ breed, awake, startFur, size = 160, className, title, festive = isChristmasSeason() }: {
+export function SleepyCat({ breed, awake, startFur, size = 160, className, title, festive = isChristmasSeason(), cushion = true }: {
   breed: CatBreed; awake: boolean; startFur?: string; size?: number; className?: string; title?: string; festive?: boolean;
+  /** Almofada embaixo do gatinho (a tela de descanso tira, porque ele dorme em cima da logo). */
+  cushion?: boolean;
 }) {
   const uid = useId().replace(/:/g, '');
   const fur = awake || !startFur ? breed.fur : startFur;
@@ -39,8 +41,10 @@ export function SleepyCat({ breed, awake, startFur, size = 160, className, title
         <clipPath id={headClip}><ellipse cx="0" cy="0" rx="79" ry="67" /></clipPath>
       </defs>
       {/* Almofada */}
-      <ellipse cx="300" cy="478" rx="235" ry="58" fill="#B9A7F5" stroke={LINE} strokeWidth="6" />
-      <ellipse cx="300" cy="470" rx="205" ry="40" fill="none" stroke="#9D88E8" strokeWidth="4" />
+      {cushion && <>
+        <ellipse cx="300" cy="478" rx="235" ry="58" fill="#B9A7F5" stroke={LINE} strokeWidth="6" />
+        <ellipse cx="300" cy="470" rx="205" ry="40" fill="none" stroke="#9D88E8" strokeWidth="4" />
+      </>}
       {/* Rabo levantado (acordado) fica atrás do corpo */}
       <g className="sq-sleepy-tail-up">{tail('M135 400 C55 380 60 250 110 215', points, awake)}</g>
       {/* Corpo */}

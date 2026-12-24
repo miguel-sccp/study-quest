@@ -9,6 +9,7 @@ import { TutorButton } from './Tutor';
 import { NoCopy } from './NoCopy';
 import { ReportQuestionButton } from './ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
+import { coreText } from '../lib/coreText';
 import { t } from '../lib/i18n';
 
 export interface QuizResult {
@@ -30,6 +31,7 @@ export function QuizRunner({
   sessionId,
   onFinish,
   header,
+  tools,
 }: {
   pool: Question[];
   concepts: Map<string, ConceptState>;
@@ -38,6 +40,8 @@ export function QuizRunner({
   sessionId: string | null;
   onFinish: (r: QuizResult) => void;
   header?: React.ReactNode;
+  /** Botão de ferramentas (calculadora, terminal...) que abre por cima, sem sair da questão. */
+  tools?: React.ReactNode;
 }) {
   const { study, repo } = useApp();
   const session = useMemo(() => new PracticeSession(pool, concepts, { goal }), [pool, concepts, goal]);
@@ -139,6 +143,7 @@ export function QuizRunner({
           <Zap className="size-4" /> {xp}
           {gainedFlash > 0 && <span className="text-xs">+{gainedFlash}</span>}
         </span>
+        {tools}
       </div>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
@@ -198,7 +203,7 @@ export function QuizRunner({
                   {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">
-                  {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{f}</p>)}
+                  {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{coreText(f)}</p>)}
                   {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
                   {showAnswer && !result.correct && (
                     <div><span className="font-semibold text-ink-200">{t('Resposta esperada:')} </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>

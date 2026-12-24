@@ -274,3 +274,13 @@ body {
 [data-theme='light'] .sq-snow span { background: #d6e6f5; box-shadow: 0 0 2px rgba(60, 90, 130, 0.45); }
 @keyframes sq-snow-fall { from { transform: translate3d(0, -10px, 0); } to { transform: translate3d(var(--sq-drift, 0px), 105vh, 0); } }
 @media (prefers-reduced-motion: reduce) { .sq-snow { display: none; } }
+
+/* Tela de descanso (ui/RestScreen.tsx): entra devagar, flutua bem de leve e o gatinho dorme com as cores dele. */
+.sq-rest { animation: sq-rest-in 700ms ease both; }
+.sq-rest-float { animation: sq-rest-float 7s ease-in-out infinite; }
+.sq-rest .sq-sleepy { filter: none; }
+.sq-rest-logo svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.28)); }
+[data-theme='light'] .sq-rest-logo svg { filter: drop-shadow(0 14px 26px rgba(40, 30, 70, 0.16)); }
+@keyframes sq-rest-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sq-rest-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .sq-rest, .sq-rest-float { animation: none; } }
