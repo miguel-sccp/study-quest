@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão: tema de Natal e idiomas
+## 0.2.6 alfa (24/12/2026): tema de Natal e idiomas
 
 ### Adicionado
 - App em português, inglês e espanhol. Em Configurações → Idioma o aluno escolhe; o padrão é o idioma do sistema (outros idiomas caem no português). Datas e números seguem o idioma; preços continuam em reais. As lições, o banco de questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil. O tutor da IA explica no idioma escolhido.
