@@ -204,7 +204,7 @@ function FramePicker() {
   return (
     <Field group label={t('Moldura')}>
       {/* Cartões deitados (moldura ao lado do texto): em pé, o "como ganhar" ficava espremido em várias linhas. */}
-      <div role="radiogroup" aria-label={t('Moldura')} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div role="radiogroup" aria-label={t('Moldura')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {FRAMES.filter((f) => !HIDDEN_FRAMES.includes(f.id) || open.has(f.id)).map((f) => {
           const locked = !open.has(f.id);
           return (
