@@ -42,6 +42,7 @@ import { useNotifier } from './lib/useNotifier';
 import { EssayPage } from './pages/EssayPage';
 import { EnemPage } from './pages/EnemPage';
 import { t, tk } from './lib/i18n';
+import { RestWatcher } from './ui/RestScreen';
 
 const NAV = [
   { to: '/', label: tk('Início'), icon: Home, end: true },
@@ -125,6 +126,8 @@ export function App() {
         </div>
       </main>
       {!focus && <MobileTabBar />}
+      {/* Tela de descanso: 1 minuto parado fora de lição, exercício, simulado, ENEM e redação. */}
+      <RestWatcher enabled={!focus} />
     </div>
   );
 }
