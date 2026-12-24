@@ -20,13 +20,14 @@ export function Snowfall() {
       return {
         key: i,
         style: {
-          left: `${(rnd() * 100).toFixed(2)}%`,
+          // Faixa de 5% a 90% e desvio de até 16px: nenhum floco sai da largura da tela, nem no iPhone SE.
+          left: `${(5 + rnd() * 85).toFixed(2)}%`,
           width: `${size.toFixed(1)}px`,
           height: `${size.toFixed(1)}px`,
           opacity: (0.45 + rnd() * 0.45).toFixed(2),
           animationDuration: `${duration.toFixed(1)}s`,
           animationDelay: `-${(rnd() * duration).toFixed(1)}s`,
-          '--sq-drift': `${Math.round(rnd() * 60 - 30)}px`,
+          '--sq-drift': `${Math.round(rnd() * 32 - 16)}px`,
         } as CSSProperties,
       };
     });
