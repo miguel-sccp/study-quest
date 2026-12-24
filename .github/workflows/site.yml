@@ -38,6 +38,9 @@ jobs:
         run: |
           cp apps/site/index.html site-out/index.html
           cp apps/desktop/public/icon.svg site-out/icon.svg
+          # Página de links da bio (Instagram/TikTok): .../links/
+          mkdir -p site-out/links
+          cp apps/site/links/index.html site-out/links/index.html
           touch site-out/.nojekyll
           ls -la site-out site-out/app | head -40
       - name: Publicar no GitHub Pages
