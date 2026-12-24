@@ -51,6 +51,13 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(page.getByRole('dialog').getByText('IA do Study Quest').first()).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
   await page.getByRole('button', { name: 'Praticar' }).click();
+  // Ferramentas durante o exercício: abrem por cima e fecham sem perder a questão.
+  await page.getByRole('button', { name: 'Ferramentas', exact: true }).click();
+  const tools = page.getByRole('dialog', { name: 'Ferramentas' });
+  await expect(tools.getByRole('tab', { name: /calculadorazinha/ })).toBeVisible();
+  await tools.getByRole('tab', { name: /tradutorzinho/ }).click();
+  await tools.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(tools).toBeHidden();
   await answer(page, 'célula');
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Correto!')).toBeVisible();

@@ -62,6 +62,19 @@ export async function classExamResults(examId: string): Promise<ClassExamResult[
 export async function createClassExam(a: { classId: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; questions: EnemMockRecord['questions']; due: string | null }): Promise<string> {
   return call<string>('create_class_exam', { p_class: a.classId, p_title: a.title, p_kind: a.kind, p_areas: a.areas, p_questions: a.questions, p_due: a.due });
 }
+/**
+ * Simulados da turma com as ferramentas desligadas pelo professor. Se o servidor ainda não tiver
+ * essa função (versão antiga do banco) ou estiver sem internet, nada fica bloqueado.
+ */
+export async function blockedToolExams(): Promise<Set<string>> {
+  try {
+    const rows = await call<{ id: string; tools_allowed: boolean }[]>('my_class_exam_settings');
+    return new Set((rows ?? []).filter((r) => r.tools_allowed === false).map((r) => r.id));
+  } catch {
+    return new Set();
+  }
+}
+export const setClassExamTools = (examId: string, allowed: boolean) => call<void>('set_class_exam_tools', { p_exam: examId, p_allowed: allowed });
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });
 export const submitClassExam = (examId: string, correct: number) => call<void>('submit_class_exam', { p_exam: examId, p_correct: correct });
 

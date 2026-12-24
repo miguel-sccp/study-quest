@@ -31,6 +31,7 @@ export function QuizRunner({
   sessionId,
   onFinish,
   header,
+  tools,
 }: {
   pool: Question[];
   concepts: Map<string, ConceptState>;
@@ -39,6 +40,8 @@ export function QuizRunner({
   sessionId: string | null;
   onFinish: (r: QuizResult) => void;
   header?: React.ReactNode;
+  /** Botão de ferramentas (calculadora, terminal...) que abre por cima, sem sair da questão. */
+  tools?: React.ReactNode;
 }) {
   const { study, repo } = useApp();
   const session = useMemo(() => new PracticeSession(pool, concepts, { goal }), [pool, concepts, goal]);
@@ -140,6 +143,7 @@ export function QuizRunner({
           <Zap className="size-4" /> {xp}
           {gainedFlash > 0 && <span className="text-xs">+{gainedFlash}</span>}
         </span>
+        {tools}
       </div>
 
       <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-8">

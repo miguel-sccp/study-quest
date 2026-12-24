@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
@@ -133,6 +134,7 @@ function MockRunner({ data }: { data: Data }) {
           <Link to="/provas" className="text-sm text-ink-400 hover:text-ink-100">{t('Sair')}</Link>
           <div className="min-w-0 flex-1 truncate text-sm font-semibold">{data.rec.name}</div>
           {left !== null && <span className={cx('flex items-center gap-1.5 font-mono text-sm font-semibold', left < 60_000 ? 'text-danger-400' : 'text-ink-200')}><Clock className="size-4" />{fmtClock(left)}</span>}
+          <ToolsDock titles={[data.rec.name]} bodies={questions.map((x) => x.prompt)} lessonTitle={data.rec.name} />
           <Button size="sm" variant="secondary" onClick={() => setConfirm(true)}><Flag className="size-4" /> {t('Entregar')}</Button>
         </div>
       </div>

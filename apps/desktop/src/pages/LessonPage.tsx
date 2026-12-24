@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -140,6 +141,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
         sessionId={timer.sessionId.current}
         onFinish={finish}
         header={<button aria-label={t('Sair')} onClick={exit} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+        tools={<ToolsDock titles={[view.tree.track.title, unit.title, lesson.title]} bodies={lesson.sections.map((s) => [s.body ?? '', s.formula ? `$${s.formula}$` : ''].join(' '))} lessonTitle={lesson.title} />}
       />
     );
 
