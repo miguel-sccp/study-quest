@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeLessonStatuses, computeStreak, computeFireStreak, initialConceptState, levelFromXp, reachedTarget, retrievability,
+  computeLessonStatuses, computeStreak, computeFireStreak, initialConceptState, dailyXpGoal, levelFromXp, reachedTarget, retrievability,
   scheduleReview, updateMastery, xpForAnswer, type Lesson, type LessonProgress, type Unit,
 } from '../src';
 
@@ -135,5 +135,15 @@ describe('ofensiva (foguinho)', () => {
   });
   it('sem estudo nenhum: zero', () => {
     expect(computeFireStreak(new Set(), '2026-03-02').count).toBe(0);
+  });
+});
+
+describe('meta de XP do dia', () => {
+  it('sai da meta de minutos e fica entre 50 e 300', () => {
+    expect(dailyXpGoal(30)).toBe(100);
+    expect(dailyXpGoal(60)).toBe(200);
+    expect(dailyXpGoal(10)).toBe(50);
+    expect(dailyXpGoal(240)).toBe(300);
+    expect(dailyXpGoal(0)).toBe(100);
   });
 });
