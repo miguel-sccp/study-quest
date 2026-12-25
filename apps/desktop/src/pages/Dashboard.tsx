@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { MathText } from '../ui/MathText';
 import { Link } from 'react-router';
 import { ArrowRight, BookOpen, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
-import { diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
+import { dailyXpGoal, diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
@@ -20,9 +20,9 @@ export function Dashboard() {
   const q = useDashboard();
   const titles = useTitles();
   const premium = !!usePlan();
+  const h = useHour();
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   const { stats, summaries, reviewDue, mistakesDue, mistakesWaiting, exams } = q.data;
-  const h = new Date().getHours();
   const greeting = h < 12 ? t('Bom dia') : h < 18 ? t('Boa tarde') : t('Boa noite');
   const todayRaw = fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1);
@@ -30,6 +30,7 @@ export function Dashboard() {
   const recs = recommendations(summaries, reviewDue);
   const goalPct = stats.minutesToday / Math.max(1, stats.dailyGoalMinutes);
   const monthGoalMin = (profile.monthlyGoalHours ?? DEFAULT_MONTHLY_GOAL_HOURS) * 60;
+  const xpGoal = dailyXpGoal(stats.dailyGoalMinutes);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
@@ -42,7 +43,10 @@ export function Dashboard() {
         {/* No celular vira um quadro 2x2 (antes os 4 números iam além da tela e ela mexia para o lado). */}
         <div className="grid w-full grid-cols-2 items-center gap-4 rounded-2xl bg-ink-850 p-4 sm:flex sm:w-auto sm:gap-8 sm:bg-transparent sm:p-0">
           <FireStat fire={stats.fire} />
-          <Stat value={`${stats.xpToday} XP`} label={t('hoje')} />
+          <div className="flex items-center gap-3" title={t('A meta de XP do dia acompanha a sua meta de minutos.')}>
+            <Ring value={stats.xpToday / xpGoal} size={48} stroke={5} color={stats.xpToday >= xpGoal ? 'var(--color-xp-500)' : undefined} />
+            <Stat value={`${stats.xpToday} XP`} label={t('de {xp} hoje', { xp: xpGoal })} />
+          </div>
           <div className="flex items-center gap-3">
             <Ring value={goalPct} size={48} stroke={5} color={stats.goalMetToday ? 'var(--color-xp-500)' : undefined} />
             <Stat value={`${stats.minutesToday} min`} label={t('de {min} hoje', { min: stats.dailyGoalMinutes })} />
@@ -176,6 +180,16 @@ export function Dashboard() {
       )}
     </div>
   );
+}
+
+/** Hora atual, atualizada a cada minuto: com o app aberto por horas, a saudação trocava só ao sair e voltar do Início. */
+function useHour() {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const id = setInterval(() => setHour(new Date().getHours()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return hour;
 }
 
 function Stat({ value, label }: { value: React.ReactNode; label: string }) {

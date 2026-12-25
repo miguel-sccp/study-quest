@@ -478,6 +478,8 @@
  "Data limite": "Fecha límite",
  "de {limite}": "de {limite}",
  "de {min} hoje": "de {min} hoy",
+ "de {xp} hoje": "de {xp} hoy",
+ "A meta de XP do dia acompanha a sua meta de minutos.": "La meta de XP del día sigue tu meta de minutos.",
  "de {tempo} no mês": "de {tempo} en el mes",
  "de {total} acertos": "de {total} aciertos",
  "de ofensiva": "de racha",

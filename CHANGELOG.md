@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.9 alfa (25/12/2026): anel no XP de hoje
+
+### Adicionado
+- No Início, o XP de hoje ganhou um anel de progresso igual aos de minutos, com meta do dia. A meta acompanha a meta de minutos: 30 min → 100 XP (entre 50 e 300).
+
+### Corrigido
+- A saudação do Início troca sozinha de "Boa tarde" para "Boa noite" (e de manhã para tarde) mesmo com o app aberto.
+
 ## 0.2.8 alfa (24/12/2026): tela cheia no computador
 
 ### Adicionado

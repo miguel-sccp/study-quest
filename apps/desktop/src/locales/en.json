@@ -478,6 +478,8 @@
  "Data limite": "Deadline",
  "de {limite}": "of {limite}",
  "de {min} hoje": "of {min} today",
+ "de {xp} hoje": "of {xp} today",
+ "A meta de XP do dia acompanha a sua meta de minutos.": "The daily XP goal follows your minutes goal.",
  "de {tempo} no mês": "of {tempo} this month",
  "de {total} acertos": "out of {total} correct",
  "de ofensiva": "day streak",
