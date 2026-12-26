@@ -20,9 +20,8 @@ import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast }
 import { AccountTypeSettings } from './AccountTypeSettings';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
-import { CatBreedPicker } from '../ui/CatBreedPicker';
 import { PremiumSettings } from './PremiumSettings';
-import { UsernameSettings } from './UsernameSettings';
+import { UsernameField } from './UsernameSettings';
 import { UpdateSettings } from '../ui/Updater';
 import { NotificationSettings } from '../ui/NotificationSettings';
 import { LANGS, fmtTime, getLangChoice, setLangChoice, t, tk, useLang, type Lang } from '../lib/i18n';
@@ -39,14 +38,13 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="text-2xl font-bold tracking-tight">{t('Configurações')}</h1>
+      <ProfileSettings />
+      <AccountTypeSettings />
+      <AiSettings />
+      <PremiumSettings />
       <LanguageSettings />
       <AppearanceSettings />
-      <ProfileSettings />
       <NotificationSettings />
-      <UsernameSettings />
-      <AccountTypeSettings />
-      <PremiumSettings />
-      <AiSettings />
       <SyncSettings />
       <BackupSettings />
       <UpdateSettings />
@@ -168,7 +166,6 @@ function AppearanceSettings() {
           </div>
           {!premium && <p className="mt-2 text-xs text-ink-400">{t('Com o Premium você escolhe a cor do app.')}</p>}
         </div>
-        <div className="mt-5 border-t border-ink-700 pt-4"><CatBreedPicker /></div>
         <SoundsSetting />
         <MusicSetting />
         {fullscreenSupported && <FullscreenSetting />}
@@ -281,13 +278,14 @@ function ProfileSettings() {
   const [rest, setRest] = useState(profile.restWeekdays);
   return (
     <section>
-      <SectionTitle>{t('Perfil e meta diária')}</SectionTitle>
+      <SectionTitle>{t('Perfil')}</SectionTitle>
       <Card className="space-y-4">
+        <Field label={t('Nome ou apelido')} hint={nameProblem(name) ? <span className="text-danger-400">{nameProblem(name)}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
+        <UsernameField />
+        <PhotoSettings />
         <AvatarPicker />
         <FramePicker />
-        <PhotoSettings />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Nome ou apelido')} hint={nameProblem(name) ? <span className="text-danger-400">{nameProblem(name)}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
           <Field label={t('Meta diária (minutos)')}><Input type="number" min={5} max={600} value={goal} onChange={(e) => setGoal(Math.max(5, Math.min(600, Number(e.target.value) || 30)))} /></Field>
           <Field label={t('Meta do mês (horas)')}><Input type="number" min={1} max={300} value={monthGoal} onChange={(e) => setMonthGoal(Math.max(1, Math.min(300, Number(e.target.value) || DEFAULT_MONTHLY_GOAL_HOURS)))} /></Field>
         </div>
