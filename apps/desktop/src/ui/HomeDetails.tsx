@@ -9,7 +9,7 @@ import {
 import { FIRE_CAT_DAYS } from '../lib/cat';
 import { fmtDate, t, tn } from '../lib/i18n';
 import { Cat } from './Cat';
-import { CatBreedPicker } from './CatBreedPicker';
+import { CatBreedPicker, useCatBreed } from './CatBreedPicker';
 import { Button, Modal, Progress, Spinner, cx } from './kit';
 import { openPremiumSite } from '../lib/premium';
 
@@ -229,20 +229,23 @@ function MonthDetail({ stats }: { stats: HomeDetailStats }) {
 function CatDetail({ stats }: { stats: HomeDetailStats }) {
   const count = Math.max(0, stats.fire.count);
   const p = catProgress(count);
+  const breed = useCatBreed();
+  const custom = breed.id !== 'padrao';
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <Cat streak={count} size={104} />
+        <Cat streak={count} size={104} breed={breed} />
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] text-ink-400">{t('Cor de agora')}</div>
-          <div className="text-[20px] font-semibold tracking-tight">{t(CAT_COLOR_LABEL[p.color])}</div>
+          <div className="text-[13px] text-ink-400">{custom ? t('Raça') : t('Cor de agora')}</div>
+          <div className="text-[20px] font-semibold tracking-tight">{custom ? t(breed.label) : t(CAT_COLOR_LABEL[p.color])}</div>
+          {custom && <div className="text-[13px] text-ink-400">{count === 0 ? t('Desbotado até a ofensiva acender') : p.color === 'fire' ? t('Gato de fogo') : t('Ofensiva acesa')}</div>}
           <Progress value={Math.min(1, count / FIRE_CAT_DAYS)} color="xp" className="mt-2" />
           <div className="mt-1 text-[12px] tabular-nums text-ink-400">{t('{n} de {total} dias', { n: Math.min(count, FIRE_CAT_DAYS), total: FIRE_CAT_DAYS })}</div>
         </div>
       </div>
       <p className="text-[14px] text-ink-300">
         {p.color === 'fire' ? t('Ele já é o gato de fogo! Continue a ofensiva para ele ficar assim.')
-          : count === 0 ? t('Estude hoje para acender a ofensiva: o gatinho fica laranja e vai ficando mais forte a cada dia.')
+          : count === 0 ? (custom ? t('Estude hoje para acender a ofensiva e o gatinho ganhar cor.') : t('Estude hoje para acender a ofensiva: o gatinho fica laranja e vai ficando mais forte a cada dia.'))
           : tn(p.daysToFire, 'Falta {n} dia de ofensiva para ele virar o gato de fogo.', 'Faltam {n} dias de ofensiva para ele virar o gato de fogo.')}
       </p>
       <div className="border-t border-ink-700 pt-4"><CatBreedPicker /></div>

@@ -9,6 +9,7 @@ import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
 import { CAT_TRICKS, Cat, randomCatTrick, type CatTrick } from '../ui/Cat';
 import { HomeDetailSheet, type HomeDetailKind } from '../ui/HomeDetails';
+import { useCatBreed } from '../ui/CatBreedPicker';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { StreakReminder } from '../ui/StreakReminder';
 import { NotificationInvite } from '../ui/NotificationSettings';
@@ -346,6 +347,7 @@ function FireStat({ fire, onOpen }: { fire: { count: number; missed: number; day
     : fire.daysLeft === 0 ? t('de ofensiva · estude hoje para não perder')
     : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
+  const breed = useCatBreed();
   const [trick, setTrick] = useState<{ name: CatTrick; n: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -362,7 +364,7 @@ function FireStat({ fire, onOpen }: { fire: { count: number; missed: number; day
     <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
       <button type="button" onClick={tapCat} aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
         className="-m-1 shrink-0 rounded-xl p-1 transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-brand-500">
-        <Cat key={trick?.n ?? 0} streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} trick={trick?.name} />
+        <Cat key={trick?.n ?? 0} streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} trick={trick?.name} breed={breed} />
       </button>
       <button type="button" onClick={() => onOpen('fire')} aria-label={t('Ver detalhes da ofensiva')}
         title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}

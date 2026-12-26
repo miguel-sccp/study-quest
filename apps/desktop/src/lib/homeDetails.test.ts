@@ -96,3 +96,18 @@ describe('últimos 7 dias', () => {
     expect(w.studiedDays).toBe(2);
   });
 });
+
+describe('gatinho do Início com a raça', () => {
+  it('raça padrão usa as cores da ofensiva; as outras usam as da raça', async () => {
+    const { breedCatColors } = await import('./cat');
+    const { CAT_BREEDS } = await import('./catBreeds');
+    const get = (id: string) => CAT_BREEDS.find((b) => b.id === id)!;
+    expect(breedCatColors(get('padrao'), 'dark')).toBeNull();
+    const siames = breedCatColors(get('siames'), 'dark')!;
+    expect(siames.fur).toBe(get('siames').fur);
+    expect(siames.points).toBe(get('siames').points);
+    // Gato preto no tema escuro: traço claro para não sumir no fundo.
+    expect(breedCatColors(get('preto'), 'dark')!.line).toBe('#8b8f99');
+    expect(breedCatColors(get('frajola'), 'light')!.belly).toBe(get('frajola').white);
+  });
+});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11 alfa: gatinho do Início com a raça escolhida
+
+### Mudado
+- O gatinho da tela de início aparece com a raça escolhida (cores, máscara do siamês, focinho do frajola, manchas do tricolor, listras e pelo fofo do persa). Com a ofensiva apagada ele fica desbotado, e com 30 dias de ofensiva ganha as chamas do gato de fogo. A raça padrão continua mudando de cor com a ofensiva.
+
 ## 0.2.10 alfa (26/12/2026): toque nos cards do Início
 
 ### Adicionado
