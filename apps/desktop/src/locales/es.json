@@ -268,7 +268,6 @@
  "às {hora}": "a las {hora}",
  "Às 20h, se a ofensiva estiver para apagar.": "A las 20 h, si la racha está por apagarse.",
  "As atividades com valor somam a nota de cada aluno por bimestre. Cada aluno vê só as dele. Desligado, as notas ficam escondidas dos alunos.": "Las actividades con valor suman la nota de cada alumno por bimestre. Cada alumno ve solo las suyas. Si está desactivado, las notas quedan ocultas para los alumnos.",
- "As chaves de API {nao} são incluídas.": "Las claves de API {nao} se incluyen.",
  "As estatísticas avançadas são do Premium. Elas usam só os dados deste aparelho.": "Las estadísticas avanzadas son Premium. Usan solo los datos de este dispositivo.",
  "As lições de tema são preparadas pela IA no aplicativo instalado (Windows, Mac, Linux ou Android).": "Las lecciones de tema las prepara la IA en la aplicación instalada (Windows, Mac, Linux o Android).",
  "As lições, as questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil.": "Las lecciones, las preguntas, el ENEM y la redacción siguen en portugués, porque están hechos para Brasil.",
@@ -1032,7 +1031,6 @@
  "Nada para revisar agora": "Nada para repasar ahora",
  "Nada pendente agora.": "Nada pendiente ahora.",
  "Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.": "Nada planeado para hoy. Aprovecha para repasar o adelantar una lección.",
- "não": "no",
  "Não achei essa escola no catálogo.": "No encontré esa escuela en el catálogo.",
  "não concluído": "no completado",
  "Não conheço \"{palavra}\".": "No conozco \"{palavra}\".",
@@ -1884,5 +1882,13 @@
  "Xeque! Vez das pretas.": "¡Jaque! Turno de las negras.",
  "XP de hoje": "XP de hoy",
  "XP nos últimos 7 dias": "XP en los últimos 7 días",
- "XP por semana (8 semanas)": "XP por semana (8 semanas)"
+ "XP por semana (8 semanas)": "XP por semana (8 semanas)",
+ "Entrar na turma": "Unirse",
+ "novo": "nuevo",
+ "aprendendo": "aprendiendo",
+ "familiar": "familiar",
+ "proficiente": "competente",
+ "dominado": "dominado",
+ "As chaves de API {nao}.": "Las claves de API {nao}.",
+ "não são incluídas": "no se incluyen"
 }

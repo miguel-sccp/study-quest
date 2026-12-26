@@ -405,7 +405,7 @@ function BackupSettings() {
         <p className="text-sm text-ink-300">
           {isTauri ? t('Seus dados ficam salvos em um banco SQLite na pasta de dados do aplicativo, com cópias automáticas diárias.') : t('Seus dados ficam salvos no armazenamento local deste navegador.')}{' '}
           {t('Gere um arquivo de backup para guardar em outro lugar ou levar para outro computador.')}{' '}
-          {rich(t('As chaves de API {nao} são incluídas.'), { nao: <b>{t('não')}</b> })}
+          {rich(t('As chaves de API {nao}.'), { nao: <b>{t('não são incluídas')}</b> })}
         </p>
         {isTauri && <NativeDbInfo />}
         <div className="flex flex-wrap gap-2">

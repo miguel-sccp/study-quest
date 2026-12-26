@@ -1,8 +1,8 @@
 name: Site
 
-# Publica o site (página de venda + o app rodando no navegador em /app/) no GitHub Pages do
-# repositório público miguel-sccp/study-quest-releases, branch gh-pages.
-# Endereço: https://studyquestapp.com.br/
+# Publica o site (página de venda + o app rodando no navegador em /app/) na hospedagem da Hostinger,
+# por FTP. Endereço: https://studyquestapp.com.br/
+# O endereço antigo (miguel-sccp.github.io/study-quest-releases) continua com uma cópia do site por enquanto.
 on:
   push:
     branches: [main]
@@ -44,10 +44,23 @@ jobs:
           mkdir -p site-out/links
           cp apps/site/links/index.html site-out/links/index.html
           touch site-out/.nojekyll
-          # Domínio próprio no GitHub Pages: sem este arquivo, cada publicação apagaria o domínio.
-          echo 'studyquestapp.com.br' > site-out/CNAME
           ls -la site-out site-out/app | head -40
-      - name: Publicar no GitHub Pages
+      - name: Publicar na Hostinger (FTP)
+        # Precisa dos segredos FTP_HOST, FTP_USER e FTP_PASSWORD (e FTP_DIR, se a pasta não for public_html).
+        # Eles são colocados à mão em Settings → Secrets → Actions, nunca no código nem no chat.
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::warning::Segredos do FTP não configurados: o site não foi enviado pra Hostinger."
+            exit 0
+          fi
+          sudo apt-get install -y -qq lftp >/dev/null
+          LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:ssl-allow true; set net:max-retries 3; mirror -R --verbose=1 --parallel=4 site-out ${FTP_DIR:-public_html}; bye"
+      - name: Publicar também no endereço antigo (GitHub Pages)
         env:
           RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
