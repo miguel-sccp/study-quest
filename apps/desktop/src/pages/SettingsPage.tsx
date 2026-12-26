@@ -10,8 +10,6 @@ import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { nameProblem } from '../lib/names';
 import { AVATARS, FRAMES, HIDDEN_FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
-import { SleepyCat } from '../ui/SleepyCat';
-import { CAT_BREEDS, breedFor, onBreedChange, setStoredBreed, storedBreed } from '../lib/catBreeds';
 import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { syncNow, useSyncStatus } from '../lib/sync';
@@ -146,40 +144,10 @@ function AppearanceSettings() {
           </div>
           {!premium && <p className="mt-2 text-xs text-ink-400">{t('Com o Premium você escolhe a cor do app.')}</p>}
         </div>
-        <CatBreedPicker />
         <SoundsSetting />
         {fullscreenSupported && <FullscreenSetting />}
       </Card>
     </section>
-  );
-}
-
-function CatBreedPicker() {
-  const premium = !!usePlan();
-  const stored = useSyncExternalStore(onBreedChange, storedBreed);
-  const current = breedFor(stored, premium);
-  return (
-    <div className="mt-5 border-t border-ink-700 pt-4">
-      <div className="mb-1 flex items-center gap-2 text-sm font-medium">
-        {t('Raça do gatinho')} {!premium && <span className="inline-flex items-center gap-1 text-xs text-ink-400"><Lock className="size-3" /> Premium</span>}
-      </div>
-      <p className="mb-3 text-xs text-ink-400">{t('O gatinho dorme enrolado e acorda com as cores da raça quando você abre o app.')}</p>
-      <div role="radiogroup" aria-label={t('Raça do gatinho')} className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {CAT_BREEDS.map((b) => {
-          const locked = b.premium && !premium;
-          const selected = current.id === b.id;
-          return (
-            <button key={b.id} type="button" role="radio" aria-checked={selected} title={locked ? t('{nome} (Premium)', { nome: t(b.label) }) : t(b.label)}
-              onClick={() => (locked ? void openPremiumSite() : setStoredBreed(b.id))}
-              className={cx('relative flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center text-[11px] font-medium', selected ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 hover:bg-ink-800', locked && 'opacity-50')}>
-              <SleepyCat breed={b} awake size={76} title={t(b.label)} />
-              <span>{b.id === 'padrao' ? t('Padrão') : t(b.label)}</span>
-              {locked && <Lock className="absolute right-1.5 top-1.5 size-3 text-ink-400" />}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

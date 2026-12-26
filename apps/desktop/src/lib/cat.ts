@@ -24,3 +24,21 @@ export function catColors(level: number, theme: 'light' | 'dark') {
   const fur = mix('#f7b267', '#e8590c', level);
   return { fur, line: mix('#b5651d', '#8a2c02', level), belly: mix('#fde2c0', '#f7a046', level), inner: mix('#f9c9a8', '#ff8a5c', level) };
 }
+
+/**
+ * Gracinhas do gatinho quando o aluno toca nele no Início (uma sorteada por toque), em milissegundos.
+ * Os movimentos ficam em styles.css (sq-trick-*).
+ */
+export const CAT_TRICKS = {
+  peek: 1500, // abre um olho, olha pro aluno e volta a dormir
+  stretch: 1500, // acorda, se espreguiça e boceja
+  jump: 900, // pulinho assustado e cai sentado
+  purr: 1500, // ronrona, com ondinhas saindo dele
+  lick: 1700, // lambe a patinha e passa na orelha
+  whip: 900, // chicotinho com o rabo
+} as const;
+export type CatTrick = keyof typeof CAT_TRICKS;
+export const randomCatTrick = (rand = Math.random): CatTrick => {
+  const all = Object.keys(CAT_TRICKS) as CatTrick[];
+  return all[Math.min(all.length - 1, Math.floor(rand() * all.length))]!;
+};

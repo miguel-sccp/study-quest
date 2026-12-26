@@ -139,10 +139,11 @@ function Sidebar() {
   const s = stats.data;
   return (
     <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto md:flex border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
-      <div className="mb-6 flex items-center gap-2.5 px-3">
+      {/* A logo leva de volta para a tela de início. */}
+      <NavLink to="/" aria-label={t('Ir para o início')} title={t('Ir para o início')} className="mb-6 flex items-center gap-2.5 rounded-lg px-3 transition-opacity hover:opacity-80">
         <Logo />
         <span className="text-[16px] font-semibold tracking-tight">Study Quest</span>
-      </div>
+      </NavLink>
       <nav className="flex flex-col gap-0.5">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors', isActive ? 'bg-ink-700/80 font-semibold text-ink-100' : 'text-ink-200 hover:bg-ink-800')}>
@@ -229,8 +230,10 @@ const TABS = [
 function MobileTopBar() {
   return (
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
-      <Logo size={24} />
-      <span className="flex-1 text-[15px] font-semibold tracking-tight">Study Quest</span>
+      <NavLink to="/" aria-label={t('Ir para o início')} className="flex flex-1 items-center gap-2.5 active:opacity-70">
+        <Logo size={24} />
+        <span className="text-[15px] font-semibold tracking-tight">Study Quest</span>
+      </NavLink>
       <PremiumButton compact />
       <ThemeIcon />
     </div>

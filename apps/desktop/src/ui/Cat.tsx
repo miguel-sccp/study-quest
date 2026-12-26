@@ -1,10 +1,10 @@
 import { useTheme } from '../lib/theme';
 import { cx } from './kit';
-import { catColors, catLevel } from '../lib/cat';
+import { catColors, catLevel, type CatTrick } from '../lib/cat';
 import { t } from '../lib/i18n';
 import { isChristmasSeason } from '../lib/season';
 
-export { catColors, catLevel, FIRE_CAT_DAYS } from '../lib/cat';
+export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, randomCatTrick, type CatTrick } from '../lib/cat';
 
 /**
  * Gatinho do Study Quest (versão provisória, até chegar o desenho do Miguel).
@@ -13,8 +13,8 @@ export { catColors, catLevel, FIRE_CAT_DAYS } from '../lib/cat';
  * No tema de Natal (lib/season.ts) ganha gorrinho e cachecol por cima do desenho.
  */
 
-export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title, festive = isChristmasSeason() }: {
-  streak?: number; level?: number; size?: number; theme?: 'light' | 'dark'; className?: string; title?: string; festive?: boolean;
+export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title, festive = isChristmasSeason(), trick }: {
+  streak?: number; level?: number; size?: number; theme?: 'light' | 'dark'; className?: string; title?: string; festive?: boolean; trick?: CatTrick | null;
 }) {
   const { resolved } = useTheme();
   const theme = forcedTheme ?? resolved;
@@ -24,7 +24,7 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
   const label = title ?? (level <= 0 ? t('Gatinho do Study Quest, esperando a ofensiva acender') : onFire ? t('Gato de fogo') : t('Gatinho do Study Quest com a ofensiva acesa'));
   const fill = { transition: 'fill 700ms ease, stroke 700ms ease' };
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', className)}>
+    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', trick && `sq-cat-trick sq-trick-${trick}`, className)}>
       {onFire && (
         <g className="sq-cat-flames" aria-hidden>
           <path d="M33 30 C28 18 36 10 34 0 C44 10 46 20 40 30 Z" fill="#ffb703" />
@@ -47,19 +47,24 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
       <path d="M35 36 L36 25 L44 31 Z" fill={c.inner} style={fill} />
       <path d="M85 36 L84 25 L76 31 Z" fill={c.inner} style={fill} />
       <ellipse cx="60" cy="48" rx="31" ry="25" fill={c.fur} stroke={c.line} strokeWidth="2.5" style={fill} />
-      {/* Olhos (piscam) */}
+      {/* Olhos (piscam); cada olho num grupo para as gracinhas (abrir um olho só) */}
       <g className="sq-cat-eyes">
-        <ellipse cx="48" cy="47" rx="5" ry="6.5" fill={level > 0 ? '#2b9348' : theme === 'dark' ? '#f5d547' : '#2b9348'} />
-        <ellipse cx="72" cy="47" rx="5" ry="6.5" fill={level > 0 ? '#2b9348' : theme === 'dark' ? '#f5d547' : '#2b9348'} />
-        <ellipse cx="49" cy="46" rx="1.8" ry="4" fill="#111" />
-        <ellipse cx="73" cy="46" rx="1.8" ry="4" fill="#111" />
-        <circle cx="50" cy="44" r="1.2" fill="#fff" />
-        <circle cx="74" cy="44" r="1.2" fill="#fff" />
+        <g className="sq-cat-eye-l">
+          <ellipse cx="48" cy="47" rx="5" ry="6.5" fill={level > 0 ? '#2b9348' : theme === 'dark' ? '#f5d547' : '#2b9348'} />
+          <ellipse className="sq-cat-pupil" cx="49" cy="46" rx="1.8" ry="4" fill="#111" />
+          <circle cx="50" cy="44" r="1.2" fill="#fff" />
+        </g>
+        <g className="sq-cat-eye-r">
+          <ellipse cx="72" cy="47" rx="5" ry="6.5" fill={level > 0 ? '#2b9348' : theme === 'dark' ? '#f5d547' : '#2b9348'} />
+          <ellipse className="sq-cat-pupil" cx="73" cy="46" rx="1.8" ry="4" fill="#111" />
+          <circle cx="74" cy="44" r="1.2" fill="#fff" />
+        </g>
       </g>
       {/* Nariz, boca e bigodes */}
       <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482" />
       <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke={c.line} strokeWidth="1.8" strokeLinecap="round" style={fill} />
       <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke={c.line} strokeWidth="1.4" strokeLinecap="round" style={fill} />
+      {trick && <CatTrickExtras trick={trick} fur={c.fur} line={c.line} />}
       {festive && <CatChristmas line={c.line} />}
     </svg>
   );
@@ -80,4 +85,26 @@ function CatChristmas({ line }: { line: string }) {
       <circle cx="97" cy="25" r="5.5" fill="#f8f9fa" stroke={line} strokeWidth="2" />
     </g>
   );
+}
+
+/** Peças que só aparecem durante uma gracinha: boca do bocejo, ondinhas do ronrom, patinha e linguinha. */
+function CatTrickExtras({ trick, fur, line }: { trick: CatTrick; fur: string; line: string }) {
+  if (trick === 'stretch') return <ellipse className="sq-cat-yawn" cx="60" cy="63" rx="5" ry="6" fill="#7a1f2b" stroke={line} strokeWidth="1.5" aria-hidden />;
+  if (trick === 'purr') {
+    return (
+      <g className="sq-cat-purr" aria-hidden fill="none" stroke={line} strokeWidth="2.2" strokeLinecap="round">
+        <path d="M18 40 Q12 48 18 56" /><path d="M10 36 Q2 48 10 60" />
+        <path d="M102 40 Q108 48 102 56" /><path d="M110 36 Q118 48 110 60" />
+      </g>
+    );
+  }
+  if (trick === 'lick') {
+    return (
+      <g aria-hidden>
+        <ellipse className="sq-cat-tongue" cx="60" cy="63" rx="3" ry="3.5" fill="#f28482" />
+        <ellipse className="sq-cat-paw" cx="50" cy="106" rx="8" ry="5" fill={fur} stroke={line} strokeWidth="2.5" />
+      </g>
+    );
+  }
+  return null;
 }
