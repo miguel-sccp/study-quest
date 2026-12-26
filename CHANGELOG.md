@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.10 alfa (26/12/2026): toque nos cards do Início
+
+### Adicionado
+- No Início, tocar em cada número abre uma telinha com o detalhe (sobe de baixo no celular, aparece no meio da tela no computador):
+  - Ofensiva: calendário dos dias estudados (dá para voltar meses) e o recorde.
+  - XP de hoje: de qual lição veio cada XP, quanto falta para a meta e o gráfico da semana.
+  - Minutos de hoje: tempo por lição e quanto falta para a meta do dia.
+  - Minutos do mês: gráfico dia a dia, quanto falta para a meta do mês e quantos minutos por dia isso dá.
+- Tocar no gatinho: ele faz uma gracinha sorteada entre seis (abre um olho e volta a dormir, se espreguiça e boceja, pulinho assustado, ronrona com ondinhas, lambe a patinha e passa na orelha, chicotinho com o rabo) e depois abre a telinha dele, com a cor de agora, quantos dias faltam para o gato de fogo e a escolha da raça.
+- Todos os blocos do Início abrem a tela certa ao tocar, mesmo vazios: Revisões de hoje → revisão; Revisão dos erros → refazer erros (ou a tela do Premium na conta grátis); Próximas provas → Provas; Sugestões → a primeira sugestão; cada atividade do Plano de hoje → a atividade (ou a trilha, se já foi feita); "planejados" → o plano.
+- Últimos 7 dias: no Premium abre o detalhe da semana (tempo, XP e lições de cada dia, média, metas batidas e comparação com a semana passada). Na conta grátis abre o gráfico com um aviso curto e o botão Torne-se Premium.
+- A logo no canto de cima volta para o Início, no computador e no celular.
+
+### Mudado
+- A escolha da raça do gatinho saiu de Configurações e fica na telinha que abre ao tocar no gatinho.
+
 ## 0.2.9 alfa (25/12/2026): anel no XP de hoje
 
 ### Adicionado

@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MathText } from '../ui/MathText';
-import { Link } from 'react-router';
-import { ArrowRight, BookOpen, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { ArrowRight, BookOpen, ChevronRight, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
 import { dailyXpGoal, diffDays, fmtMin, localDayKey, masteryLabel, type PlanItem } from '@sq/core';
 import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
-import { Cat } from '../ui/Cat';
+import { CAT_TRICKS, Cat, randomCatTrick, type CatTrick } from '../ui/Cat';
+import { HomeDetailSheet, type HomeDetailKind } from '../ui/HomeDetails';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { StreakReminder } from '../ui/StreakReminder';
 import { NotificationInvite } from '../ui/NotificationSettings';
@@ -21,6 +22,8 @@ export function Dashboard() {
   const titles = useTitles();
   const premium = !!usePlan();
   const h = useHour();
+  const navigate = useNavigate();
+  const [detail, setDetail] = useState<HomeDetailKind | null>(null);
   if (q.isLoading || !q.data) return <div className="p-8"><Spinner /></div>;
   const { stats, summaries, reviewDue, mistakesDue, mistakesWaiting, exams } = q.data;
   const greeting = h < 12 ? t('Bom dia') : h < 18 ? t('Boa tarde') : t('Boa noite');
@@ -42,19 +45,20 @@ export function Dashboard() {
         </div>
         {/* No celular vira um quadro 2x2 (antes os 4 números iam além da tela e ela mexia para o lado). */}
         <div className="grid w-full grid-cols-2 items-center gap-4 rounded-2xl bg-ink-850 p-4 sm:flex sm:w-auto sm:gap-8 sm:bg-transparent sm:p-0">
-          <FireStat fire={stats.fire} />
-          <div className="flex items-center gap-3" title={t('A meta de XP do dia acompanha a sua meta de minutos.')}>
+          <FireStat fire={stats.fire} onOpen={setDetail} />
+          {/* Cada número abre uma telinha com o detalhe (sobe de baixo no celular). */}
+          <StatButton label={t('Ver detalhes do XP de hoje')} title={t('A meta de XP do dia acompanha a sua meta de minutos.')} onClick={() => setDetail('xp')}>
             <Ring value={stats.xpToday / xpGoal} size={48} stroke={5} color={stats.xpToday >= xpGoal ? 'var(--color-xp-500)' : undefined} />
             <Stat value={`${stats.xpToday} XP`} label={t('de {xp} hoje', { xp: xpGoal })} />
-          </div>
-          <div className="flex items-center gap-3">
+          </StatButton>
+          <StatButton label={t('Ver detalhes dos minutos de hoje')} onClick={() => setDetail('today')}>
             <Ring value={goalPct} size={48} stroke={5} color={stats.goalMetToday ? 'var(--color-xp-500)' : undefined} />
             <Stat value={`${stats.minutesToday} min`} label={t('de {min} hoje', { min: stats.dailyGoalMinutes })} />
-          </div>
-          <div className="flex items-center gap-3">
+          </StatButton>
+          <StatButton label={t('Ver detalhes dos minutos do mês')} onClick={() => setDetail('month')}>
             <Ring value={stats.minutesMonth / Math.max(1, monthGoalMin)} size={48} stroke={5} color={stats.minutesMonth >= monthGoalMin ? 'var(--color-xp-500)' : undefined} />
             <Stat value={fmtMin(stats.minutesMonth)} label={t('de {tempo} no mês', { tempo: fmtMin(monthGoalMin) })} />
-          </div>
+          </StatButton>
         </div>
       </header>
 
@@ -80,15 +84,22 @@ export function Dashboard() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-10">
             <section>
-              <SectionTitle action={<span className="text-[13px] text-ink-400">{t('{tempo} planejados', { tempo: fmtMin(todayItems.reduce((s, i) => s + i.minutes, 0)) })}</span>}>{t('Plano de hoje')}</SectionTitle>
+              <SectionTitle action={(() => {
+                const planned = summaries.find((s) => s.plan);
+                const label = t('{tempo} planejados', { tempo: fmtMin(todayItems.reduce((s, i) => s + i.minutes, 0)) });
+                return planned
+                  ? <Link to={`/trilha/${planned.track.id}/plano`} className="inline-flex items-center gap-1 text-[13px] text-ink-400 hover:text-ink-200 hover:underline">{label} <ChevronRight className="size-3.5" /></Link>
+                  : <span className="text-[13px] text-ink-400">{label}</span>;
+              })()}>{t('Plano de hoje')}</SectionTitle>
               {todayItems.length === 0 ? (
-                <p className="rounded-2xl bg-ink-850 px-5 py-4 text-[15px] text-ink-400">
-                  {summaries.some((s) => s.plan) ? t('Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.') : t('Crie um plano de estudos em uma trilha para receber metas diárias.')}
-                </p>
+                <Link to={summaries.some((s) => s.plan) ? '/biblioteca' : `/trilha/${summaries[0]!.track.id}/plano`} className="flex items-center gap-3 rounded-2xl bg-ink-850 px-5 py-4 text-[15px] text-ink-400 transition-colors hover:bg-ink-800">
+                  <span className="flex-1">{summaries.some((s) => s.plan) ? t('Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.') : t('Crie um plano de estudos em uma trilha para receber metas diárias.')}</span>
+                  <ChevronRight className="size-4 shrink-0 text-ink-500" />
+                </Link>
               ) : (
                 <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
                   {todayItems.map((i) => (
-                    <PlanItemRow key={i.summary.track.id + i.key} item={i} done={i.done} trackId={i.summary.track.id} planId={i.summary.plan!.stored.id} trackTitle={summaries.length > 1 ? i.summary.track.title : undefined} />
+                    <PlanItemRow key={i.summary.track.id + i.key} item={i} done={i.done} trackId={i.summary.track.id} planId={i.summary.plan!.stored.id} trackTitle={summaries.length > 1 ? i.summary.track.title : undefined} clickable />
                   ))}
                 </ul>
               )}
@@ -103,16 +114,16 @@ export function Dashboard() {
           </div>
 
           <div className="space-y-4">
-            <Card>
+            <ClickCard label={t('Abrir revisões')} onOpen={() => navigate('/revisar')}>
               <div className="text-[13px] text-ink-400">{t('Revisões de hoje')}</div>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <div><span className="text-[32px] font-bold leading-none tracking-tight">{reviewDue}</span><span className="text-[15px] text-ink-400"> {reviewDue === 1 ? t('conceito') : t('conceitos')}</span></div>
                 {reviewDue > 0 && <Link to="/revisar"><Button size="sm">{t('Revisar')}</Button></Link>}
               </div>
               {reviewDue === 0 && <div className="mt-2 text-[13px] text-ink-400">{t('Nada pendente agora.')}</div>}
-            </Card>
+            </ClickCard>
 
-            <Card>
+            <ClickCard label={t('Abrir revisão dos erros')} onOpen={() => navigate(premium ? '/praticar/erros?kind=mistakes' : '/premium')}>
               <div className="flex items-center gap-1.5 text-[13px] text-ink-400">{t('Revisão dos erros')} {!premium && <span className="inline-flex items-center gap-1 text-xs"><Lock className="size-3" /> Premium</span>}</div>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <div><span className="text-[32px] font-bold leading-none tracking-tight">{mistakesDue}</span><span className="text-[15px] text-ink-400"> {mistakesDue === 1 ? t('questão') : t('questões')}</span></div>
@@ -125,9 +136,9 @@ export function Dashboard() {
                   ? t('No Premium, cada questão que você errou volta depois de alguns dias, até você acertar.')
                   : mistakesDue === 0 && mistakesWaiting === 0 ? t('Nenhum erro pendente.') : mistakesWaiting > 0 ? tn(mistakesWaiting, '{n} volta nos próximos dias. Cada questão volta até você acertar.', '{n} voltam nos próximos dias. Cada questão volta até você acertar.') : t('Cada questão volta até você acertar.')}
               </div>
-            </Card>
+            </ClickCard>
 
-            <Card>
+            <ClickCard label={t('Abrir provas')} onOpen={() => navigate('/provas')}>
               <div className="flex items-baseline justify-between"><span className="text-[13px] text-ink-400">{t('Próximas provas')}</span><Link to="/provas" className="text-[13px] font-medium text-brand-400 hover:underline">{t('Gerenciar')}</Link></div>
               {exams.length === 0 ? (
                 <p className="mt-2 text-[15px] text-ink-300">{t('Nenhuma prova cadastrada.')}</p>
@@ -146,10 +157,10 @@ export function Dashboard() {
                   })}
                 </ul>
               )}
-            </Card>
+            </ClickCard>
 
             {recs.length > 0 && (
-              <Card>
+              <ClickCard label={t('Abrir a primeira sugestão')} onOpen={() => navigate(recs.find((r) => r.link)?.link?.to ?? '/biblioteca')}>
                 <div className="text-[13px] text-ink-400">{t('Sugestões')}</div>
                 <ul className="mt-2 space-y-3">
                   {recs.map((r, i) => (
@@ -159,11 +170,11 @@ export function Dashboard() {
                     </li>
                   ))}
                 </ul>
-              </Card>
+              </ClickCard>
             )}
 
-            <Card>
-              <div className="flex items-baseline justify-between text-[13px] text-ink-400"><span>{t('Últimos 7 dias')}</span><span>{t('{n} de 7 metas', { n: stats.last7.filter((d) => d.minutes >= stats.dailyGoalMinutes).length })}</span></div>
+            <ClickCard label={t('Ver detalhes dos últimos 7 dias')} onOpen={() => setDetail('week')}>
+              <div className="flex items-baseline justify-between text-[13px] text-ink-400"><span className="inline-flex items-center gap-1">{t('Últimos 7 dias')} {!premium && <Lock className="size-3" />}</span><span>{t('{n} de 7 metas', { n: stats.last7.filter((d) => d.minutes >= stats.dailyGoalMinutes).length })}</span></div>
               <div className="mt-4 flex h-24 items-end gap-2">
                 {stats.last7.map((d) => (
                   <div key={d.date} className="flex h-full flex-1 flex-col items-center gap-1.5">
@@ -174,11 +185,42 @@ export function Dashboard() {
                   </div>
                 ))}
               </div>
-            </Card>
+            </ClickCard>
           </div>
         </div>
       )}
+
+      <HomeDetailSheet kind={detail} premium={premium} onClose={() => setDetail(null)} stats={{
+        fire: stats.fire, xpToday: stats.xpToday, xpGoal, minutesToday: stats.minutesToday, dailyGoalMinutes: stats.dailyGoalMinutes,
+        minutesMonth: stats.minutesMonth, monthGoalMinutes: monthGoalMin, minutesByDay: stats.minutesByDay, restWeekdays: profile.restWeekdays ?? [],
+      }} />
     </div>
+  );
+}
+
+/** Número do topo do Início que abre a telinha de detalhe. */
+function StatButton({ label, title, onClick, children }: { label: string; title?: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={title ?? label}
+      className="group -m-2 flex items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-ink-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-brand-500">
+      {children}
+      <ChevronRight className="hidden size-4 shrink-0 text-ink-500 transition-transform group-hover:translate-x-0.5 sm:block" />
+    </button>
+  );
+}
+
+/**
+ * Card do Início que abre uma tela ao tocar em qualquer parte dele, mesmo vazio.
+ * Botões e links de dentro continuam fazendo a própria coisa.
+ */
+function ClickCard({ label, onOpen, children }: { label: string; onOpen: () => void; children: React.ReactNode }) {
+  const inner = (e: React.SyntheticEvent) => !!(e.target as HTMLElement).closest('a, button');
+  return (
+    <Card role="link" tabIndex={0} aria-label={label} className="cursor-pointer transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-brand-500"
+      onClick={(e) => { if (!inner(e)) onOpen(); }}
+      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !inner(e)) { e.preventDefault(); onOpen(); } }}>
+      {children}
+    </Card>
   );
 }
 
@@ -234,10 +276,17 @@ export function planItemLink(item: PlanItem, trackId: string, planId: string): s
   }
 }
 
-export function PlanItemRow({ item, done, trackId, planId, trackTitle }: { item: PlanItem; done: boolean; trackId: string; planId: string; trackTitle?: string }) {
+export function PlanItemRow({ item, done, trackId, planId, trackTitle, clickable }: { item: PlanItem; done: boolean; trackId: string; planId: string; trackTitle?: string; clickable?: boolean }) {
   const meta = KIND_META[item.kind];
+  const navigate = useNavigate();
+  // No Início a linha toda abre a atividade (ou a trilha, se ela já foi feita); o botão Começar continua igual.
+  const open = () => navigate(done ? `/trilha/${trackId}` : planItemLink(item, trackId, planId));
+  const rowProps = clickable ? {
+    role: 'link', tabIndex: 0, onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('a, button')) open(); },
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' && !(e.target as HTMLElement).closest('a, button')) open(); },
+  } : {};
   return (
-    <li className="flex items-center gap-3.5 px-4 py-3.5">
+    <li {...rowProps} className={cx('flex items-center gap-3.5 px-4 py-3.5', clickable && 'cursor-pointer transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500')}>
       {done ? <CheckCircle2 className="size-[22px] shrink-0 fill-brand-500 text-ink-850" /> : <Circle className="size-[22px] shrink-0 text-ink-500" strokeWidth={1.5} />}
       <div className="min-w-0 flex-1">
         <div className={cx('truncate text-[15px] font-medium', done && 'text-ink-400')}>
@@ -291,16 +340,33 @@ function recommendations(summaries: TrackSummary[], reviewDue: number) {
 }
 
 /** Ofensiva (foguinho): dias de estudo seguidos, que só zera no 3º dia sem estudar. */
-function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: number } }) {
+function FireStat({ fire, onOpen }: { fire: { count: number; missed: number; daysLeft: number }; onOpen: (k: HomeDetailKind) => void }) {
   const hint = fire.count === 0 ? t('estude hoje para acender')
     : fire.missed === 0 ? (fire.daysLeft >= 3 ? t('de ofensiva') : t('de ofensiva · estude hoje'))
     : fire.daysLeft === 0 ? t('de ofensiva · estude hoje para não perder')
     : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
+  const [trick, setTrick] = useState<{ name: CatTrick; n: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Tocar no gatinho: uma das gracinhas sorteada e, quando ela acaba, a telinha do gatinho.
+  const tapCat = () => {
+    if (trick) return;
+    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return onOpen('cat');
+    const name = randomCatTrick();
+    setTrick({ name, n: Date.now() });
+    timer.current = setTimeout(() => { setTrick(null); onOpen('cat'); }, CAT_TRICKS[name]);
+  };
   return (
     // No celular ocupa a linha inteira do quadro: em meia linha, ao lado do gatinho, o texto ficava espremido.
-    <div className="col-span-2 flex items-center gap-3 sm:col-span-1" title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}>
-      <Cat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} />
+    <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
+      <button type="button" onClick={tapCat} aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
+        className="-m-1 shrink-0 rounded-xl p-1 transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-brand-500">
+        <Cat key={trick?.n ?? 0} streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} trick={trick?.name} />
+      </button>
+      <button type="button" onClick={() => onOpen('fire')} aria-label={t('Ver detalhes da ofensiva')}
+        title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}
+        className="group -m-2 flex items-center gap-2 rounded-xl p-2 text-left transition-colors hover:bg-ink-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-brand-500">
       <div>
         <div className="flex items-center gap-1.5 text-[20px] font-semibold tabular-nums tracking-tight">
           <span aria-hidden className="relative">
@@ -311,6 +377,8 @@ function FireStat({ fire }: { fire: { count: number; missed: number; daysLeft: n
         </div>
         <div className="text-[13px] text-ink-400">{justLit ? (fire.count === 1 ? t('a ofensiva acendeu!') : t('mais um dia de ofensiva!')) : hint}</div>
       </div>
+      <ChevronRight className="hidden size-4 shrink-0 text-ink-500 transition-transform group-hover:translate-x-0.5 sm:block" />
+      </button>
     </div>
   );
 }
