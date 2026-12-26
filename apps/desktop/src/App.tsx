@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Crown, Download, PenLine, Home, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, UserRound, Users } from 'lucide-react';
+import { BarChart3, Music2, VolumeX, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Crown, Download, PenLine, Home, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, UserRound, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
+import { resumeMusicOnFirstGesture, useMusic } from './lib/lofi';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
 import { cx, Logo, Progress } from './ui/kit';
@@ -75,6 +77,8 @@ export function App() {
   const accountRole = useAccountRole(userId);
   // Notificações (ofensiva, estudar, amigos, ranking, professor): só depois do onboarding e do progresso trazido.
   useNotifier(userId, syncOn && synced && profile.onboarded);
+  // Música lo-fi ligada da última vez: volta no primeiro toque (o navegador não deixa tocar sozinho).
+  useEffect(() => { resumeMusicOnFirstGesture(); }, []);
   if (loading || sessionLoading) return null;
   if (cloudConfigured && !session && !loginBypass) return <LoginScreen />;
   if (!synced || !accountReady)
@@ -172,6 +176,7 @@ function Sidebar() {
           {s ? t('{xp} de {total} XP para o nível {nivel}', { xp: s.xpTotal - s.level.current, total: s.level.next - s.level.current, nivel: s.level.level + 1 }) : ' '}
         </div>
         <ThemeToggle />
+        <MusicToggle />
         {!isTauri && <DownloadLink className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100" />}
       </div>
     </aside>
@@ -215,6 +220,26 @@ function ThemeToggle() {
   );
 }
 
+/** Música lo-fi de fundo (feita pelo próprio app, sem direito autoral). */
+function MusicToggle() {
+  const { on, toggle } = useMusic();
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={toggle} className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
+      {on ? <Music2 className="size-4 text-brand-400" /> : <VolumeX className="size-4" />} {on ? t('Desligar música lo-fi') : t('Ligar música lo-fi')}
+    </button>
+  );
+}
+
+function MusicIcon() {
+  const { on, toggle } = useMusic();
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={on ? t('Desligar música lo-fi') : t('Ligar música lo-fi')} onClick={toggle}
+      className={cx('rounded-full p-2 hover:bg-ink-800', on ? 'text-brand-400' : 'text-ink-300')}>
+      {on ? <Music2 className="size-5" /> : <VolumeX className="size-5" />}
+    </button>
+  );
+}
+
 // ── Celular: barra de cima e abas embaixo (telas estreitas) ─────────────────
 // Sem a aba "Mais": tudo fica a no máximo um toque de uma aba. Atalhos grandes no Início (Dashboard),
 // Ranking/Amigos/Conquistas em Social, Premium/Relatório/Configurações em Perfil.
@@ -230,11 +255,12 @@ const TABS = [
 function MobileTopBar() {
   return (
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
-      <NavLink to="/" aria-label={t('Ir para o início')} className="flex flex-1 items-center gap-2.5 active:opacity-70">
+      <NavLink to="/" aria-label={t('Ir para o início')} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
         <Logo size={24} />
-        <span className="text-[15px] font-semibold tracking-tight">Study Quest</span>
+        <span className="truncate text-[15px] font-semibold tracking-tight">Study Quest</span>
       </NavLink>
       <PremiumButton compact />
+      <MusicIcon />
       <ThemeIcon />
     </div>
   );

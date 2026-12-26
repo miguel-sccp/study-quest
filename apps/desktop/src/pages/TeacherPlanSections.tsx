@@ -9,11 +9,13 @@ import { isTauri } from '../platform/env';
 import { openTeacherCheckout, PRICES, priceLabel } from '../lib/prices';
 import {
   ACTIVITY_KINDS, ENGAGEMENT_LABEL, TERMS, classBoard, classEngagement, deleteActivity, deleteLesson, fmtPts, gradebook, gradebookCsv, heatLevel, heatmap,
-  inactiveStudents, kindLabel, lessonTracks, markDone, parseGrade, submitEssay, saveActivity, saveLesson, setClassSettings, setEngagement, setGrade, studentReport, termLabel, termOf,
+  activityMode, inactiveStudents, kindLabel, lessonTracks, markDone, parseGrade, submitEssay, saveActivity, saveLesson, setClassSettings, setEngagement, setGrade, studentReport, termLabel, termOf,
   totalsByTerm, type Activity, type ActivityKind, type ClassBoard, type Engagement, type GradeCell,
 } from '../lib/teacherPlan';
 import { myClassExams, type ClassMemberStats } from '../lib/teacher';
 import { useStartClassExam } from '../ui/useStartClassExam';
+import { useOpenClassTrack } from '../ui/useOpenClassTrack';
+import { listClassTracks } from '../lib/cloud';
 import { Badge, Button, Card, Field, Input, Modal, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { fmtDate, fmtNum, t, tk, tn } from '../lib/i18n';
 
@@ -217,7 +219,7 @@ export function RankingSection({ board }: { board: ClassBoard }) {
   );
 }
 
-const EMPTY_FORM = { id: null as string | null, title: '', kind: 'tarefa' as ActivityKind, description: '', due: '', points: '', term: '', essayTheme: '', examId: '' };
+const EMPTY_FORM = { id: null as string | null, title: '', kind: 'tarefa' as ActivityKind, description: '', due: '', points: '', term: '', essayTheme: '', examId: '', trackId: '' };
 /** Tipos que o aluno faz dentro do app com as questões de um simulado da turma (nota automática). */
 const EXAM_KINDS: ActivityKind[] = ['prova', 'simulado'];
 
@@ -231,6 +233,7 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
   const pts = parseGrade(form.points);
   const classExams = useQuery({ queryKey: ['cloud', 'class-exams'], queryFn: myClassExams });
   const examOptions = (classExams.data ?? []).filter((e) => e.classId === classId && e.isOwner);
+  const classTracks = useQuery({ queryKey: ['cloud', 'tracks', classId], queryFn: () => listClassTracks([classId]) });
   const save = useMutation({
     mutationFn: () => {
       if (pts === 'invalid') throw new Error(t('O valor precisa ser um número, como 10 ou 2,5.'));
@@ -238,6 +241,7 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
         id: form.id, classId, title: form.title.trim() || kindLabel(form.kind), kind: form.kind, description: form.description, due: form.due || null,
         points: pts, term: form.term ? Number(form.term) : null, essayTheme: form.kind === 'redacao' ? form.essayTheme : null,
         examId: EXAM_KINDS.includes(form.kind) && form.examId ? form.examId : null,
+        trackId: form.kind === 'trilha' && form.trackId ? form.trackId : null,
       });
     },
     onSuccess: async () => {
@@ -279,7 +283,15 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
               </Select>
             </Field>
           )}
-          {form.kind === 'trabalho' && <p className="self-end text-xs text-ink-400 sm:col-span-2">{t('O aluno entrega o trabalho escrito dentro do app (pode colar o link de um arquivo). Você lê, dá a nota e comenta em Notas.')}</p>}
+          {form.kind === 'trilha' && (
+            <Field label={t('Trilha da turma (o aluno estuda no app)')} hint={(classTracks.data ?? []).length ? undefined : t('Publique uma trilha nesta turma em Turmas e escolha aqui.')}>
+              <Select value={form.trackId} onChange={(e) => setForm({ ...form, trackId: e.target.value, title: form.title || (classTracks.data?.find((x) => x.id === e.target.value)?.title ?? '') })}>
+                <option value="">—</option>
+                {(classTracks.data ?? []).map((tr) => <option key={tr.id} value={tr.id}>{tr.title}</option>)}
+              </Select>
+            </Field>
+          )}
+          {activityMode({ kind: form.kind, examId: form.examId || null, trackId: form.trackId || null }) === 'entrega' && <p className="self-end text-xs text-ink-400 sm:col-span-2">{t('O aluno faz e entrega a resposta escrita dentro do app (pode colar o link de um arquivo). Você lê, dá a nota e comenta em Entregas e notas.')}</p>}
         </div>
         <Field label={t('Instruções (opcional)')}><Textarea rows={2} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         <div className="flex gap-2">
@@ -290,16 +302,17 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
 
       {byTerm.map(({ tm, acts }) => (
         <div key={tm} className="mt-4 space-y-2">
-          <div className="text-sm font-semibold text-ink-200">{termLabel(tm)}{board.gradesEnabled && <> · {t('vale {pontos} pontos', { pontos: fmtPts(acts.reduce((s, a) => s + (a.points ?? 0), 0)) })}</>}</div>
+          <div className="text-sm font-semibold text-ink-200">{termLabel(tm)}{board.gradesEnabled && acts.some((a) => a.points) && <> · {t('vale {pontos} pontos', { pontos: fmtPts(acts.reduce((s, a) => s + (a.points ?? 0), 0)) })}</>}</div>
           {acts.map((a) => (
             <Card key={a.id} className="flex flex-wrap items-center gap-2 !py-3">
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{a.title}</div>
-                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{a.examId && <> · {t('feita no app')}</>}{a.due && <> · {t('prazo {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}</div>
+              {/* No celular o nome ocupa a linha inteira e os botões vão para baixo (antes o nome virava uma coluna de letras). */}
+              <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                <div className="break-words font-medium">{a.title}</div>
+                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{activityMode(a) !== 'aula' && <> · {t('feita no app')}</>}{a.due && <> · {t('prazo {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}</div>
               </div>
-              <Badge>{a.kind === 'redacao' || a.kind === 'trabalho' ? t('{a} de {b} entregaram', { a: a.doneCount ?? 0, b: board.members }) : t('{a} de {b} fizeram', { a: a.doneCount ?? 0, b: board.members })}</Badge>
-              {(a.points != null || a.kind === 'redacao' || a.kind === 'trabalho') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {a.kind === 'redacao' ? t('Redações e notas') : a.kind === 'trabalho' ? t('Entregas e notas') : t('Notas')}</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '', examId: a.examId ?? '' })}>{t('Editar')}</Button>
+              <Badge>{activityMode(a) === 'redacao' || activityMode(a) === 'entrega' ? t('{a} de {b} entregaram', { a: a.doneCount ?? 0, b: board.members }) : t('{a} de {b} fizeram', { a: a.doneCount ?? 0, b: board.members })}</Badge>
+              {(a.points != null || activityMode(a) === 'redacao' || activityMode(a) === 'entrega') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {activityMode(a) === 'redacao' ? t('Redações e notas') : activityMode(a) === 'entrega' ? t('Entregas e notas') : t('Notas')}</Button>}
+              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '', examId: a.examId ?? '', trackId: a.trackId ?? '' })}>{t('Editar')}</Button>
               <button type="button" aria-label={t('Apagar atividade')} className="p-1 text-ink-500 hover:text-danger-400" onClick={() => { if (confirm(t('Apagar "{titulo}" e as notas dela?', { titulo: a.title }))) del.mutate(a.id); }}><Trash2 className="size-4" /></button>
             </Card>
           ))}
@@ -347,7 +360,7 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
               <li key={c.userId} className="rounded-xl bg-ink-850 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 font-medium">{c.name}</span>
-                  {c.doneAt ? <Badge tone="brand">{activity.kind === 'redacao' || activity.kind === 'trabalho' ? t('entregou') : t('fez')}</Badge> : <Badge>{t('pendente')}</Badge>}
+                  {c.doneAt ? <Badge tone="brand">{activityMode(activity) === 'redacao' || activityMode(activity) === 'entrega' ? t('entregou') : t('fez')}</Badge> : <Badge>{t('pendente')}</Badge>}
                   {activity.points != null && (
                     <>
                       <Input aria-label={t('Nota de {nome}', { nome: c.name })} className="!w-20" inputMode="decimal" value={draft[c.userId] ?? (c.grade == null ? '' : String(c.grade).replace('.', ','))} onChange={(e) => setDraft({ ...draft, [c.userId]: e.target.value })} />
@@ -355,9 +368,9 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
                     </>
                   )}
                 </div>
-                {(activity.kind === 'redacao' || activity.kind === 'trabalho') && c.essay && (
+                {c.essay && (
                   <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer text-brand-400">{activity.kind === 'trabalho' ? t('Ler o trabalho') : t('Ler a redação')}</summary>
+                    <summary className="cursor-pointer text-brand-400">{activity.kind === 'redacao' ? t('Ler a redação') : t('Ler a entrega')}</summary>
                     <p className="mt-2 whitespace-pre-wrap text-ink-200">{c.essay}</p>
                   </details>
                 )}
@@ -479,13 +492,14 @@ export function LessonsSection({ classId, board }: { classId: string; board: Cla
 // ── Lado do aluno ─────────────────────────────────────────────────────────────
 
 /** Na turma em que o aluno estuda: tarefas, notas (se o professor ligou), aulas e ranking da turma. */
-export function StudentBoard({ classId }: { classId: string }) {
+export function StudentBoard({ classId, className }: { classId: string; className: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const board = useClassBoard(classId);
   const [essayFor, setEssayFor] = useState<Activity | null>(null);
   const [workFor, setWorkFor] = useState<Activity | null>(null);
   const { start, status } = useStartClassExam();
+  const openTrack = useOpenClassTrack(classId, className);
   const done = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => markDone(id, on),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud'] }),
@@ -507,23 +521,27 @@ export function StudentBoard({ classId }: { classId: string }) {
           <ul className="space-y-1.5">
             {acts.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-ink-800">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{a.title}</div>
+                <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                  <div className="break-words text-sm font-medium">{a.title}</div>
                   <div className="text-xs text-ink-400">{kindLabel(a.kind)} · {termLabel(a.term)}{a.due && <> · {t('até {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}{a.description ? ` · ${a.description}` : ''}</div>
                   {a.myFeedback && <div className="text-xs text-ink-300">{t('Professor: {comentario}', { comentario: a.myFeedback })}</div>}
                 </div>
                 {a.myGrade != null && <Badge tone="brand">{a.points ? t('Nota {nota} de {total}', { nota: fmtPts(a.myGrade), total: fmtPts(a.points) }) : t('Nota {nota}', { nota: fmtPts(a.myGrade) })}</Badge>}
-                {a.examId && status(a.examId).exists ? (() => {
-                  const st = status(a.examId);
+                {activityMode(a) === 'questoes' && status(a.examId!).exists ? (() => {
+                  const st = status(a.examId!);
                   return st.done
                     ? <Badge tone="brand">{t('Feito · {acertos}/{total}', { acertos: st.done.correct, total: st.done.total })}</Badge>
                     : <Button size="sm" loading={start.isPending && start.variables === a.examId} onClick={() => start.mutate(a.examId!)}>{st.started ? t('Continuar') : t('Fazer no app')}</Button>;
                 })() : a.kind === 'redacao' ? (
                   <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setEssayFor(a)}>{a.myEssay ? t('Reenviar') : t('Escrever')}</Button>
-                ) : a.kind === 'trabalho' ? (
-                  <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setWorkFor(a)}>{a.myEssay ? t('Reenviar') : t('Entregar')}</Button>
-                ) : a.kind !== 'aula' && (
-                  <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={!!a.myDoneAt} onChange={(e) => done.mutate({ id: a.id, on: e.target.checked })} /> {t('Feita')}</label>
+                ) : activityMode(a) === 'trilha' ? (
+                  <>
+                    <Button size="sm" loading={openTrack.isPending && openTrack.variables === a.trackId} onClick={() => openTrack.mutate(a.trackId!)}><BookOpen className="size-4" /> {t('Estudar no app')}</Button>
+                    <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={!!a.myDoneAt} onChange={(e) => done.mutate({ id: a.id, on: e.target.checked })} /> {t('Feita')}</label>
+                  </>
+                ) : activityMode(a) !== 'aula' && (
+                  // Tarefa, trabalho, lista, prova sem questões e o resto: o aluno faz e entrega a resposta escrita no app.
+                  <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setWorkFor(a)}>{a.myEssay ? t('Reenviar') : t('Fazer no app')}</Button>
                 )}
               </li>
             ))}
@@ -607,7 +625,7 @@ function WorkModal({ activity, onClose }: { activity: Activity; onClose: () => v
     mutationFn: () => submitEssay(activity.id, text, null),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['cloud'] });
-      toast(t('Trabalho entregue ao professor.'));
+      toast(t('Entregue ao professor.'));
       onClose();
     },
     onError: (e) => toast((e as Error).message, 'danger'),
@@ -615,7 +633,7 @@ function WorkModal({ activity, onClose }: { activity: Activity; onClose: () => v
   return (
     <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>{t('Cancelar')}</Button><Button disabled={text.trim().length < 5} loading={send.isPending} onClick={() => send.mutate()}>{t('Entregar')}</Button></>}>
       {activity.description && <p className="mb-2 whitespace-pre-wrap text-sm text-ink-300">{activity.description}</p>}
-      <Textarea rows={12} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva o trabalho aqui. Se for um arquivo, cole o link dele (Google Drive, OneDrive…).')} />
+      <Textarea rows={12} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva sua resposta aqui. Se for um arquivo, cole o link dele (Google Drive, OneDrive…).')} />
       <p className="mt-2 text-xs text-ink-400">{t('Só o professor lê. Você pode reenviar até ele dar a nota.')}</p>
     </Modal>
   );

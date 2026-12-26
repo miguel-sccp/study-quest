@@ -250,7 +250,7 @@ function JoinedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrac
       </ul>
       {get.error && <div className="mt-2"><ErrorBox error={get.error} /></div>}
       <StudentExams classId={c.id} />
-      <StudentBoard classId={c.id} />
+      <StudentBoard classId={c.id} className={c.name} />
     </Card>
   );
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.12 alfa (26/12/2026): toda atividade da turma no app e música lo-fi
+
+### Adicionado
+- Toda atividade da turma dá para fazer dentro do app. Prova e simulado com questões: o aluno faz ali mesmo e a nota sai pelos acertos. Trilha (tipo novo): o professor escolhe uma trilha publicada na turma e o aluno abre e estuda no app (baixa sozinha se precisar). Redação: escreve no app. Tarefa, trabalho, lista, prova sem questões e outros: o aluno faz e entrega a resposta escrita no app (pode colar o link de um arquivo), e o professor lê, dá a nota e comenta em "Entregas e notas". Vale também para as atividades criadas antes desta versão.
+- Música lo-fi de fundo: botão de música no topo (celular) e no menu (computador), e em Configurações com volume. A música é feita na hora pelo próprio app, sem gravação de ninguém, então não tem direito autoral. Fica lembrada e volta no primeiro toque quando você abre o app.
+
+### Corrigido
+- No celular, o cartão da atividade (professor e aluno) espremia o nome numa coluna de uma letra por linha; agora o nome ocupa a linha toda e os botões vão para baixo.
+- "vale 0 pontos" não aparece mais no bimestre quando nenhuma atividade vale nota.
+
 ## 0.2.11 alfa (26/12/2026): gatinho que brinca e fala, estudar pra prova e atividades da turma no app
 
 ### Adicionado
