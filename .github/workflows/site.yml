@@ -2,7 +2,8 @@ name: Site
 
 # Publica o site (página de venda + o app rodando no navegador em /app/) na hospedagem da Hostinger,
 # por FTP. Endereço: https://studyquestapp.com.br/
-# O endereço antigo (miguel-sccp.github.io/study-quest-releases) continua com uma cópia do site por enquanto.
+# O endereço antigo (miguel-sccp.github.io/study-quest-releases) vira só um aviso que manda pro novo,
+# menos o /app/, que continua lá por um tempo para quem precisa exportar o backup do navegador.
 on:
   push:
     branches: [main]
@@ -60,19 +61,29 @@ jobs:
           fi
           sudo apt-get install -y -qq lftp >/dev/null
           LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; mirror -R --verbose=1 --parallel=4 site-out ${FTP_DIR:-public_html}; bye"
-      - name: Publicar também no endereço antigo (GitHub Pages)
+      - name: Montar o aviso do endereço antigo
+        run: |
+          # Toda página do endereço antigo manda pro mesmo caminho no novo, guardando o #planos e afins.
+          mkdir -p old-out
+          cp -r site-out/app old-out/app
+          redirect='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>O Study Quest mudou de endereço</title><link rel="canonical" href="https://studyquestapp.com.br/"><script>var p=location.pathname.replace(/^\/study-quest-releases/,"");location.replace("https://studyquestapp.com.br"+p+location.search+location.hash);</script><noscript><meta http-equiv="refresh" content="0; url=https://studyquestapp.com.br/"></noscript><p>O Study Quest agora fica em <a href="https://studyquestapp.com.br/">studyquestapp.com.br</a>.</p></html>'
+          for f in index.html 404.html privacidade.html cookies.html dados-dos-alunos.html links/index.html; do
+            mkdir -p "old-out/$(dirname "$f")"; printf '%s\n' "$redirect" > "old-out/$f"
+          done
+          touch old-out/.nojekyll
+      - name: Publicar o aviso no endereço antigo (GitHub Pages)
         env:
           RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           token=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
           if [ -z "$token" ]; then echo "::error::Segredo RELEASES_TOKEN vazio"; exit 1; fi
           echo "::add-mask::$token"
-          cd site-out
+          cd old-out
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Site ${GITHUB_SHA::7}"
+          git commit -q -m "Aviso do endereço antigo ${GITHUB_SHA::7}"
           git push -f "https://git:${token}@github.com/miguel-sccp/study-quest-releases.git" gh-pages
           # Liga o GitHub Pages na primeira vez (só funciona se o token tiver permissão "Pages";
           # senão, ligue à mão: Settings → Pages → Branch gh-pages).
