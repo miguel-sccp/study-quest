@@ -82,8 +82,8 @@ main{max-width:480px;margin:0 auto;padding:28px 18px 36px;display:flex;flex-dire
 <script>
 {
   // Preencha o que quiser mostrar. Vazio = não aparece.
-  // instagram/tiktok: usuário sem @ · whatsapp: só números com DDI 55 e DDD (o mesmo do CONTATO em ../index.html)
-  const REDES = { instagram: 'study_questbr', tiktok: 'study_quest', whatsapp: '5511989393895' };
+  // instagram/tiktok: usuário sem @ · github: dono/repositório · whatsapp: só números com DDI 55 e DDD (o mesmo do CONTATO em ../index.html)
+  const REDES = { instagram: 'study_questbr', tiktok: 'study_quest', github: 'miguel-sccp/study-quest', whatsapp: '5511989393895' };
   const $ = (id) => document.getElementById(id);
 
   const zap = String(REDES.whatsapp || '').replace(/\D/g, '');
@@ -91,12 +91,14 @@ main{max-width:480px;margin:0 auto;padding:28px 18px 36px;display:flex;flex-dire
 
   const ico = {
     instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="#1fa463" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.2" fill="#1fa463"/>',
-    tiktok: '<path d="M14 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/><path d="M14 3.5c.4 2.6 2.1 4.2 4.7 4.4" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/>'
+    tiktok: '<path d="M14 3.5v11.2a3.3 3.3 0 1 1-3.3-3.3" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/><path d="M14 3.5c.4 2.6 2.1 4.2 4.7 4.4" fill="none" stroke="#1fa463" stroke-width="1.9" stroke-linecap="round"/>',
+    github: '<path fill="#1fa463" d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.2-1.2-3.2-1.2-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.4-1.1-4.4-4.7 0-1 .4-1.9 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.4 4.7.3.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5z"/>'
   };
   const user = (v) => String(v || '').trim().replace(/^@/, '');
   const redes = [];
   if (user(REDES.instagram)) redes.push(['instagram', 'Instagram', 'https://instagram.com/' + encodeURIComponent(user(REDES.instagram))]);
   if (user(REDES.tiktok)) redes.push(['tiktok', 'TikTok', 'https://www.tiktok.com/@' + encodeURIComponent(user(REDES.tiktok))]);
+  if (/^[\w.-]+\/[\w.-]+$/.test(user(REDES.github))) redes.push(['github', 'GitHub', 'https://github.com/' + user(REDES.github)]);
   for (const [k, nome, href] of redes) {
     const a = document.createElement('a');
     a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', nome + ' do Study Quest');
