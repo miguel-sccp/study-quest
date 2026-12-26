@@ -1,9 +1,16 @@
 # Changelog
 
-## 0.2.11 alfa: gatinho do Início com a raça escolhida
+## 0.2.11 alfa (26/12/2026): gatinho que brinca e fala, estudar pra prova e atividades da turma no app
+
+### Adicionado
+- Gatinho do Início: tocar nele faz uma das seis gracinhas e ele fala uma frase num balãozinho. Sozinho, ele respira, cochila e brinca de vez em quando, e às vezes fala também. As frases vêm de uma lista que a IA faz uma vez por dia para todo mundo (no seu idioma), sem gastar o seu limite de IA; sem internet, ele usa frases fixas.
+- Botão "Personalizar" embaixo do gatinho: abre a cor de agora, os dias que faltam para o gato de fogo e a escolha da raça (lá o gatinho também brinca e fala). A raça também voltou para Configurações.
+- Estudar pra essa prova: logo depois de cadastrar uma prova, o app oferece montar uma trilha com o conteúdo dela; depois de criar, abre o plano já com a data da prova. No resultado de um simulado (e quando ainda não há questões para montar um) aparece o mesmo atalho.
+- Atividades da turma feitas no app: na prova ou no simulado, o professor escolhe as questões (de "Simulados da turma") e o aluno faz ali mesmo, com a nota saindo sozinha pelos acertos. No trabalho, o aluno entrega o texto dentro do app (pode colar o link de um arquivo) e o professor lê, dá a nota e comenta.
 
 ### Mudado
 - O gatinho da tela de início aparece com a raça escolhida (cores, máscara do siamês, focinho do frajola, manchas do tricolor, listras e pelo fofo do persa). Com a ofensiva apagada ele fica desbotado, e com 30 dias de ofensiva ganha as chamas do gato de fogo. A raça padrão continua mudando de cor com a ofensiva.
+- Tocar no gatinho não abre mais a telinha dele: agora é o botão Personalizar.
 
 ## 0.2.10 alfa (26/12/2026): toque nos cards do Início
 

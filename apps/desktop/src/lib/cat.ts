@@ -66,8 +66,13 @@ export const CAT_TRICKS = {
   lick: 1700, // lambe a patinha e passa na orelha
   whip: 900, // chicotinho com o rabo
 } as const;
-export type CatTrick = keyof typeof CAT_TRICKS;
-export const randomCatTrick = (rand = Math.random): CatTrick => {
-  const all = Object.keys(CAT_TRICKS) as CatTrick[];
+/** Duração de cada gracinha, incluindo o cochilo, que ele só faz sozinho. */
+export const CAT_TRICK_MS = { ...CAT_TRICKS, nap: 4200 } as const;
+export type CatTrick = keyof typeof CAT_TRICK_MS;
+/** O que ele faz sozinho de vez em quando no Início (o pulinho assustado fica só para o toque). */
+export const CAT_IDLE_TRICKS: CatTrick[] = ['nap', 'nap', 'peek', 'stretch', 'purr', 'lick', 'whip'];
+export const randomCatTrick = (rand = Math.random): CatTrick => pick(Object.keys(CAT_TRICKS) as CatTrick[], rand);
+export const randomIdleTrick = (rand = Math.random): CatTrick => pick(CAT_IDLE_TRICKS, rand);
+function pick<T>(all: T[], rand: () => number): T {
   return all[Math.min(all.length - 1, Math.floor(rand() * all.length))]!;
-};
+}

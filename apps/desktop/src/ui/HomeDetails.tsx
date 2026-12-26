@@ -8,7 +8,7 @@ import {
 } from '../lib/homeDetails';
 import { FIRE_CAT_DAYS } from '../lib/cat';
 import { fmtDate, t, tn } from '../lib/i18n';
-import { Cat } from './Cat';
+import { TalkingCat } from './TalkingCat';
 import { CatBreedPicker, useCatBreed } from './CatBreedPicker';
 import { Button, Modal, Progress, Spinner, cx } from './kit';
 import { openPremiumSite } from '../lib/premium';
@@ -36,7 +36,7 @@ const TITLES: Record<HomeDetailKind, () => string> = {
   xp: () => t('XP de hoje'),
   today: () => t('Minutos de hoje'),
   month: () => t('Minutos do mês'),
-  cat: () => t('Gatinho'),
+  cat: () => t('Personalizar gatinho'),
   week: () => t('Últimos 7 dias'),
 };
 
@@ -234,7 +234,7 @@ function CatDetail({ stats }: { stats: HomeDetailStats }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <Cat streak={count} size={104} breed={breed} />
+        <TalkingCat streak={count} size={104} breed={breed} bubbleSide="right" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-ink-400">{custom ? t('Raça') : t('Cor de agora')}</div>
           <div className="text-[20px] font-semibold tracking-tight">{custom ? t(breed.label) : t(CAT_COLOR_LABEL[p.color])}</div>
@@ -248,6 +248,7 @@ function CatDetail({ stats }: { stats: HomeDetailStats }) {
           : count === 0 ? (custom ? t('Estude hoje para acender a ofensiva e o gatinho ganhar cor.') : t('Estude hoje para acender a ofensiva: o gatinho fica laranja e vai ficando mais forte a cada dia.'))
           : tn(p.daysToFire, 'Falta {n} dia de ofensiva para ele virar o gato de fogo.', 'Faltam {n} dias de ofensiva para ele virar o gato de fogo.')}
       </p>
+      <p className="text-[12px] text-ink-400">{t('Toque no gatinho para ele brincar e falar.')}</p>
       <div className="border-t border-ink-700 pt-4"><CatBreedPicker /></div>
     </div>
   );

@@ -2,15 +2,15 @@ import { nameProblem } from '../lib/names';
 import { approvedPhotos } from '../lib/photo';
 import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, LogOut, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
 import { SUBJECT_COLORS } from './Library';
-import { TEACHER_SEES, classExamToMock, myClassExams } from '../lib/teacher';
-import { saveEnemMock, useEnemMocks } from '../lib/enem';
-import { StudentBoard } from './TeacherPlanSections';
+import { TEACHER_SEES } from '../lib/teacher';
+import { StudentBoard, useClassBoard } from './TeacherPlanSections';
+import { useStartClassExam } from '../ui/useStartClassExam';
 import {
   cloudConfigured, createClass, deleteAccount, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
   myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
@@ -257,24 +257,11 @@ function JoinedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrac
 
 /** Simulados que o professor passou para a turma: o aluno faz no Simulado ENEM e a nota vai para o professor. */
 function StudentExams({ classId }: { classId: string }) {
-  const { repo } = useApp();
-  const nav = useNavigate();
-  const toast = useToast();
-  const exams = useQuery({ queryKey: ['cloud', 'class-exams'], queryFn: myClassExams });
-  const mocks = useEnemMocks(repo);
-  const list = (exams.data ?? []).filter((e) => e.classId === classId && !e.isOwner);
-  const start = useMutation({
-    mutationFn: async (id: string) => {
-      const e = list.find((x) => x.id === id)!;
-      const existing = mocks.data?.find((m) => m.classExamId === e.id);
-      const mock = existing ?? classExamToMock(e);
-      if (!mock.questions.length) throw new Error(t('Esse simulado não tem questões.'));
-      if (!existing) await saveEnemMock(repo, mock);
-      return mock.id;
-    },
-    onSuccess: (mockId) => nav('/enem', { state: { openMockId: mockId } }),
-    onError: (e) => toast((e as Error).message, 'danger'),
-  });
+  const { exams, start, status } = useStartClassExam();
+  const board = useClassBoard(classId);
+  // Prova ou simulado ligado a uma atividade aparece lá nas atividades, com o botão de fazer.
+  const linked = new Set((board.data?.activities ?? []).map((a) => a.examId).filter(Boolean));
+  const list = (exams.data ?? []).filter((e) => e.classId === classId && !e.isOwner && !linked.has(e.id));
   if (!list.length) return null;
   return (
     <div className="mt-4 border-t border-ink-700 pt-3">
@@ -282,7 +269,7 @@ function StudentExams({ classId }: { classId: string }) {
       <ul className="space-y-1.5">
         {list.map((e) => {
           const done = e.myCorrect != null && e.myTotal != null;
-          const started = mocks.data?.some((m) => m.classExamId === e.id && !m.finishedAt);
+          const { started } = status(e.id);
           return (
             <li key={e.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-ink-800">
               <ClipboardList className="size-4 text-ink-400" />

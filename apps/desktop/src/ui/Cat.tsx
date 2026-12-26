@@ -5,7 +5,7 @@ import type { CatBreed } from '../lib/catBreeds';
 import { t } from '../lib/i18n';
 import { isChristmasSeason } from '../lib/season';
 
-export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, randomCatTrick, type CatTrick } from '../lib/cat';
+export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, CAT_TRICK_MS, randomCatTrick, randomIdleTrick, type CatTrick } from '../lib/cat';
 
 /**
  * Gatinho do Study Quest (versão provisória, até chegar o desenho do Miguel).
@@ -101,6 +101,13 @@ function CatChristmas({ line }: { line: string }) {
 
 /** Peças que só aparecem durante uma gracinha: boca do bocejo, ondinhas do ronrom, patinha e linguinha. */
 function CatTrickExtras({ trick, fur, line }: { trick: CatTrick; fur: string; line: string }) {
+  if (trick === 'nap') {
+    return (
+      <g className="sq-cat-zz" aria-hidden fill={line} fontWeight="700" fontFamily="inherit">
+        <text x="92" y="22" fontSize="13">z</text><text x="101" y="12" fontSize="10">z</text>
+      </g>
+    );
+  }
   if (trick === 'stretch') return <ellipse className="sq-cat-yawn" cx="60" cy="63" rx="5" ry="6" fill="#7a1f2b" stroke={line} strokeWidth="1.5" aria-hidden />;
   if (trick === 'purr') {
     return (

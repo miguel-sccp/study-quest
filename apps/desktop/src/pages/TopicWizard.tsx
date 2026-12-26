@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { fmtMin, isLocalAiKind, normalizeText, placementLevel, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
@@ -54,13 +54,16 @@ export function TopicWizard() {
   const invalidate = useInvalidate();
   const toast = useToast();
   const nav = useNavigate();
-  const [subject, setSubject] = useState('');
+  // Vindo de "Estudar pra essa prova": matéria, assunto e conteúdos já preenchidos.
+  const [params] = useSearchParams();
+  const examId = params.get('prova');
+  const [subject, setSubject] = useState(() => params.get('materia') ?? '');
   const [customSubject, setCustomSubject] = useState(false);
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(() => params.get('tema') ?? '');
   const [level, setLevel] = useState<LevelChoice>('beginner');
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState<TopicSize>('short');
-  const [focus, setFocus] = useState('');
+  const [focus, setFocus] = useState(() => params.get('foco') ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outline, setOutline] = useState<{ input: TopicInput; data: TopicOutline; providerName: string } | null>(null);
@@ -147,7 +150,8 @@ export function TopicWizard() {
           await generateLesson(repo, router, await lessonGenContext(repo, firstLesson.id));
           invalidate();
           toast(t('Trilha criada e primeira lição pronta, com explicação e questões.'));
-          nav(`/licao/${firstLesson.id}`);
+          // Para uma prova: primeiro o plano até o dia da prova; senão, direto para a primeira lição.
+          nav(examId ? `/trilha/${tree.track.id}/plano?novo=1&prova=${examId}` : `/licao/${firstLesson.id}`);
           return;
         } catch {
           toast(t('Trilha criada. A primeira lição não ficou pronta agora: abra a lição para tentar de novo.'));
@@ -157,7 +161,7 @@ export function TopicWizard() {
       } else {
         toast(t('Trilha criada! Cada lição é preparada pela IA quando você abrir.'));
       }
-      nav(`/trilha/${tree.track.id}`);
+      nav(examId ? `/trilha/${tree.track.id}/plano?novo=1&prova=${examId}` : `/trilha/${tree.track.id}`);
     } catch (e) {
       setError(aiErrorText(e));
     } finally {
@@ -266,6 +270,7 @@ export function TopicWizard() {
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
       <h1 className="text-[28px] font-bold leading-tight tracking-tight">{t('Estudar um tema')}</h1>
       <p className="mt-1 text-[15px] text-ink-400">{t('Escolha a matéria e o tema. A IA monta a trilha com lições e exercícios, sem precisar de material nem de turma.')}</p>
+      {examId && <p className="mt-3 rounded-xl bg-brand-500/10 px-4 py-3 text-[14px] text-brand-300">{t('Trilha para a sua prova: confira a matéria e o tema. Depois de criar, você monta o plano até o dia da prova.')}</p>}
 
       <div className="mt-8 space-y-7">
         <Field group label={t('Matéria')}>

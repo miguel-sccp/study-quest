@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Sparkles, Target, XCircle, Zap } from 'lucide-react';
 import { blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, grade, tidyMath, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
+import { studyLink } from '../lib/studyLink';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { QuestionInput } from '../ui/questions';
@@ -190,6 +191,11 @@ function MockReport({ data }: { data: Data }) {
           <p className="text-sm text-ink-300">{hit ? t('{certas} de {total} corretas · {tempo} · meta {meta}% — alcançada!', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct }) : t('{certas} de {total} corretas · {tempo} · meta {meta}% — faltaram {pontos} pontos', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct, pontos: cfg.targetPct - pct })}</p>
         </div>
         <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{XP.mockExamPerQuestion * r.correct} XP</Badge>
+        {/* Depois do simulado: montar uma trilha para estudar o que ficou abaixo da meta. */}
+        <Link to={studyLink({ topic: data.rec.name, focus: weak.length ? t('Reforçar: {lista}.', { lista: weak.slice(0, 4).map(([, u]) => u.title).join(', ') }) : undefined, examId: cfg.examId })}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500/12 px-3 py-1.5 text-sm font-semibold text-brand-300 hover:bg-brand-500/20">
+          <Sparkles className="size-4" /> {t('Estudar pra essa prova')}
+        </Link>
       </Card>
 
       <div className="mb-6 grid gap-4 md:grid-cols-2">

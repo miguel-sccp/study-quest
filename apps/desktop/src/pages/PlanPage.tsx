@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, Info, RefreshCw, Settings2 } from 'lucide-react';
@@ -24,7 +24,7 @@ export function PlanPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <Link to={`/trilha/${id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> {t('Trilha')}</Link>
       {showForm ? (
-        <PlanForm trackId={id!} initial={plan.data?.settings} isNew={params.has('novo') || !plan.data} onSaved={() => setEditing(false)} onCancel={plan.data ? () => setEditing(false) : undefined} />
+        <PlanForm trackId={id!} initial={plan.data?.settings} presetExamId={params.get('prova')} isNew={params.has('novo') || !plan.data} onSaved={() => setEditing(false)} onCancel={plan.data ? () => setEditing(false) : undefined} />
       ) : (
         <PlanView trackId={id!} onEdit={() => setEditing(true)} />
       )}
@@ -48,7 +48,7 @@ function defaultSettings(): PlanSettings {
   };
 }
 
-function PlanForm({ trackId, initial, isNew, onSaved, onCancel }: { trackId: string; initial?: PlanSettings; isNew: boolean; onSaved: () => void; onCancel?: () => void }) {
+function PlanForm({ trackId, initial, presetExamId, isNew, onSaved, onCancel }: { trackId: string; initial?: PlanSettings; presetExamId?: string | null; isNew: boolean; onSaved: () => void; onCancel?: () => void }) {
   const { repo, study } = useApp();
   const qc = useQueryClient();
   const toast = useToast();
@@ -58,6 +58,14 @@ function PlanForm({ trackId, initial, isNew, onSaved, onCancel }: { trackId: str
   const [weeks, setWeeks] = useState(() => Math.max(1, Math.round((diffDays(s.startDate, s.endDate) + 1) / 7)));
   const [days, setDays] = useState(() => diffDays(s.startDate, s.endDate) + 1);
   const [durUnit, setDurUnit] = useState<'weeks' | 'days'>('weeks');
+  // Vindo de "Estudar pra essa prova": o objetivo já começa como "Tenho uma prova", com a prova escolhida.
+  useEffect(() => {
+    const ex = presetExamId && !initial ? exams.data?.find((x) => x.id === presetExamId) : undefined;
+    if (!ex || ex.date <= s.startDate) return;
+    setGoalKind('exam');
+    setS((x) => ({ ...x, examId: ex.id, examDate: ex.date }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetExamId, exams.data]);
 
   // Derive endDate / examDate from the chosen goal.
   const effective: PlanSettings = useMemo(() => {

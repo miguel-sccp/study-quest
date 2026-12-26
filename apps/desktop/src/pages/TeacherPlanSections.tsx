@@ -12,7 +12,8 @@ import {
   inactiveStudents, kindLabel, lessonTracks, markDone, parseGrade, submitEssay, saveActivity, saveLesson, setClassSettings, setEngagement, setGrade, studentReport, termLabel, termOf,
   totalsByTerm, type Activity, type ActivityKind, type ClassBoard, type Engagement, type GradeCell,
 } from '../lib/teacherPlan';
-import type { ClassMemberStats } from '../lib/teacher';
+import { myClassExams, type ClassMemberStats } from '../lib/teacher';
+import { useStartClassExam } from '../ui/useStartClassExam';
 import { Badge, Button, Card, Field, Input, Modal, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { fmtDate, fmtNum, t, tk, tn } from '../lib/i18n';
 
@@ -216,7 +217,9 @@ export function RankingSection({ board }: { board: ClassBoard }) {
   );
 }
 
-const EMPTY_FORM = { id: null as string | null, title: '', kind: 'tarefa' as ActivityKind, description: '', due: '', points: '', term: '', essayTheme: '' };
+const EMPTY_FORM = { id: null as string | null, title: '', kind: 'tarefa' as ActivityKind, description: '', due: '', points: '', term: '', essayTheme: '', examId: '' };
+/** Tipos que o aluno faz dentro do app com as questões de um simulado da turma (nota automática). */
+const EXAM_KINDS: ActivityKind[] = ['prova', 'simulado'];
 
 /** Atividades e tarefas com prazo, notas por bimestre e boletim. */
 export function ActivitiesSection({ classId, board }: { classId: string; board: ClassBoard }) {
@@ -226,12 +229,15 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
   const [gradeFor, setGradeFor] = useState<Activity | null>(null);
   const [showBook, setShowBook] = useState(false);
   const pts = parseGrade(form.points);
+  const classExams = useQuery({ queryKey: ['cloud', 'class-exams'], queryFn: myClassExams });
+  const examOptions = (classExams.data ?? []).filter((e) => e.classId === classId && e.isOwner);
   const save = useMutation({
     mutationFn: () => {
       if (pts === 'invalid') throw new Error(t('O valor precisa ser um número, como 10 ou 2,5.'));
       return saveActivity({
         id: form.id, classId, title: form.title.trim() || kindLabel(form.kind), kind: form.kind, description: form.description, due: form.due || null,
         points: pts, term: form.term ? Number(form.term) : null, essayTheme: form.kind === 'redacao' ? form.essayTheme : null,
+        examId: EXAM_KINDS.includes(form.kind) && form.examId ? form.examId : null,
       });
     },
     onSuccess: async () => {
@@ -265,6 +271,15 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
             </Select>
           </Field>
           {form.kind === 'redacao' && <Field label={t('Tema da redação')}><Input value={form.essayTheme} maxLength={300} onChange={(e) => setForm({ ...form, essayTheme: e.target.value })} /></Field>}
+          {EXAM_KINDS.includes(form.kind) && (
+            <Field label={t('Questões (o aluno faz no app)')} hint={examOptions.length ? t('Com valor em pontos, a nota sai sozinha pelos acertos.') : t('Crie as questões em "Simulados da turma", mais abaixo, e escolha aqui.')}>
+              <Select value={form.examId} onChange={(e) => setForm({ ...form, examId: e.target.value })}>
+                <option value="">{t('Nenhuma: o aluno só marca como feita')}</option>
+                {examOptions.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+              </Select>
+            </Field>
+          )}
+          {form.kind === 'trabalho' && <p className="self-end text-xs text-ink-400 sm:col-span-2">{t('O aluno entrega o trabalho escrito dentro do app (pode colar o link de um arquivo). Você lê, dá a nota e comenta em Notas.')}</p>}
         </div>
         <Field label={t('Instruções (opcional)')}><Textarea rows={2} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
         <div className="flex gap-2">
@@ -280,11 +295,11 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
             <Card key={a.id} className="flex flex-wrap items-center gap-2 !py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{a.title}</div>
-                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{a.due && <> · {t('prazo {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}</div>
+                <div className="text-xs text-ink-400">{kindLabel(a.kind)}{a.examId && <> · {t('feita no app')}</>}{a.due && <> · {t('prazo {data}', { data: fmtDay(a.due) })}</>}{a.points != null && <> · {t('vale {pontos}', { pontos: fmtPts(a.points) })}</>}</div>
               </div>
-              <Badge>{a.kind === 'redacao' ? t('{a} de {b} entregaram', { a: a.doneCount ?? 0, b: board.members }) : t('{a} de {b} fizeram', { a: a.doneCount ?? 0, b: board.members })}</Badge>
-              {(a.points != null || a.kind === 'redacao') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {a.kind === 'redacao' ? t('Redações e notas') : t('Notas')}</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '' })}>{t('Editar')}</Button>
+              <Badge>{a.kind === 'redacao' || a.kind === 'trabalho' ? t('{a} de {b} entregaram', { a: a.doneCount ?? 0, b: board.members }) : t('{a} de {b} fizeram', { a: a.doneCount ?? 0, b: board.members })}</Badge>
+              {(a.points != null || a.kind === 'redacao' || a.kind === 'trabalho') && <Button size="sm" variant="secondary" onClick={() => setGradeFor(a)}><PenLine className="size-4" /> {a.kind === 'redacao' ? t('Redações e notas') : a.kind === 'trabalho' ? t('Entregas e notas') : t('Notas')}</Button>}
+              <Button size="sm" variant="ghost" onClick={() => setForm({ id: a.id, title: a.title, kind: a.kind, description: a.description, due: a.due ?? '', points: a.points == null ? '' : String(a.points).replace('.', ','), term: String(a.term), essayTheme: a.essayTheme ?? '', examId: a.examId ?? '' })}>{t('Editar')}</Button>
               <button type="button" aria-label={t('Apagar atividade')} className="p-1 text-ink-500 hover:text-danger-400" onClick={() => { if (confirm(t('Apagar "{titulo}" e as notas dela?', { titulo: a.title }))) del.mutate(a.id); }}><Trash2 className="size-4" /></button>
             </Card>
           ))}
@@ -332,7 +347,7 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
               <li key={c.userId} className="rounded-xl bg-ink-850 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 font-medium">{c.name}</span>
-                  {c.doneAt ? <Badge tone="brand">{activity.kind === 'redacao' ? t('entregou') : t('fez')}</Badge> : <Badge>{t('pendente')}</Badge>}
+                  {c.doneAt ? <Badge tone="brand">{activity.kind === 'redacao' || activity.kind === 'trabalho' ? t('entregou') : t('fez')}</Badge> : <Badge>{t('pendente')}</Badge>}
                   {activity.points != null && (
                     <>
                       <Input aria-label={t('Nota de {nome}', { nome: c.name })} className="!w-20" inputMode="decimal" value={draft[c.userId] ?? (c.grade == null ? '' : String(c.grade).replace('.', ','))} onChange={(e) => setDraft({ ...draft, [c.userId]: e.target.value })} />
@@ -340,9 +355,9 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
                     </>
                   )}
                 </div>
-                {activity.kind === 'redacao' && c.essay && (
+                {(activity.kind === 'redacao' || activity.kind === 'trabalho') && c.essay && (
                   <details className="mt-2 text-sm">
-                    <summary className="cursor-pointer text-brand-400">{t('Ler a redação')}</summary>
+                    <summary className="cursor-pointer text-brand-400">{activity.kind === 'trabalho' ? t('Ler o trabalho') : t('Ler a redação')}</summary>
                     <p className="mt-2 whitespace-pre-wrap text-ink-200">{c.essay}</p>
                   </details>
                 )}
@@ -469,6 +484,8 @@ export function StudentBoard({ classId }: { classId: string }) {
   const toast = useToast();
   const board = useClassBoard(classId);
   const [essayFor, setEssayFor] = useState<Activity | null>(null);
+  const [workFor, setWorkFor] = useState<Activity | null>(null);
+  const { start, status } = useStartClassExam();
   const done = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => markDone(id, on),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud'] }),
@@ -476,7 +493,8 @@ export function StudentBoard({ classId }: { classId: string }) {
   });
   const b = board.data;
   if (!b) return null; // turma de antes da 0.2.3 no servidor, ou sem internet: não mostra nada a mais
-  const acts = b.activities.filter((a) => a.kind !== 'simulado' || !a.examId);
+  // Prova ou simulado com questões aparece aqui com o botão Fazer (e some da lista de simulados).
+  const acts = b.activities;
   const graded = b.gradesEnabled ? b.activities.filter((a) => a.points != null) : [];
   const totals = totalsByTerm(graded, (i) => graded[i]!.myGrade);
   const tracks = lessonTracks(b.lessons);
@@ -495,8 +513,15 @@ export function StudentBoard({ classId }: { classId: string }) {
                   {a.myFeedback && <div className="text-xs text-ink-300">{t('Professor: {comentario}', { comentario: a.myFeedback })}</div>}
                 </div>
                 {a.myGrade != null && <Badge tone="brand">{a.points ? t('Nota {nota} de {total}', { nota: fmtPts(a.myGrade), total: fmtPts(a.points) }) : t('Nota {nota}', { nota: fmtPts(a.myGrade) })}</Badge>}
-                {a.kind === 'redacao' ? (
+                {a.examId && status(a.examId).exists ? (() => {
+                  const st = status(a.examId);
+                  return st.done
+                    ? <Badge tone="brand">{t('Feito · {acertos}/{total}', { acertos: st.done.correct, total: st.done.total })}</Badge>
+                    : <Button size="sm" loading={start.isPending && start.variables === a.examId} onClick={() => start.mutate(a.examId!)}>{st.started ? t('Continuar') : t('Fazer no app')}</Button>;
+                })() : a.kind === 'redacao' ? (
                   <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setEssayFor(a)}>{a.myEssay ? t('Reenviar') : t('Escrever')}</Button>
+                ) : a.kind === 'trabalho' ? (
+                  <Button size="sm" variant={a.myEssay ? 'secondary' : 'primary'} disabled={a.myGrade != null} onClick={() => setWorkFor(a)}>{a.myEssay ? t('Reenviar') : t('Entregar')}</Button>
                 ) : a.kind !== 'aula' && (
                   <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={!!a.myDoneAt} onChange={(e) => done.mutate({ id: a.id, on: e.target.checked })} /> {t('Feita')}</label>
                 )}
@@ -536,6 +561,7 @@ export function StudentBoard({ classId }: { classId: string }) {
         </div>
       )}
       {essayFor && <EssayModal activity={essayFor} onClose={() => setEssayFor(null)} />}
+      {workFor && <WorkModal activity={workFor} onClose={() => setWorkFor(null)} />}
     </div>
   );
 }
@@ -568,6 +594,29 @@ function EssayModal({ activity, onClose }: { activity: Activity; onClose: () => 
       {activity.essayTheme && <p className="mb-2 text-sm text-ink-300">{t('Tema:')} <b>{activity.essayTheme}</b></p>}
       <Textarea rows={14} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva sua redação aqui')} />
       <p className="mt-2 text-xs text-ink-400">{t('Ao entregar, a IA faz uma correção por competência para ajudar o professor. A redação da turma não conta no seu limite semanal.')}</p>
+    </Modal>
+  );
+}
+
+/** Entrega do trabalho dentro do app: texto (e o link do arquivo, se houver). Pode reenviar até o professor dar a nota. */
+function WorkModal({ activity, onClose }: { activity: Activity; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const send = useMutation({
+    mutationFn: () => submitEssay(activity.id, text, null),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['cloud'] });
+      toast(t('Trabalho entregue ao professor.'));
+      onClose();
+    },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  return (
+    <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>{t('Cancelar')}</Button><Button disabled={text.trim().length < 5} loading={send.isPending} onClick={() => send.mutate()}>{t('Entregar')}</Button></>}>
+      {activity.description && <p className="mb-2 whitespace-pre-wrap text-sm text-ink-300">{activity.description}</p>}
+      <Textarea rows={12} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva o trabalho aqui. Se for um arquivo, cole o link dele (Google Drive, OneDrive…).')} />
+      <p className="mt-2 text-xs text-ink-400">{t('Só o professor lê. Você pode reenviar até ele dar a nota.')}</p>
     </Modal>
   );
 }
