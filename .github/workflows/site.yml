@@ -1,8 +1,8 @@
 name: Site
 
-# Publica o site (página de venda + o app rodando no navegador em /app/) no GitHub Pages do
-# repositório público miguel-sccp/study-quest-releases, branch gh-pages.
-# Endereço: https://miguel-sccp.github.io/study-quest-releases/
+# Publica o site (página de venda + o app rodando no navegador em /app/) na hospedagem da Hostinger,
+# por FTP. Endereço: https://studyquestapp.com.br/
+# O endereço antigo (miguel-sccp.github.io/study-quest-releases) continua com uma cópia do site por enquanto.
 on:
   push:
     branches: [main]
@@ -32,7 +32,7 @@ jobs:
           node scripts/copy-assets.mjs
           # Mostrado em Configurações da versão web: quando e de qual código ela foi gerada.
           export VITE_WEB_BUILD="$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') · ${GITHUB_SHA::7}"
-          # base ./ : o app fica numa subpasta (/study-quest-releases/app/) e acha os próprios arquivos.
+          # base ./ : o app fica numa subpasta (/app/) e acha os próprios arquivos.
           pnpm exec vite build --base=./ --outDir ../../site-out/app --emptyOutDir
       - name: Montar o site
         run: |
@@ -45,7 +45,22 @@ jobs:
           cp apps/site/links/index.html site-out/links/index.html
           touch site-out/.nojekyll
           ls -la site-out site-out/app | head -40
-      - name: Publicar no GitHub Pages
+      - name: Publicar na Hostinger (FTP)
+        # Precisa dos segredos FTP_HOST, FTP_USER e FTP_PASSWORD (e FTP_DIR, se a pasta não for public_html).
+        # Eles são colocados à mão em Settings → Secrets → Actions, nunca no código nem no chat.
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::warning::Segredos do FTP não configurados: o site não foi enviado pra Hostinger."
+            exit 0
+          fi
+          sudo apt-get install -y -qq lftp >/dev/null
+          LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; mirror -R --verbose=1 --parallel=4 site-out ${FTP_DIR:-public_html}; bye"
+      - name: Publicar também no endereço antigo (GitHub Pages)
         env:
           RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |

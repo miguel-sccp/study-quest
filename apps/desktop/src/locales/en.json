@@ -268,7 +268,6 @@
  "às {hora}": "at {hora}",
  "Às 20h, se a ofensiva estiver para apagar.": "At 8 PM, if your streak is about to go out.",
  "As atividades com valor somam a nota de cada aluno por bimestre. Cada aluno vê só as dele. Desligado, as notas ficam escondidas dos alunos.": "Activities with a value add up to each student's grade per term. Each student sees only their own. When off, grades are hidden from students.",
- "As chaves de API {nao} são incluídas.": "API keys are {nao} included.",
  "As estatísticas avançadas são do Premium. Elas usam só os dados deste aparelho.": "Advanced stats are Premium. They only use data from this device.",
  "As lições de tema são preparadas pela IA no aplicativo instalado (Windows, Mac, Linux ou Android).": "Topic lessons are prepared by the AI in the installed app (Windows, Mac, Linux or Android).",
  "As lições, as questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil.": "Lessons, questions, the ENEM and essays stay in Portuguese, because they're made for Brazil.",
@@ -1032,7 +1031,6 @@
  "Nada para revisar agora": "Nothing to review right now",
  "Nada pendente agora.": "Nothing pending right now.",
  "Nada planejado para hoje. Aproveite para revisar ou adiantar uma lição.": "Nothing planned for today. Use the time to review or get ahead on a lesson.",
- "não": "no",
  "Não achei essa escola no catálogo.": "Couldn't find that school in the catalog.",
  "não concluído": "not completed",
  "Não conheço \"{palavra}\".": "I don't know \"{palavra}\".",
@@ -1884,5 +1882,13 @@
  "Xeque! Vez das pretas.": "Check! Black to move.",
  "XP de hoje": "Today's XP",
  "XP nos últimos 7 dias": "XP in the last 7 days",
- "XP por semana (8 semanas)": "XP per week (8 weeks)"
+ "XP por semana (8 semanas)": "XP per week (8 weeks)",
+ "Entrar na turma": "Join",
+ "novo": "new",
+ "aprendendo": "learning",
+ "familiar": "familiar",
+ "proficiente": "proficient",
+ "dominado": "mastered",
+ "As chaves de API {nao}.": "API keys {nao}.",
+ "não são incluídas": "are not included"
 }
