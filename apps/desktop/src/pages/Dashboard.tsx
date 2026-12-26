@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MathText } from '../ui/MathText';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, BookOpen, ChevronRight, CalendarCheck, CalendarClock, CheckCircle2, Circle, ClipboardCheck, Crown, Lock, PenLine, RotateCcw, Swords, Sparkles, Target } from 'lucide-react';
@@ -7,8 +7,9 @@ import { useDashboard, type TrackSummary } from '../lib/queries';
 import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { greetingFor, useTitles } from '../lib/titles';
 import { Button, Card, Empty, Progress, Ring, SectionTitle, Spinner, cx } from '../ui/kit';
-import { CAT_TRICKS, Cat, randomCatTrick, type CatTrick } from '../ui/Cat';
+import { TalkingCat } from '../ui/TalkingCat';
 import { HomeDetailSheet, type HomeDetailKind } from '../ui/HomeDetails';
+import { useCatBreed } from '../ui/CatBreedPicker';
 import { ClassTasksNotice } from '../ui/ClassTasksNotice';
 import { StreakReminder } from '../ui/StreakReminder';
 import { NotificationInvite } from '../ui/NotificationSettings';
@@ -346,24 +347,17 @@ function FireStat({ fire, onOpen }: { fire: { count: number; missed: number; day
     : fire.daysLeft === 0 ? t('de ofensiva · estude hoje para não perder')
     : tn(fire.daysLeft, 'de ofensiva · estude em até {n} dia', 'de ofensiva · estude em até {n} dias');
   const justLit = useFireLit(fire.count);
-  const [trick, setTrick] = useState<{ name: CatTrick; n: number } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  // Tocar no gatinho: uma das gracinhas sorteada e, quando ela acaba, a telinha do gatinho.
-  const tapCat = () => {
-    if (trick) return;
-    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return onOpen('cat');
-    const name = randomCatTrick();
-    setTrick({ name, n: Date.now() });
-    timer.current = setTimeout(() => { setTrick(null); onOpen('cat'); }, CAT_TRICKS[name]);
-  };
+  const breed = useCatBreed();
   return (
     // No celular ocupa a linha inteira do quadro: em meia linha, ao lado do gatinho, o texto ficava espremido.
     <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
-      <button type="button" onClick={tapCat} aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
-        className="-m-1 shrink-0 rounded-xl p-1 transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-brand-500">
-        <Cat key={trick?.n ?? 0} streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} trick={trick?.name} />
-      </button>
+      {/* Tocar no gatinho: gracinha e fala. Personalizar fica no botãozinho embaixo dele. */}
+      <div className="flex shrink-0 flex-col items-center gap-0.5">
+        <TalkingCat streak={justLit ? Math.max(0, fire.count) : fire.count} size={52} breed={breed} idle />
+        <button type="button" onClick={() => onOpen('cat')} className="rounded-full px-2 py-0.5 text-[11px] font-medium text-brand-400 hover:bg-ink-800 hover:underline">
+          {t('Personalizar')}
+        </button>
+      </div>
       <button type="button" onClick={() => onOpen('fire')} aria-label={t('Ver detalhes da ofensiva')}
         title={t('A ofensiva conta os dias em que você estudou. Ela só zera se você ficar 3 dias seguidos sem estudar.')}
         className="group -m-2 flex items-center gap-2 rounded-xl p-2 text-left transition-colors hover:bg-ink-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-brand-500">

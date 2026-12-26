@@ -86,6 +86,9 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByRole('button', { name: /Nova prova/ }).click();
   await page.getByRole('dialog').locator('input').first().fill('P1 Biologia');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
+  // Prova nova: o app oferece montar uma trilha para estudar para ela (0.2.11).
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Estudar pra essa prova/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Agora não' }).click();
   await expect(page.getByText('P1 Biologia')).toBeVisible();
   await page.getByRole('button', { name: /Novo simulado/ }).click();
   await page.getByRole('dialog').getByText('apostila', { exact: true }).click();

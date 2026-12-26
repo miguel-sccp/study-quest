@@ -6,11 +6,17 @@ import { CAT_BREEDS, breedFor, onBreedChange, setStoredBreed, storedBreed } from
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { t } from '../lib/i18n';
 
+/** Raça do gatinho que aparece agora (a escolhida, se a pessoa puder usar; senão a padrão). Muda na hora ao escolher outra. */
+export function useCatBreed() {
+  const premium = !!usePlan();
+  const stored = useSyncExternalStore(onBreedChange, storedBreed);
+  return breedFor(stored, premium);
+}
+
 /** Escolha da raça do gatinho. Fica na telinha que abre ao tocar no gatinho do Início (antes ficava em Configurações). */
 export function CatBreedPicker() {
   const premium = !!usePlan();
-  const stored = useSyncExternalStore(onBreedChange, storedBreed);
-  const current = breedFor(stored, premium);
+  const current = useCatBreed();
   return (
     <div>
       <div className="mb-1 flex items-center gap-2 text-sm font-medium">

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ClipboardList, Pencil, Plus, Timer, Trash2 } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Pencil, Plus, Sparkles, Timer, Trash2 } from 'lucide-react';
 import { diffDays, localDayKey, newId, nowIso, type Question } from '@sq/core';
 import type { Exam, MockExamRecord } from '@sq/core';
 import { useApp } from '../lib/app';
+import { studyLink } from '../lib/studyLink';
 import { useSubjects, useTracks } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, SectionTitle, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { fmtDate } from './PlanPage';
@@ -37,6 +38,7 @@ export function ExamsPage() {
   const mocks = useQuery({ queryKey: ['mocks'], queryFn: () => repo.listMockExams() });
   const [editExam, setEditExam] = useState<Exam | 'new' | null>(null);
   const [newMock, setNewMock] = useState(false);
+  const [studyFor, setStudyFor] = useState<Exam | null>(null);
   useEffect(() => {
     if (params.get('novo')) setNewMock(true);
   }, [params]);
@@ -83,7 +85,8 @@ export function ExamsPage() {
         </div>
       </div>
 
-      <ExamModal value={editExam} onClose={() => setEditExam(null)} />
+      <ExamModal value={editExam} onClose={() => setEditExam(null)} onCreated={setStudyFor} />
+      <StudyForExamModal exam={studyFor} onClose={() => setStudyFor(null)} />
       <MockModal open={newMock} onClose={() => { setNewMock(false); if (params.get('novo')) setParams({}); }} presetTrack={params.get('track')} planId={params.get('plan')} planItem={params.get('item')} />
     </div>
   );
@@ -123,7 +126,7 @@ function MockRow({ m }: { m: MockExamRecord }) {
   );
 }
 
-function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: () => void }) {
+function ExamModal({ value, onClose, onCreated }: { value: Exam | 'new' | null; onClose: () => void; onCreated: (e: Exam) => void }) {
   const { repo } = useApp();
   const subjects = useSubjects();
   const tracks = useTracks();
@@ -147,9 +150,16 @@ function ExamModal({ value, onClose }: { value: Exam | 'new' | null; onClose: ()
   const save = useMutation({
     mutationFn: async () => {
       if (!e?.name.trim()) throw new Error(t('Informe o nome da prova.'));
-      await repo.saveExam({ ...e, name: e.name.trim() });
+      const saved = { ...e, name: e.name.trim() };
+      await repo.saveExam(saved);
+      return saved;
     },
-    onSuccess: () => { void qc.invalidateQueries(); onClose(); },
+    onSuccess: (saved) => {
+      void qc.invalidateQueries();
+      onClose();
+      // Prova nova: logo em seguida oferece montar uma trilha para estudar para ela.
+      if (value === 'new') onCreated(saved);
+    },
   });
   const del = useMutation({ mutationFn: () => repo.deleteExam(e!.id), onSuccess: () => { void qc.invalidateQueries(); onClose(); } });
   if (!e) return null;
@@ -288,7 +298,17 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
           <Field label={<span className="flex items-center gap-1"><Timer className="size-3.5" /> {t('Tempo (min, opcional)')}</span>}><Input type="number" min={1} value={timer ?? ''} onChange={(e) => setTimer(e.target.value ? Math.max(1, Number(e.target.value)) : null)} placeholder={t('Sem cronômetro')} /></Field>
           <Field label={t('Meta de acertos (%)')}><Input type="number" min={1} max={100} value={target} onChange={(e) => setTarget(Math.max(1, Math.min(100, Number(e.target.value) || 70)))} /></Field>
         </div>
-        {create.error && <p className="text-sm text-danger-400">{String((create.error as Error).message)}</p>}
+        {create.error && (
+          <div className="space-y-2">
+            <p className="text-sm text-danger-400">{String((create.error as Error).message)}</p>
+            {/* Sem questões ainda: oferece montar uma trilha para estudar o conteúdo do simulado. */}
+            <Button size="sm" variant="secondary" onClick={() => {
+              const exam = exams.data?.find((x) => x.id === examId);
+              onClose();
+              nav(studyLink({ topic: name.trim() || exam?.name || t('Revisão para a prova'), focus: exam?.notes, examId: exam?.id }));
+            }}><Sparkles className="size-3.5" /> {t('Montar uma trilha pra estudar')}</Button>
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -301,4 +321,30 @@ function shuffle<T>(xs: T[]): T[] {
     [a[i], a[j]] = [a[j]!, a[i]!];
   }
   return a;
+}
+
+/** Depois de cadastrar uma prova: "Estudar pra essa prova" monta a trilha com o conteúdo dela e o plano até o dia. */
+function StudyForExamModal({ exam, onClose }: { exam: Exam | null; onClose: () => void }) {
+  const { repo } = useApp();
+  const subjects = useSubjects();
+  const nav = useNavigate();
+  const units = useQuery({
+    queryKey: ['exam-unit-titles', exam?.id],
+    enabled: !!exam?.unitIds.length,
+    queryFn: async () => (await Promise.all(exam!.unitIds.map((id) => repo.getUnit(id)))).filter(Boolean).map((u) => u!.title),
+  });
+  if (!exam) return null;
+  const subject = subjects.data?.find((s) => s.id === exam.subjectId)?.name ?? null;
+  const focus = [units.data?.length ? t('Conteúdos: {lista}.', { lista: units.data.join(', ') }) : '', exam.notes].filter(Boolean).join(' ');
+  return (
+    <Modal open onClose={onClose} title={t('Prova salva!')} footer={
+      <>
+        <Button variant="ghost" onClick={onClose}>{t('Agora não')}</Button>
+        <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><Sparkles className="size-4" /> {t('Estudar pra essa prova')}</Button>
+      </>
+    }>
+      <p className="text-[15px] text-ink-300">{t('Quer que a IA monte uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>
+      <p className="mt-2 text-[13px] text-ink-400">{t('Você confere o assunto antes de criar e pode mudar o que quiser.')}</p>
+    </Modal>
+  );
 }

@@ -19,6 +19,7 @@ import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast }
 import { AccountTypeSettings } from './AccountTypeSettings';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
+import { CatBreedPicker } from '../ui/CatBreedPicker';
 import { PremiumSettings } from './PremiumSettings';
 import { UsernameSettings } from './UsernameSettings';
 import { UpdateSettings } from '../ui/Updater';
@@ -144,6 +145,7 @@ function AppearanceSettings() {
           </div>
           {!premium && <p className="mt-2 text-xs text-ink-400">{t('Com o Premium você escolhe a cor do app.')}</p>}
         </div>
+        <div className="mt-5 border-t border-ink-700 pt-4"><CatBreedPicker /></div>
         <SoundsSetting />
         {fullscreenSupported && <FullscreenSetting />}
       </Card>
