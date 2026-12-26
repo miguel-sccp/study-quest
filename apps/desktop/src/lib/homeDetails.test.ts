@@ -113,9 +113,9 @@ describe('gatinho do Início com a raça', () => {
 });
 
 describe('falas do gatinho', () => {
-  it('filtra frases da IA e não repete a última', async () => {
-    const { safePhrases, randomCatPhrase, FIXED_CAT_PHRASES } = await import('./catPhrases');
-    expect(safePhrases(['Miau, bora!', 'veja https://x.com', 'oi', 'me liga 11999999999', 42, 'Estude um pouquinho hoje'])).toEqual(['Miau, bora!', 'Estude um pouquinho hoje']);
+  it('20 falas fixas e não repete a última', async () => {
+    const { randomCatPhrase, FIXED_CAT_PHRASES } = await import('./catPhrases');
+    expect(FIXED_CAT_PHRASES).toHaveLength(20);
     const first = randomCatPhrase(undefined, () => 0);
     expect(FIXED_CAT_PHRASES).toContain(first);
     expect(randomCatPhrase(first, () => 0)).not.toBe(first);

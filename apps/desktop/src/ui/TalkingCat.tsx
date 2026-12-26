@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CatBreed } from '../lib/catBreeds';
-import { loadCatPhrases, randomCatPhrase } from '../lib/catPhrases';
+import { randomCatPhrase } from '../lib/catPhrases';
 import { t } from '../lib/i18n';
 import { CAT_TRICK_MS, Cat, randomCatTrick, randomIdleTrick, type CatTrick } from './Cat';
 import { cx } from './kit';
@@ -23,7 +23,6 @@ export function TalkingCat({ streak, size, breed, idle = false, bubbleSide = 'to
   const lastPhrase = useRef<string | undefined>(undefined);
   const busy = useRef(false);
 
-  useEffect(() => { void loadCatPhrases(); }, []);
   useEffect(() => () => { clearTimeout(trickTimer.current); clearTimeout(bubbleTimer.current); }, []);
 
   const play = (name: CatTrick) => {
