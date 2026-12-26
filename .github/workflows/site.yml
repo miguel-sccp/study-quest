@@ -59,7 +59,7 @@ jobs:
             exit 0
           fi
           sudo apt-get install -y -qq lftp >/dev/null
-          LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:ssl-allow true; set net:max-retries 3; mirror -R --verbose=1 --parallel=4 site-out ${FTP_DIR:-public_html}; bye"
+          LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3; mirror -R --verbose=1 --parallel=4 site-out ${FTP_DIR:-public_html}; bye"
       - name: Publicar também no endereço antigo (GitHub Pages)
         env:
           RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
