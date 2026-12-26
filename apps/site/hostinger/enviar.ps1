@@ -112,16 +112,21 @@ if (-not (Test-Path (Join-Path $Site 'index.html'))) {
 
 $salvo = @()
 if (Test-Path $Config) { $salvo = @(Get-Content $Config -Encoding UTF8) }
-function Perguntar([string]$texto, [string]$padrao) {
-  if ($padrao) { $texto = "$texto [Enter = $padrao]" }
-  do {
-    $v = (Read-Host $texto).Trim()
-    if (-not $v) { $v = $padrao }
-  } until ($v)
+function Perguntar([string]$texto) {
+  do { $v = (Read-Host $texto).Trim() } until ($v)
   return $v
 }
-$script:Servidor = (Perguntar 'IP do servidor FTP' $salvo[0]) -replace '^ftps?://', '' -replace '[/:].*$', ''
-$usuario = Perguntar 'Usuário do FTP' $salvo[1]
+if ($salvo.Count -ge 2 -and $salvo[0] -and $salvo[1]) {
+  # servidor.txt preenchido (1ª linha IP, 2ª usuário): só falta a senha.
+  $respostaIp = $salvo[0].Trim()
+  $usuario = $salvo[1].Trim()
+  Write-Host "Servidor: $respostaIp   Usuário: $usuario"
+  Write-Host '(para trocar, apague o arquivo servidor.txt desta pasta)' -ForegroundColor DarkGray
+} else {
+  $respostaIp = Perguntar 'IP do servidor FTP'
+  $usuario = Perguntar 'Usuário do FTP'
+}
+$script:Servidor = $respostaIp -replace '^ftps?://', '' -replace '[/:].*$', ''
 
 $raiz = $null
 $tentativa = 1
