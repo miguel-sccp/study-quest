@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.13 alfa (26/12/2026): gatinho fofo e meio vilão
+
+### Mudado
+- O balãozinho do gatinho do Início agora usa 20 falas fixas de um gato fofo e meio vilão, escolhidas pelo Miguel (com tradução em inglês e espanhol), no lugar das frases geradas pela IA.
+
 ## 0.2.12 alfa (26/12/2026): toda atividade da turma no app e música lo-fi
 
 ### Adicionado
