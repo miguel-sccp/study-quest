@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.14 alfa (26/12/2026): Configurações em nova ordem
+
+### Mudado
+- Configurações começam pelo Perfil, tudo num cartão só: nome, nome de usuário, foto, avatar e moldura (e as metas logo abaixo). Depois vêm "Como você usa o Study Quest", a IA, o Premium, e então idioma, aparência e sons, notificações, progresso na conta, backup, atualizações e privacidade.
+- A raça do gatinho saiu das Configurações; ela fica no botão Personalizar, embaixo do gatinho do Início.
+
 ## 0.2.13 alfa (26/12/2026): gatinho fofo e meio vilão
 
 ### Mudado
