@@ -6,5 +6,5 @@ export const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad
  * Where the downloads are. The web version is served at <site>/app/, so the site's download section is
  * one folder up; the installed apps go to the published site.
  */
-export const SITE_URL = 'https://miguel-sccp.github.io/study-quest-releases/';
+export const SITE_URL = 'https://studyquestapp.com.br/';
 export const DOWNLOAD_URL = isTauri ? `${SITE_URL}#baixar` : '../#baixar';
