@@ -1,5 +1,6 @@
 import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSoundsOn } from '../lib/sound';
+import { useMusic } from '../lib/lofi';
 import { fullscreenSupported, useFullscreen } from '../lib/fullscreen';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Cloud, Download, Lock, Monitor, Moon, Sun, Upload } from 'lucide-react';
@@ -96,6 +97,28 @@ function SoundsSetting() {
   );
 }
 
+/** Música lo-fi de fundo: liga, desliga e volume (feita pelo próprio app, sem direito autoral). */
+function MusicSetting() {
+  const { on, volume, toggle, setVolume } = useMusic();
+  return (
+    <div className="mt-5 border-t border-ink-700 pt-4">
+      <label className="flex cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span className="block text-sm font-medium">{t('Música lo-fi de fundo')}</span>
+          <span className="block text-xs text-ink-400">{t('Uma música calminha enquanto você estuda, feita pelo próprio app. Também liga no botão de música do topo.')}</span>
+        </span>
+        <input type="checkbox" role="switch" aria-label={t('Música lo-fi de fundo')} checked={on} onChange={toggle} className="size-5 accent-[var(--color-brand-500)]" />
+      </label>
+      {on && (
+        <label className="mt-3 flex items-center gap-3 text-xs text-ink-400">
+          {t('Volume')}
+          <input type="range" min={5} max={100} value={Math.round(volume * 100)} onChange={(e) => setVolume(Number(e.target.value) / 100)} className="flex-1 accent-[var(--color-brand-500)]" />
+        </label>
+      )}
+    </div>
+  );
+}
+
 function FullscreenSetting() {
   const [on, setOn] = useFullscreen();
   return (
@@ -147,6 +170,7 @@ function AppearanceSettings() {
         </div>
         <div className="mt-5 border-t border-ink-700 pt-4"><CatBreedPicker /></div>
         <SoundsSetting />
+        <MusicSetting />
         {fullscreenSupported && <FullscreenSetting />}
       </Card>
     </section>

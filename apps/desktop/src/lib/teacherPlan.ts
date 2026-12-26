@@ -7,7 +7,7 @@ import { fmtNum, t, tk } from './i18n';
  * O servidor confere tudo (só o dono da turma com o plano Professor cria ou vê o boletim).
  */
 
-export type ActivityKind = 'tarefa' | 'trabalho' | 'prova' | 'simulado' | 'redacao' | 'aula' | 'outro';
+export type ActivityKind = 'tarefa' | 'trabalho' | 'prova' | 'simulado' | 'redacao' | 'trilha' | 'aula' | 'outro';
 /** Rótulos marcados com tk(): na tela, t(k.label). O id é o que vai para o servidor. */
 export const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
   { id: 'tarefa', label: tk('Tarefa') },
@@ -15,6 +15,7 @@ export const ACTIVITY_KINDS: { id: ActivityKind; label: string }[] = [
   { id: 'prova', label: tk('Prova') },
   { id: 'simulado', label: tk('Simulado') },
   { id: 'redacao', label: tk('Redação') },
+  { id: 'trilha', label: tk('Trilha') },
   { id: 'aula', label: tk('Aula') },
   { id: 'outro', label: tk('Outro') },
 ];
@@ -36,7 +37,7 @@ export const TEACHER_SEES_PLUS = tk(
 
 export interface Activity {
   id: string; title: string; kind: ActivityKind; description: string; due: string | null; points: number | null; term: number;
-  examId: string | null; essayTheme: string | null; createdAt: string;
+  examId: string | null; trackId: string | null; essayTheme: string | null; createdAt: string;
   doneCount: number | null; myDoneAt: string | null; myGrade: number | null; myFeedback: string | null; myEssay: boolean | null;
 }
 export interface ClassLesson { id: string; subject: string; title: string; url: string; position: number }
@@ -88,7 +89,7 @@ export function parseBoard(raw: Record<string, unknown>): ClassBoard {
     members: Number(raw.members ?? 0),
     activities: acts.map((a) => ({
       id: String(a.id), title: String(a.title), kind: a.kind as ActivityKind, description: String(a.description ?? ''), due: (a.due as string) ?? null,
-      points: num(a.points), term: Number(a.term), examId: (a.exam_id as string) ?? null, essayTheme: (a.essay_theme as string) ?? null,
+      points: num(a.points), term: Number(a.term), examId: (a.exam_id as string) ?? null, trackId: (a.track_id as string) ?? null, essayTheme: (a.essay_theme as string) ?? null,
       createdAt: String(a.created_at), doneCount: num(a.done_count), myDoneAt: (a.my_done_at as string) ?? null, myGrade: num(a.my_grade),
       myFeedback: (a.my_feedback as string) ?? null, myEssay: a.my_essay == null ? null : !!a.my_essay,
     })),
@@ -100,11 +101,11 @@ export function parseBoard(raw: Record<string, unknown>): ClassBoard {
 export const classBoard = async (classId: string) => parseBoard(await call<Record<string, unknown>>('class_board', { p_class: classId }));
 export const setClassSettings = (classId: string, grades: boolean, ranking: boolean) => call<void>('set_class_settings', { p_class: classId, p_grades: grades, p_ranking: ranking });
 
-export interface ActivityInput { id?: string | null; classId: string; title: string; kind: ActivityKind; description: string; due: string | null; points: number | null; term: number | null; examId?: string | null; essayTheme?: string | null }
+export interface ActivityInput { id?: string | null; classId: string; title: string; kind: ActivityKind; description: string; due: string | null; points: number | null; term: number | null; examId?: string | null; essayTheme?: string | null; trackId?: string | null }
 export const saveActivity = (a: ActivityInput) =>
   call<string>('save_class_activity', {
     p_id: a.id ?? null, p_class: a.classId, p_title: a.title, p_kind: a.kind, p_description: a.description, p_due: a.due,
-    p_points: a.points, p_term: a.term, p_exam: a.examId ?? null, p_essay_theme: a.essayTheme ?? null,
+    p_points: a.points, p_term: a.term, p_exam: a.examId ?? null, p_essay_theme: a.essayTheme ?? null, p_track: a.trackId ?? null,
   });
 export const deleteActivity = (id: string) => call<void>('delete_class_activity', { p_id: id });
 export const setGrade = (activityId: string, userId: string, grade: number | null, feedback: string | null) =>
@@ -247,4 +248,16 @@ export function lessonTracks(lessons: ClassLesson[]): { subject: string; lessons
 export async function myGrades(): Promise<{ activityId: string; title: string; className: string; grade: number; points: number | null }[]> {
   const rows = await call<{ activity_id: string; title: string; class_name: string; grade: number; points: number | null }[]>('my_class_grades');
   return (rows ?? []).map((r) => ({ activityId: r.activity_id, title: r.title, className: r.class_name, grade: Number(r.grade), points: r.points == null ? null : Number(r.points) }));
+}
+
+/**
+ * Como o aluno faz cada atividade dentro do app:
+ * questões da turma (prova ou simulado com questões), trilha da turma, redação, aula (só assistir) ou entrega escrita (o resto).
+ */
+export function activityMode(a: Pick<Activity, 'kind' | 'examId' | 'trackId'>): 'questoes' | 'trilha' | 'redacao' | 'aula' | 'entrega' {
+  if (a.examId) return 'questoes';
+  if (a.kind === 'trilha' && a.trackId) return 'trilha';
+  if (a.kind === 'redacao') return 'redacao';
+  if (a.kind === 'aula') return 'aula';
+  return 'entrega';
 }
