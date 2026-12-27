@@ -93,4 +93,8 @@ describe('extractJson com código no meio', () => {
     const { extractJson } = await import('../src/ai/generate');
     expect(extractJson('{"body": "linha 1\nlinha 2\tfim"}')).toEqual({ body: 'linha 1\nlinha 2\tfim' });
   });
+  it('fórmula entre colchetes no meio da frase', () => {
+    expect(tidyMath('A equação é [ ax^{2}+bx+c=0 . ] e pronto.')).toBe('A equação é $ax^{2}+bx+c=0$ e pronto.');
+    for (const same of ['Veja [ nota 1 ] e siga.', 'Lista a[ i ] do código', '[ texto ](https://x.y)']) expect(tidyMath(same)).toBe(same);
+  });
 });

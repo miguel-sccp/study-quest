@@ -186,6 +186,8 @@ export function tidyMath(text: string): string {
   s = s.replace(/^[ \t]*\[\s+([^[\]\n]+?)\s+\]([.,;]?)[ \t]*$/gm, (all, b: string) => (looksLikeMath(b) ? `\n$$\n${b.trim()}\n$$\n` : all));
   // Fórmula entre crases (`x^2`, `\frac{a}{b}`) vira fórmula de verdade.
   s = s.replace(/(?<!`)`([^`\n]{1,200})`(?!`)/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim().replace(/^\$+|\$+$/g, '')}$` : all));
+  // No meio da frase, só quando dentro dos colchetes tem comando de fórmula mesmo ("é [ ax^{2}+bx=0 ] e").
+  s = mapPlainText(s, (plain) => plain.replace(/(?<![\w\]])\[ ([^[\]\n]*(?:[\^_]\{|\\[a-zA-Z]+)[^[\]\n]*?)([.,;]?) \](?!\()/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim()}$` : all)));
   // Dinheiro: "R$ 10" não pode abrir uma fórmula (e dentro de código fica como está).
   s = s.replace(/```[\s\S]*?(?:```|$)|(?<!`)`[^`\n]+`(?!`)|R\$(?=\s?\d)/g, (m) => (m === 'R$' ? 'R\\$' : m));
   s = mapPlainText(s, (plain) => wrapBareLatex(plain));
