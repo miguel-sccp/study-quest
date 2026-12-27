@@ -1,0 +1,36 @@
+# Temporário: confere os tipos e tira as fotos do visual novo a cada push neste branch. Sai antes de juntar na main.
+name: Visual (temporário)
+on:
+  push:
+    branches: [visual-novo-app]
+permissions:
+  contents: read
+concurrency:
+  group: visual-temporario
+  cancel-in-progress: true
+jobs:
+  fotos:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+        if: always()
+      - name: Fotos
+        if: always()
+        working-directory: apps/desktop
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test --project computador e2e/visual.spec.ts --trace off --workers 4 --fully-parallel
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual
+          path: apps/desktop/test-results
+          retention-days: 7
