@@ -106,7 +106,7 @@ export function FriendsPage() {
           </form>
           {add.error && <p className="text-sm text-danger-400">{(add.error as Error).message}</p>}
           <p className="text-xs text-ink-400">
-            {myUsername.data
+            {myUsername.isPending ? t('Buscando seu nome de usuário…') : myUsername.isError ? t('Não deu para ver seu nome de usuário agora.') : myUsername.data
               ? <>{t('Seu nome de usuário é')} <b className="text-ink-200">@{myUsername.data}</b>. {t('Passe ele para seus amigos te adicionarem.')}</>
               : <>{t('Para seus amigos te adicionarem,')} <Link to="/configuracoes#usuario" className="text-brand-400 underline">{t('escolha um nome de usuário')}</Link>.</>}
           </p>

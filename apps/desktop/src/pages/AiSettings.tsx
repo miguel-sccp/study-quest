@@ -10,7 +10,7 @@ import { DOWNLOAD_URL } from '../platform/env';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { aiErrorText, listModels, ownAiSupported, PROVIDER_KINDS, providerKind, recommendedModel, secrets, testProvider, useAi } from '../lib/ai';
 import { Badge, Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
-import { fmtNum, t } from '../lib/i18n';
+import { fmtNum, t, tn } from '../lib/i18n';
 
 const SAFE_URL = /^(https:\/\/[^\s@]+|http:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/][^\s@]*)?)$/;
 const money = (v: number) => fmtNum(v, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
@@ -109,7 +109,7 @@ export function AiSettings() {
                   {/* Largura mínima: sem ela, os botões da direita espremiam este texto numa coluna estreita. */}
                   <div className="min-w-0 flex-[1_1_12rem]">
                     <div className="flex flex-wrap items-center gap-2 font-medium">
-                      {p.name}
+                      {builtin ? t(p.name) : p.name}
                       <Badge>{builtin ? t('pronta, sem chave') : (info ? t(info.label) : p.kind)}</Badge>
                       {i === 0 && p.enabled && !locked && <Badge tone="brand">{t('principal')}</Badge>}
                       {locked && <Badge tone="xp"><Lock className="mr-1 inline size-3" />Premium</Badge>}
@@ -119,12 +119,12 @@ export function AiSettings() {
                     {builtin ? (
                       <div className="mt-0.5 text-xs text-ink-400">
                         {session
-                          ? rich(t('Com limite diário por pessoa (maior no {premium}). Hoje: {n} pedido(s).', { n: usageToday.data ?? 0 }), { premium: <a href="#premium" className="text-brand-400 underline">Premium</a> })
+                          ? rich(tn(usageToday.data ?? 0, 'Com limite diário por pessoa (maior no {premium}). Hoje: {n} pedido.', 'Com limite diário por pessoa (maior no {premium}). Hoje: {n} pedidos.'), { premium: <a href="#premium" className="text-brand-400 underline">Premium</a> })
                           : rich(t('Para usar, {link}. É grátis.'), { link: <Link to="/turmas" className="text-brand-400 underline">{t('entre ou crie sua conta em Turmas')}</Link> })}
                       </div>
                     ) : (
                     <div className="mt-0.5 text-xs text-ink-400">
-                      {p.model}{url ? ` · ${url}` : ''} · {t('este mês: {n} chamada(s)', { n: usage.calls })}{local ? `, ${t('sem custo')}` : `, ${usd(usage.costUsd)}`}
+                      {p.model}{url ? ` · ${url}` : ''} · {tn(usage.calls, 'este mês: {n} chamada', 'este mês: {n} chamadas')}{local ? `, ${t('sem custo')}` : `, ${usd(usage.costUsd)}`}
                       {price.inPerM == null ? ` ${t('(preço não informado)')}` : ''}
                       {p.monthlyBudgetUsd ? ` ${t('de {limite}', { limite: usd(p.monthlyBudgetUsd) })}` : ''}
                     </div>
@@ -140,7 +140,7 @@ export function AiSettings() {
             })}
           </ul>
         )}
-        {ownAiSupported && total.calls > 0 && <p className="text-xs text-ink-400">{t('Total estimado este mês: {valor} em {n} chamada(s). Os custos são estimativas a partir dos preços que você informou.', { valor: usd(total.cost), n: total.calls })}</p>}
+        {ownAiSupported && total.calls > 0 && <p className="text-xs text-ink-400">{tn(total.calls, 'Total estimado este mês: {valor} em {n} chamada.', 'Total estimado este mês: {valor} em {n} chamadas.', { valor: usd(total.cost) })} {t('Os custos são estimativas a partir dos preços que você informou.')}</p>}
       </Card>
       {editing && <ProviderModal initial={editing === 'new' ? null : editing} count={providers.data?.length ?? 0} onClose={() => { setEditing(null); refresh(); }} />}
     </section>

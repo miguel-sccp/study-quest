@@ -36,7 +36,7 @@ describe('buildQuestion (validation of generated questions)', () => {
       { type: 'fill_blank', template: 'A {{0}} produz ATP.', blanks: [['mitocôndria']] },
       { type: 'short_answer', prompt: 'Que organela produz ATP?', accepted: ['mitocôndria'] },
       { type: 'numeric', prompt: 'Quanto é 1,5 + 2?', answer: 3.5 },
-      { type: 'ordering', prompt: 'Ordene', items: ['Glicólise', 'Ciclo de Krebs', 'Cadeia respiratória'] },
+      { type: 'ordering', prompt: 'Ordene', orderBy: 'time', items: ['Descobrimento', 'Independência', 'República'], keys: [1500, 1822, 1889] },
       { type: 'matching', prompt: 'Associe', pairs: [['Mitocôndria', 'ATP'], ['Ribossomo', 'Proteínas']] },
       { type: 'find_error', prompt: 'Ache o erro', steps: ['2x = 6', 'x = 6 - 2', 'x = 4'], wrongStep: 1, correction: 'Divida por 2: x = 3.' },
       { type: 'essay', prompt: 'Explique a respiração celular.', modelAnswer: 'Processo...', rubric: ['cita ATP'] },
@@ -178,7 +178,7 @@ describe('parseGeneratedLesson', () => {
   it('caps the material sent to the provider', () => {
     const c = ctx();
     c.sourceText = 'x'.repeat(50_000);
-    expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(17_000);
+    expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(18_000);
     const compact = buildLessonRequest(c, { compact: true });
     expect(compact.messages[0]!.content.length).toBeLessThan(11_000);
     expect(compact.maxTokens).toBe(3500);

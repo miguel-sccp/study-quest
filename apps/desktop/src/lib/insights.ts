@@ -1,4 +1,4 @@
-import type { Repo } from '@sq/core';
+import { studiedDays, type Repo } from '@sq/core';
 import { t, tk } from './i18n';
 
 /** Estatísticas avançadas (Premium), calculadas só com os dados deste aparelho. */
@@ -84,7 +84,7 @@ export async function computeInsights(repo: Repo, now = new Date()): Promise<Ins
   return {
     days,
     totalMinutes,
-    activeDays: days.filter((d) => d.minutes > 0).length,
+    activeDays: studiedDays(perDay).size,
     bestWeekday: totalMinutes > 0 ? WEEKDAYS[best]! : null,
     tracks,
     weakest: tracks.find((t) => t.answered >= 5) ?? null,

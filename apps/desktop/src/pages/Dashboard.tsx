@@ -246,7 +246,7 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
 
 function subtitle(today: number, goal: number, pending: number) {
   if (today >= goal) return t('Meta de hoje cumprida. Ótimo trabalho!');
-  if (pending) return t('Você tem {n} atividade(s) planejada(s) para hoje.', { n: pending });
+  if (pending) return tn(pending, 'Você tem {n} atividade planejada para hoje.', 'Você tem {n} atividades planejadas para hoje.');
   return today ? t('Faltam {min} min para a meta de hoje.', { min: goal - today }) : t('Vamos estudar um pouco hoje?');
 }
 

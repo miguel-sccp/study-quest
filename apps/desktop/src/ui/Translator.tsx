@@ -55,7 +55,7 @@ export function Translator({ studied, onClose }: { studied: string; onClose?: ()
     <section aria-label={t('Tradutorzinho')} className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 px-4 py-3">
         <Languages className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">{t('tradutorzinho')}</span>
+        <span className="inline-block text-[14px] font-semibold first-letter:uppercase">{t('tradutorzinho')}</span>
         <span className="flex-1" />
         {select(from, setFrom, t('Traduzir de'))}
         <button aria-label={t('Trocar os idiomas')} onClick={swap} className="rounded-full p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><ArrowLeftRight className="size-4" /></button>

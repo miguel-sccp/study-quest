@@ -45,19 +45,6 @@ export function typoBudget(expected: string): number {
 
 export type TextMatch = 'exact' | 'typo' | 'none';
 
-export function matchText(given: string, accepted: string[], caseSensitive = false): { match: TextMatch; expected?: string } {
-  const g = normalizeText(given, { caseSensitive });
-  if (!g) return { match: 'none' };
-  let typo: string | undefined;
-  for (const a of accepted) {
-    const e = normalizeText(a, { caseSensitive });
-    if (g === e) return { match: 'exact', expected: a };
-    // Numbers must never be accepted with "typos" (12 vs 13).
-    if (!typo && !/\d/.test(e) && levenshtein(g, e) <= typoBudget(e)) typo = a;
-  }
-  return typo ? { match: 'typo', expected: typo } : { match: 'none' };
-}
-
 const SUPERSCRIPT: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
 
 /**

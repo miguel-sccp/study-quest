@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { MathText } from '../ui/MathText';
 import { Check, ChevronLeft, ChevronRight, Lock, Swords, CalendarRange } from 'lucide-react';
-import { fmtMin, masteryLabel, unitMastery, type Lesson, type LessonProgressStatus } from '@sq/core';
+import { BOSS_READY_SCORE, fmtMin, masteryLabel, unitMastery, type Lesson, type LessonProgressStatus } from '@sq/core';
 import { useTrackView } from '../lib/queries';
 import { Button, Progress, Spinner, cx } from '../ui/kit';
 import { t, tk, tn } from '../lib/i18n';
@@ -91,6 +91,7 @@ function LessonRow({ index, lesson, status, best }: { index: number; lesson: Les
         <div className="mt-0.5 text-[13px] text-ink-400">
           {t(KIND_LABEL[lesson.kind])} · {t('{n} min', { n: lesson.estMinutes })}
           {best !== undefined && best > 0 && <> · {t('melhor resultado {pct}%', { pct: Math.round(best * 100) })}</>}
+          {boss && status === 'locked' && <> · {t('abre com as lições feitas e média de {pct}%', { pct: Math.round(BOSS_READY_SCORE * 100) })}</>}
           {lesson.status === 'needs_content' && !boss && <> · {lesson.origin === 'ai' ? t('a IA prepara ao abrir') : t('texto do material')}</>}
         </div>
       </div>

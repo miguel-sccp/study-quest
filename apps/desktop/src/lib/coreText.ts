@@ -16,7 +16,25 @@ const FIXED = [
   tk('Incluir mais dias da semana no cronograma.'),
   tk('Não entendi o número digitado. Use, por exemplo, 3,5 ou 7/2.'),
   tk('Confira o sinal do resultado.'),
+  tk('Você está no caminho, mas falta uma ideia importante na resposta.'),
+  tk('Ainda falta a ideia principal da resposta.'),
   tk('O valor está na ordem de grandeza errada — confira conversões de unidade ou vírgulas.'),
+];
+/** Nomes que vêm do core e a tela mostra com t(): conquistas (engine/achievements.ts) e níveis de domínio. */
+export const CORE_LABELS = [
+  tk('Primeiro passo'), tk('Conclua sua primeira lição.'),
+  tk('Ritmo de estudo'), tk('Conclua 25 lições.'),
+  tk('Chefe derrotado'), tk('Vença um desafio final de unidade.'),
+  tk('Unidade completa'), tk('Conclua todas as etapas de uma unidade.'),
+  tk('Trilha concluída'), tk('Conclua todas as unidades de uma trilha.'),
+  tk('Base sólida'), tk('Domine 10 conceitos (acertos consistentes em formas diferentes).'),
+  tk('Repertório'), tk('Domine 50 conceitos.'),
+  tk('Volta por cima'), tk('Recupere 5 conceitos que você tinha esquecido.'),
+  tk('Memória afiada'), tk('Acerte 50 questões em revisões espaçadas.'),
+  tk('Meta batida'), tk('Atinja a meta de acertos em um simulado.'),
+  tk('Uma semana firme'), tk('Cumpra a meta diária 7 dias seguidos.'),
+  tk('Hábito formado'), tk('Cumpra a meta diária 30 dias seguidos.'),
+  tk('novo'), tk('aprendendo'), tk('familiar'), tk('proficiente'), tk('dominado'),
 ];
 const FIXED_SET = new Set(FIXED);
 
@@ -27,13 +45,16 @@ const WORD_SET = new Set(WORDS);
 type Pattern = { re: RegExp; key: string; rest?: boolean };
 const PATTERNS: Pattern[] = [
   { re: /^O objetivo precisa de cerca de (.+?), mas há (.+?) disponíveis \(já descontando uma folga de (\d+)%\)\. (.+)$/, key: tk('O objetivo precisa de cerca de {a}, mas há {b} disponíveis (já descontando uma folga de {c}%).'), rest: true },
-  { re: /^(\d+) unidade\(s\) com estudo reduzido para caber no prazo\.$/, key: tk('{a} unidade(s) com estudo reduzido para caber no prazo.') },
+  { re: /^(\d+) unidade com estudo reduzido para caber no prazo\.$/, key: tk('{a} unidade com estudo reduzido para caber no prazo.') },
+  { re: /^(\d+) unidades com estudo reduzido para caber no prazo\.$/, key: tk('{a} unidades com estudo reduzido para caber no prazo.') },
   { re: /^Estudar cerca de (.+) por dia\.$/, key: tk('Estudar cerca de {a} por dia.') },
   { re: /^Estender o prazo até (.+)\.$/, key: tk('Estender o prazo até {a}.') },
   { re: /^Reduzir o objetivo para "(.+)"\.$/, key: tk('Reduzir o objetivo para "{a}".') },
   { re: /^Lacuna (\d+): aceita, mas a grafia correta é "(.*)"\.$/, key: tk('Lacuna {a}: aceita, mas a grafia correta é "{b}".') },
   { re: /^Lacuna (\d+): esperado "(.*)"\.$/, key: tk('Lacuna {a}: esperado "{b}".') },
   { re: /^Correto! Atenção à grafia: "(.*)"\.$/, key: tk('Correto! Atenção à grafia: "{a}".') },
+  { re: /^Confira a lacuna (\d+)\.$/, key: tk('Confira a lacuna {a}.') },
+  { re: /^(\d+) de (\d+) pares estão certos\.$/, key: tk('{a} de {b} pares estão certos.') },
   { re: /^Faltou mencionar: (.*)\.$/, key: tk('Faltou mencionar: {a}.') },
   { re: /^(\d+) de (\d+) itens estão na ordem relativa correta\.$/, key: tk('{a} de {b} itens estão na ordem relativa correta.') },
   { re: /^"(.*)" corresponde a "(.*)"\.$/, key: tk('"{a}" corresponde a "{b}".') },

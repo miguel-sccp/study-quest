@@ -1,5 +1,6 @@
 import type { AiRequest } from './types';
 import { cleanMd } from './generate';
+import { optionNumber, unverifiableSource, wrongSums } from './checks';
 
 // ── Correção de redação no estilo ENEM ───────────────────────────────────────
 // As 5 competências oficiais, cada uma de 0 a 200 em degraus de 40. A nota é uma estimativa da IA,
@@ -98,7 +99,10 @@ export function buildEnemQuestionsRequest(area: EnemArea, count: number, seed: s
   const system = [
     'Você é um professor que elabora questões inéditas no estilo do ENEM: contextualizadas, com texto-base curto (situação real, trecho, dado ou gráfico descrito em palavras) e um comando claro.',
     'Cada questão tem 5 alternativas (A a E), só UMA correta, e distratores plausíveis. Conteúdo correto e de acordo com a matriz do ENEM.',
-    'Escreva em português do Brasil. Fórmulas em LaTeX entre $...$.',
+    'Antes de escrever as alternativas, resolva a questão passo a passo e confira cada conta. A resposta que você achou tem que ser uma das alternativas; se não for, corrija as alternativas.',
+    'Escreva você mesmo o texto-base, com pessoas e lugares fictícios. NUNCA cite dados, pesquisas ou relatórios de instituições de verdade, nem trechos, poemas ou frases de autores de verdade: você não tem como consultar a fonte.',
+    'Pergunte só fatos consolidados dos livros didáticos. Em gramática, não use construções em que mais de uma forma é aceita.',
+    'Escreva em português do Brasil. Toda conta ou fórmula em LaTeX entre $...$.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
   const user = `ÁREA: ${a.label} (${a.subjects})
@@ -124,6 +128,88 @@ export function parseEnemQuestions(raw: unknown, area: EnemArea): EnemQuestion[]
   }
   if (!out.length) throw new Error('A IA não devolveu nenhuma questão válida.');
   return out;
+}
+
+/**
+ * Defeitos que dá para ver sem outro pedido à IA: conta da explicação que não fecha, explicação que
+ * aponta outra alternativa e citação de fonte que a IA não consultou. Lista vazia = nada encontrado
+ * (não quer dizer que o gabarito está certo: para isso existe a segunda conferência).
+ */
+export function enemProblems(q: EnemQuestion): string[] {
+  const p: string[] = [];
+  const sums = wrongSums(q.explanation);
+  if (sums.length) p.push(`conta errada na explicação: ${sums[0]}`);
+  const letters = [...q.explanation.matchAll(/(?:alternativa|letra|op[çc][ãa]o)\s+(?:correta\s+(?:é|e)\s+(?:a\s+)?)?\(?([A-E])\)?(?![\p{L}\d])/gu)].map((m) => m[1]!);
+  if (letters.length === 1 && 'ABCDE'.indexOf(letters[0]!) !== q.correct) p.push('a explicação aponta outra alternativa');
+  // Alternativas em número: a explicação chega num valor que é de outra alternativa e não cita o do gabarito.
+  const values = q.options.map(optionNumber);
+  if (values.every((v) => v != null)) {
+    const said = [...q.explanation.replace(/\{,\}/g, ',').matchAll(/-?\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.')));
+    const last = said.at(-1);
+    if (last != null && !said.some((v) => Math.abs(v - values[q.correct]!) < 1e-9) && values.some((v, i) => i !== q.correct && Math.abs(v! - last) < 1e-9)) p.push('a explicação chega em outra alternativa');
+  }
+  const source = unverifiableSource(q.text);
+  if (source) p.push(`cita uma fonte que a IA não consultou: ${source}`);
+  return p;
+}
+
+// ── Segunda conferência ──────────────────────────────────────────────────────
+// A IA resolve as questões de novo, sem ver o gabarito nem a explicação e com as alternativas em outra
+// ordem. Só entra no simulado a questão em que as duas respostas batem.
+
+/** Quantas questões vão em cada pedido de conferência (duas áreas por pedido: 6 pedidos por simulado, não 8). */
+export const ENEM_CHECK_BATCH = 12;
+
+export interface EnemCheck {
+  request: AiRequest;
+  /** Para cada questão, a ordem em que as alternativas foram mostradas (posição → índice original). */
+  orders: number[][];
+}
+
+export function buildEnemCheckRequest(questions: EnemQuestion[], rng: () => number = Math.random): EnemCheck {
+  const orders = questions.map((q) => {
+    const order = q.options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [order[i], order[j]] = [order[j]!, order[i]!];
+    }
+    return order;
+  });
+  const system = [
+    'Você confere provas. Resolva cada questão do zero, com calma: faça as contas passo a passo e confira cada fato antes de escolher.',
+    'Não suponha que as questões estão certas. Se nenhuma alternativa for exatamente a resposta, ou se mais de uma puder ser aceita, responda "X".',
+    'Se o enunciado tiver erro de conteúdo, faltar dado para resolver ou citar obra, autor ou estatística que você não reconhece com certeza, responda "X" e diga em "problem".',
+    'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
+  ].join('\n');
+  const list = questions
+    .map((q, n) => `QUESTÃO ${n + 1}\n${q.text}\n${orders[n]!.map((k, i) => `${'ABCDE'[i]}) ${q.options[k]}`).join('\n')}`)
+    .join('\n\n');
+  const user = `${list}
+
+Responda neste formato, com um item por questão, na ordem:
+{ "answers": [ { "n": 1, "work": "resolução em uma ou duas linhas, com a conta", "answer": "A|B|C|D|E|X", "problem": null } ] }`;
+  return {
+    orders,
+    request: { system, messages: [{ role: 'user', content: user }], maxTokens: Math.min(8000, 1500 + 550 * questions.length), temperature: 0.1, json: true },
+  };
+}
+
+/** Questões que passaram: a letra achada na conferência é a do gabarito e nenhum problema foi apontado. */
+export function parseEnemCheck(raw: unknown, questions: EnemQuestion[], orders: number[][]): EnemQuestion[] {
+  if (!isObj(raw) || !Array.isArray(raw.answers)) throw new Error('A conferência veio em formato inválido.');
+  const found = new Map<number, number | null>();
+  for (const a of raw.answers) {
+    if (!isObj(a)) continue;
+    const n = Number(a.n);
+    const letter = typeof a.answer === 'string' ? a.answer.trim().toUpperCase().replace(/[).]$/, '') : '';
+    const problem = typeof a.problem === 'string' && a.problem.trim() && !/^(?:null|nenhum[a]?|n[ãa]o|-)\.?$/i.test(a.problem.trim());
+    if (!Number.isInteger(n) || n < 1 || n > questions.length) continue;
+    const pos = letter.length === 1 ? 'ABCDE'.indexOf(letter) : -1;
+    // Duas respostas para a mesma questão que não batem: não confia em nenhuma.
+    const value = pos < 0 || problem ? null : (orders[n - 1]![pos] ?? null);
+    found.set(n, found.has(n) && found.get(n) !== value ? null : value);
+  }
+  return questions.filter((q, i) => found.get(i + 1) === q.correct);
 }
 
 /** Quantas vezes algo foi usado nos últimos 7 dias (limite semanal do plano grátis). */

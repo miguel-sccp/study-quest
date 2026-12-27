@@ -10,7 +10,7 @@ import { Button, Card, Field, Input, Progress, Ring, SectionTitle, Spinner, cx, 
 import { PlanItemRow } from './Dashboard';
 import { WEEKDAYS } from './Onboarding';
 import { coreText } from '../lib/coreText';
-import { fmtDate as fmtDay, t } from '../lib/i18n';
+import { fmtDate as fmtDay, t, tn } from '../lib/i18n';
 
 export function PlanPage() {
   const { id } = useParams();
@@ -74,7 +74,7 @@ function PlanForm({ trackId, initial, presetExamId, isNew, onSaved, onCancel }: 
       const n = durUnit === 'weeks' ? weeks * 7 : days;
       base.endDate = addDaysKey(s.startDate, Math.max(1, n) - 1);
       base.examDate = undefined;
-      base.goal = { kind: 'duration', label: durUnit === 'weeks' ? t('Aprender em {n} semana(s)', { n: weeks }) : t('Estudar durante {n} dia(s)', { n: days }) };
+      base.goal = { kind: 'duration', label: durUnit === 'weeks' ? tn(weeks, 'Aprender em {n} semana', 'Aprender em {n} semanas') : tn(days, 'Estudar durante {n} dia', 'Estudar durante {n} dias') };
     } else if (goalKind === 'deadline') {
       base.examDate = undefined;
       base.goal = { kind: 'deadline', label: t('Concluir até {data}', { data: fmtDate(base.endDate) }) };
@@ -241,7 +241,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
             {plan.weeks.map((w, i) => (
               <li key={w.weekStart} className="flex justify-between gap-2 text-ink-300">
                 <span>{t('Semana {n}', { n: i + 1 })}</span>
-                <span className="text-right text-xs">{fmtMin(w.plannedMinutes)} · {t('{n} lições', { n: w.newLessons })} · {t('{n} revisões', { n: w.reviews })}{w.unitsFinished.length ? ' · ' + t('concluir {n} unid.', { n: w.unitsFinished.length }) : ''}</span>
+                <span className="text-right text-xs">{fmtMin(w.plannedMinutes)} · {tn(w.newLessons, '{n} lição', '{n} lições')} · {tn(w.reviews, '{n} revisão', '{n} revisões')}{w.unitsFinished.length ? ' · ' + t('concluir {n} unid.', { n: w.unitsFinished.length }) : ''}</span>
               </li>
             ))}
           </ul>
@@ -304,7 +304,7 @@ function PlanView({ trackId, onEdit }: { trackId: string; onEdit: () => void }) 
       {st.needsReplan && (
         <Card className="flex items-center gap-3 border-danger-500/40 bg-danger-500/5">
           <AlertTriangle className="size-5 shrink-0 text-danger-400" />
-          <div className="flex-1 text-sm text-ink-200">{bundle.plan.feasible ? t('Você tem {n} atividade(s) atrasada(s). Reorganize o cronograma para redistribuí-las nos próximos dias.', { n: st.overdue }) : t('Você tem {n} atividade(s) atrasada(s). Reorganize o cronograma para redistribuí-las nos próximos dias — ou ajuste o prazo/tempo diário.', { n: st.overdue })}</div>
+          <div className="flex-1 text-sm text-ink-200">{tn(st.overdue, 'Você tem {n} atividade atrasada.', 'Você tem {n} atividades atrasadas.')} {bundle.plan.feasible ? t('Reorganize o cronograma para redistribuir nos próximos dias.') : t('Reorganize o cronograma para redistribuir nos próximos dias, ou ajuste o prazo ou o tempo por dia.')}</div>
           <Button size="sm" onClick={() => replan.mutate()} loading={replan.isPending}>{t('Reorganizar')}</Button>
         </Card>
       )}

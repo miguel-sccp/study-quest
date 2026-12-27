@@ -36,7 +36,7 @@ export function Calculator({ onClose }: { onClose?: () => void }) {
     <section aria-label={t('Calculadorazinha')} className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex items-center gap-2 border-b border-ink-700 px-4 py-3">
         <CalcIcon className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">{t('calculadorazinha')}</span>
+        <span className="inline-block text-[14px] font-semibold first-letter:uppercase">{t('calculadorazinha')}</span>
         <span className="flex-1" />
         <button onClick={() => setDeg((d) => !d)} className="rounded-lg border border-ink-700 px-2 py-0.5 text-[12px] text-ink-300 hover:text-ink-100" aria-label={deg ? t('Ângulos em graus; trocar para radianos') : t('Ângulos em radianos; trocar para graus')}>
           {deg ? t('graus') : t('radianos')}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
-import { splitBlankTemplate, tidyMath, type Answer, type Question } from '@sq/core';
+import { blankPrompt, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
 import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea } from './kit';
@@ -37,12 +37,16 @@ export interface QuestionInputProps {
   /** Locked after submission; shows correctness marks. */
   locked: boolean;
   correct?: boolean;
+  /** Resposta de antes: ao tentar de novo ou voltar para a questão, o que o aluno fez continua lá. */
+  initial?: Answer | null;
   onChange: (a: Answer | null) => void;
   onSubmit?: () => void;
 }
 
 /** Renders the statement and the right input for each question type. Emits a complete Answer or null. */
-export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputProps) {
+export function QuestionInput({ q, locked, initial, onChange, onSubmit }: QuestionInputProps) {
+  // Questões antigas às vezes repetem no enunciado a frase da lacuna, com {{0}} e tudo.
+  const blankIntro = q.type === 'fill_blank' ? blankPrompt(q.prompt, q.template) || t('Complete:') : '';
   // Texto da questão não pode ser selecionado nem copiado; os campos de resposta continuam normais.
   return (
     <NoCopy className="space-y-5">
@@ -51,14 +55,15 @@ export function QuestionInput({ q, locked, onChange, onSubmit }: QuestionInputPr
           <Markdown>{q.context}</Markdown>
         </div>
       )}
-      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{tidyMath(q.prompt)}</Markdown>}
-      {q.type === 'fill_blank' && q.prompt && <div className="text-[15px] text-ink-400"><InlineMd inherit>{tidyMath(q.prompt)}</InlineMd></div>}
-      <Body key={q.id} q={q} locked={locked} onChange={onChange} onSubmit={onSubmit} />
+      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{q.prompt}</Markdown>}
+      {q.type === 'fill_blank' && <div className="text-[15px] text-ink-400"><InlineMd inherit>{blankIntro}</InlineMd></div>}
+      <Body key={q.id} q={q} locked={locked} initial={initial} onChange={onChange} onSubmit={onSubmit} />
     </NoCopy>
   );
 }
 
-function Body({ q, locked, onChange, onSubmit }: QuestionInputProps) {
+function Body({ q, locked, initial, onChange, onSubmit }: QuestionInputProps) {
+  const was = initial?.type === q.type ? initial : null;
   const enter = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey && onSubmit) {
       e.preventDefault();
@@ -67,28 +72,28 @@ function Body({ q, locked, onChange, onSubmit }: QuestionInputProps) {
   };
   switch (q.type) {
     case 'multiple_choice':
-      return <MultipleChoice q={q} locked={locked} onChange={onChange} />;
+      return <MultipleChoice q={q} locked={locked} was={was?.type === 'multiple_choice' ? was.optionIds : []} onChange={onChange} onSubmit={onSubmit} />;
     case 'true_false':
-      return <TrueFalse q={q} locked={locked} onChange={onChange} />;
+      return <TrueFalse q={q} locked={locked} was={was?.type === 'true_false' ? was.value : null} onChange={onChange} onSubmit={onSubmit} />;
     case 'fill_blank':
-      return <FillBlank q={q} locked={locked} onChange={onChange} onKeyDown={enter} />;
+      return <FillBlank q={q} locked={locked} was={was?.type === 'fill_blank' ? was.values : null} onChange={onChange} onKeyDown={enter} />;
     case 'short_answer':
-      return <TextAnswer locked={locked} placeholder={t('Digite sua resposta')} onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'short_answer', text: s } : null)} />;
+      return <TextAnswer locked={locked} defaultValue={was?.type === 'short_answer' ? was.text : ''} placeholder={t('Digite sua resposta')} onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'short_answer', text: s } : null)} />;
     case 'numeric':
       return (
         <div className="flex items-center gap-3">
-          <TextAnswer locked={locked} placeholder={t('Ex.: 3,5 ou 7/2')} inputMode="decimal" onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'numeric', text: s } : null)} />
+          <TextAnswer locked={locked} defaultValue={was?.type === 'numeric' ? was.text : ''} placeholder={t('Ex.: 3,5 ou 7/2')} onKeyDown={enter} onText={(s) => onChange(s.trim() ? { type: 'numeric', text: s } : null)} />
           {q.unit && <span className="text-ink-300">{q.unit}</span>}
         </div>
       );
     case 'ordering':
-      return <Ordering q={q} locked={locked} onChange={onChange} />;
+      return <Ordering q={q} locked={locked} was={was?.type === 'ordering' ? was.itemIds : null} onChange={onChange} />;
     case 'matching':
-      return <Matching q={q} locked={locked} onChange={onChange} />;
+      return <Matching q={q} locked={locked} was={was?.type === 'matching' ? was.rightForLeft : null} onChange={onChange} />;
     case 'find_error':
-      return <FindError q={q} locked={locked} onChange={onChange} />;
+      return <FindError q={q} locked={locked} was={was?.type === 'find_error' ? was.stepIndex : null} onChange={onChange} onSubmit={onSubmit} />;
     case 'essay':
-      return <EssayInput locked={locked} onChange={onChange} />;
+      return <EssayInput locked={locked} was={was?.type === 'essay' ? was.text : ''} onChange={onChange} />;
   }
 }
 
@@ -96,10 +101,35 @@ function TextAnswer({ locked, onText, ...rest }: { locked: boolean; onText: (t: 
   return <Input autoFocus disabled={locked} className="h-12 max-w-md text-base" onChange={(e) => onText(e.target.value)} {...rest} />;
 }
 
+/** Enter verifica a resposta marcada (com o foco no botão, o Enter padrão só marcaria de novo). */
+function useEnterToSubmit(active: boolean, onSubmit?: () => void) {
+  useEffect(() => {
+    if (!active || !onSubmit) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      // Outro botão com foco (dica, sair, Verificar) e campos de texto cuidam do próprio Enter; janela aberta também.
+      if (el?.closest?.('input,textarea,select,a,button:not([data-choice]),[role=dialog]') || document.querySelector('[role=dialog]')) return;
+      e.preventDefault();
+      onSubmit();
+    };
+    addEventListener('keydown', h);
+    return () => removeEventListener('keydown', h);
+  }, [active, onSubmit]);
+}
+
+/** Tecla da opção: a letra que aparece nela (A, B, C…) ou o número da posição. -1 se não for nenhuma. */
+export function choiceIndexForKey(key: string, count: number): number {
+  const n = /^[1-9]$/.test(key) ? Number(key) - 1 : /^[a-z]$/i.test(key) ? key.toLowerCase().charCodeAt(0) - 97 : -1;
+  return n >= 0 && n < count ? n : -1;
+}
+
 function Choice({ selected, locked, children, onClick, mark, kbd }: { selected: boolean; locked: boolean; children: React.ReactNode; onClick: () => void; mark?: 'right' | 'wrong'; kbd?: string }) {
   return (
     <button
       type="button"
+      data-choice
+      aria-pressed={selected}
       disabled={locked}
       onClick={onClick}
       className={cx(
@@ -119,10 +149,11 @@ function Choice({ selected, locked, children, onClick, mark, kbd }: { selected: 
   );
 }
 
-function MultipleChoice({ q, locked, onChange }: { q: Extract<Question, { type: 'multiple_choice' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {
+function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Question, { type: 'multiple_choice' }>; locked: boolean; was: string[]; onChange: QuestionInputProps['onChange']; onSubmit?: () => void }) {
   const opts = useMemo(() => seededShuffle(q.options, q.id), [q]);
   const multi = q.correctOptionIds.length > 1;
-  const [sel, setSel] = useState<string[]>([]);
+  const [sel, setSel] = useState<string[]>(was);
+  useEnterToSubmit(!locked && sel.length > 0, onSubmit);
   const toggle = (id: string) => {
     const next = multi ? (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]) : [id];
     setSel(next);
@@ -131,8 +162,9 @@ function MultipleChoice({ q, locked, onChange }: { q: Extract<Question, { type: 
   useEffect(() => {
     if (locked) return;
     const h = (e: KeyboardEvent) => {
-      const n = Number(e.key);
-      if (n >= 1 && n <= opts.length && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) toggle(opts[n - 1]!.id);
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role=dialog]')) return;
+      const n = choiceIndexForKey(e.key, opts.length);
+      if (n >= 0 && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) toggle(opts[n]!.id);
     };
     addEventListener('keydown', h);
     return () => removeEventListener('keydown', h);
@@ -141,7 +173,7 @@ function MultipleChoice({ q, locked, onChange }: { q: Extract<Question, { type: 
     <div className="space-y-2.5">
       {multi && <div className="text-xs font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
       {opts.map((o, i) => (
-        <Choice key={o.id} kbd={String(i + 1)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
+        <Choice key={o.id} kbd={String.fromCharCode(65 + i)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
           <InlineMd>{o.text}</InlineMd>
         </Choice>
       ))}
@@ -149,8 +181,9 @@ function MultipleChoice({ q, locked, onChange }: { q: Extract<Question, { type: 
   );
 }
 
-function TrueFalse({ q, locked, onChange }: { q: Extract<Question, { type: 'true_false' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {
-  const [v, setV] = useState<boolean | null>(null);
+function TrueFalse({ q, locked, was, onChange, onSubmit }: { q: Extract<Question, { type: 'true_false' }>; locked: boolean; was: boolean | null; onChange: QuestionInputProps['onChange']; onSubmit?: () => void }) {
+  const [v, setV] = useState<boolean | null>(was);
+  useEnterToSubmit(!locked && v !== null, onSubmit);
   return (
     <div className="grid max-w-md grid-cols-2 gap-3">
       {[true, false].map((b) => (
@@ -162,8 +195,8 @@ function TrueFalse({ q, locked, onChange }: { q: Extract<Question, { type: 'true
   );
 }
 
-function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { type: 'fill_blank' }>; locked: boolean; onChange: QuestionInputProps['onChange']; onKeyDown: (e: React.KeyboardEvent) => void }) {
-  const [vals, setVals] = useState<string[]>(() => q.blanks.map(() => ''));
+function FillBlank({ q, locked, was, onChange, onKeyDown }: { q: Extract<Question, { type: 'fill_blank' }>; locked: boolean; was: string[] | null; onChange: QuestionInputProps['onChange']; onKeyDown: (e: React.KeyboardEvent) => void }) {
+  const [vals, setVals] = useState<string[]>(() => q.blanks.map((_, i) => was?.[i] ?? ''));
   // Texto, pedaços de fórmula (desenhados com KaTeX) e lacunas, também quando a lacuna fica dentro da fórmula.
   const segs = useMemo(() => splitBlankTemplate(q.template, q.blanks.length), [q.template, q.blanks.length]);
   return (
@@ -172,7 +205,7 @@ function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { 
         if (seg.kind === 'text') return <span key={i}>{seg.text}</span>;
         if (seg.kind === 'math') return <MathBit key={i} tex={seg.tex} />;
         const idx = seg.index;
-        const width = Math.max(6, ...(q.blanks[idx]?.accepted ?? ['']).map((a) => a.length)) + 2;
+        const width = blankWidth(q.blanks[idx]?.accepted ?? [], vals[idx] ?? '');
         return (
           <input
             key={i}
@@ -187,13 +220,20 @@ function FillBlank({ q, locked, onChange, onKeyDown }: { q: Extract<Question, { 
               setVals(next);
               onChange(next.every((x) => x.trim()) ? { type: 'fill_blank', values: next } : null);
             }}
-            style={{ width: `${width}ch` }}
-            className="mx-1 inline-block h-9 rounded-lg border-b-2 border-ink-400 bg-ink-800 px-2 text-center text-[16px] focus:border-brand-400 focus:outline-none"
+            // A largura cresce com o que o aluno escreve, até a linha inteira.
+            style={{ width: `calc(${width}ch + 1.25rem)` }}
+            className="mx-1 inline-block h-9 max-w-full rounded-lg border-b-2 border-ink-400 bg-ink-800 px-2 text-center text-[16px] focus:border-brand-400 focus:outline-none"
           />
         );
       })}
     </div>
   );
+}
+
+/** Largura da lacuna em letras: cabe a maior resposta aceita (sem dar a dica do tamanho exato) e o que já foi digitado. */
+export function blankWidth(accepted: string[], typed: string): number {
+  const longest = Math.max(0, ...accepted.map((a) => a.length));
+  return Math.max(8, Math.ceil(longest / 4) * 4, typed.length + 1);
 }
 
 /** Pedaço de fórmula entre lacunas; se o KaTeX não conseguir, mostra texto legível (nunca o código). */
@@ -203,8 +243,10 @@ function MathBit({ tex }: { tex: string }) {
   return <span className="mx-0.5">{r.text}</span>;
 }
 
-function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'ordering' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {
+function Ordering({ q, locked, was, onChange }: { q: Extract<Question, { type: 'ordering' }>; locked: boolean; was: string[] | null; onChange: QuestionInputProps['onChange'] }) {
   const [items, setItems] = useState(() => {
+    const kept = (was ?? []).map((id) => q.items.find((i) => i.id === id)).filter((i) => !!i);
+    if (kept.length === q.items.length) return kept;
     let s = seededShuffle(q.items, q.id);
     if (s.every((x, i) => x.id === q.items[i]!.id) && s.length > 1) s = [...s.slice(1), s[0]!];
     return s;
@@ -247,9 +289,9 @@ function Ordering({ q, locked, onChange }: { q: Extract<Question, { type: 'order
   );
 }
 
-function Matching({ q, locked, onChange }: { q: Extract<Question, { type: 'matching' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {
+function Matching({ q, locked, was, onChange }: { q: Extract<Question, { type: 'matching' }>; locked: boolean; was: string[] | null; onChange: QuestionInputProps['onChange'] }) {
   const rights = useMemo(() => seededShuffle(q.pairs.map((p) => p.right), q.id + 'r'), [q]);
-  const [sel, setSel] = useState<string[]>(() => q.pairs.map(() => ''));
+  const [sel, setSel] = useState<string[]>(() => q.pairs.map((_, i) => was?.[i] ?? ''));
   return (
     <div className="space-y-2.5">
       {q.pairs.map((p, i) => (
@@ -269,7 +311,8 @@ function Matching({ q, locked, onChange }: { q: Extract<Question, { type: 'match
             }}
           >
             <option value="">{t('Escolha…')}</option>
-            {rights.map((r) => <option key={r} value={r}>{r}</option>)}
+            {/* A lista do navegador não desenha fórmula: mostra a versão legível. */}
+            {rights.map((r) => <option key={r} value={r}>{/[\\$]/.test(r) ? latexToReadable(r.replace(/\$/g, '')) : r}</option>)}
           </Select>
         </div>
       ))}
@@ -277,8 +320,9 @@ function Matching({ q, locked, onChange }: { q: Extract<Question, { type: 'match
   );
 }
 
-function FindError({ q, locked, onChange }: { q: Extract<Question, { type: 'find_error' }>; locked: boolean; onChange: QuestionInputProps['onChange'] }) {
-  const [sel, setSel] = useState<number | null>(null);
+function FindError({ q, locked, was, onChange, onSubmit }: { q: Extract<Question, { type: 'find_error' }>; locked: boolean; was: number | null; onChange: QuestionInputProps['onChange']; onSubmit?: () => void }) {
+  const [sel, setSel] = useState<number | null>(was);
+  useEnterToSubmit(!locked && sel !== null, onSubmit);
   return (
     <div className="space-y-2">
       <div className="text-xs font-medium text-ink-400">{t('Clique no passo que contém o erro.')}</div>
@@ -291,6 +335,6 @@ function FindError({ q, locked, onChange }: { q: Extract<Question, { type: 'find
   );
 }
 
-function EssayInput({ locked, onChange }: { locked: boolean; onChange: QuestionInputProps['onChange'] }) {
-  return <Textarea autoFocus disabled={locked} rows={6} placeholder={t('Escreva sua resposta com suas palavras…')} onChange={(e) => onChange(e.target.value.trim() ? { type: 'essay', text: e.target.value } : null)} />;
+function EssayInput({ locked, was, onChange }: { locked: boolean; was: string; onChange: QuestionInputProps['onChange'] }) {
+  return <Textarea autoFocus disabled={locked} defaultValue={was} rows={6} placeholder={t('Escreva sua resposta com suas palavras…')} onChange={(e) => onChange(e.target.value.trim() ? { type: 'essay', text: e.target.value } : null)} />;
 }

@@ -142,7 +142,7 @@ function Sidebar() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
   const s = stats.data;
   return (
-    <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto md:flex border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
+    <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto md:flex [&>*]:shrink-0 border-r border-ink-700 bg-ink-950 px-3 pb-4 pt-6">
       {/* A logo leva de volta para a tela de início. */}
       <NavLink to="/" aria-label={t('Ir para o início')} title={t('Ir para o início')} className="mb-6 flex items-center gap-2.5 rounded-lg px-3 transition-opacity hover:opacity-80">
         <Logo />
@@ -177,7 +177,7 @@ function Sidebar() {
         </div>
         <ThemeToggle />
         <MusicToggle />
-        {!isTauri && <DownloadLink className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100" />}
+        {!isTauri && <DownloadLink className="flex min-h-8 w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] leading-tight text-ink-300 hover:text-ink-100 [&>svg]:shrink-0" />}
       </div>
     </aside>
   );
@@ -204,8 +204,8 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
 /** Only in the web version: the downloaded app runs offline, faster, and with your own AI. */
 function DownloadLink({ className }: { className: string }) {
   return (
-    <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className={className}>
-      <Download className="size-4" /> {t('Baixar o app (Windows, Mac, Linux, Android)')}
+    <a href={DOWNLOAD_URL} target="_blank" rel="noopener" className={className} title={t('Baixar o app (Windows, Mac, Linux, Android)')}>
+      <Download className="size-4" /> {t('Baixar o app')}
     </a>
   );
 }
@@ -214,7 +214,7 @@ function ThemeToggle() {
   const { resolved, setChoice } = useTheme();
   const dark = resolved === 'dark';
   return (
-    <button type="button" onClick={() => setChoice(dark ? 'light' : 'dark')} className="mt-4 flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
+    <button type="button" onClick={() => setChoice(dark ? 'light' : 'dark')} className="mt-4 flex min-h-8 w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] leading-tight text-ink-300 hover:text-ink-100 [&>svg]:shrink-0">
       {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? t('Usar tema claro') : t('Usar tema escuro')}
     </button>
   );
@@ -224,7 +224,7 @@ function ThemeToggle() {
 function MusicToggle() {
   const { on, toggle } = useMusic();
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={toggle} className="flex h-8 w-full items-center gap-2 rounded-lg text-[13px] text-ink-300 hover:text-ink-100">
+    <button type="button" role="switch" aria-checked={on} onClick={toggle} className="flex min-h-8 w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] leading-tight text-ink-300 hover:text-ink-100 [&>svg]:shrink-0">
       {on ? <Music2 className="size-4 text-brand-400" /> : <VolumeX className="size-4" />} {on ? t('Desligar música lo-fi') : t('Ligar música lo-fi')}
     </button>
   );

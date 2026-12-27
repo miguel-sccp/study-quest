@@ -33,8 +33,8 @@ describe('StudyService', () => {
     const fail = await study.completeLesson(l1, 0.4);
     expect(fail.passed).toBe(false);
     expect(fail.xpGained).toBe(0);
-    await study.completeLesson(l1, 0.9);
-    // Boss needs mastery of c1.
+    await study.completeLesson(l1, 0.75);
+    // Passed, but not with a great score: the boss still needs mastery of c1.
     view = (await study.trackView(tree.track.id))!;
     expect(view.statuses.get('b1')).toBe('locked');
     await repo.saveAnswerOutcome({ attempt: { id: 'a', questionId: 'q1', sessionId: null, context: 'lesson', answer: { type: 'short_answer', text: 'x' }, correct: true, score: 1, timeMs: 1, hintsUsed: 0, createdAt: 'x' }, conceptStates: [{ conceptId: 'c1', mastery: 0.7, stability: 1, dueAt: null, lastReviewAt: null, reps: 1, lapses: 0, distinctCorrect: 2 }], xp: [] });

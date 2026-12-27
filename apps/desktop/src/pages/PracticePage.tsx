@@ -3,7 +3,7 @@ import { ToolsDock } from '../ui/ToolsDock';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
-import { newId, nowIso, XP, type Question } from '@sq/core';
+import { newId, nowIso, reliableQuestions, XP, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -12,7 +12,7 @@ import { usePlan } from '../lib/premium';
 import { PremiumLock } from '../ui/PremiumLock';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 
 /**
  * Practice sessions outside a lesson: unit practice/reinforcement, spaced reviews,
@@ -56,7 +56,7 @@ export function PracticePage({ review }: { review?: boolean }) {
         unitIds = tree?.units.map((u) => u.id) ?? [];
         title = kind === 'final_review' ? t('Revisão geral dos pontos fracos') : t('Prática: {nome}', { nome: tree?.track.title ?? '' });
       }
-      pool = (await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice');
+      pool = reliableQuestions((await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice'));
       const concepts = trackId ? await repo.getTrackConceptStates(trackId) : await repo.getConceptStates();
       // Reviews and reinforcement focus on the weakest concepts.
       if (kind !== 'practice') {
@@ -132,7 +132,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
           <p className="mt-2 text-ink-300">{t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct: Math.round(result.score * 100), correct: result.correct, answered: result.answered })}</p>
           <div className="mt-4 flex justify-center gap-2">
             <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{t('{n} conceito(s) dominado(s)', { n: result.newlyProficient })}</Badge>}
+            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</Badge>}
           </div>
           {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">{t('Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.')}</p>}
           <Button className="mt-6" onClick={back}>{t('Concluir')}</Button>

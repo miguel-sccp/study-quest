@@ -6,7 +6,7 @@ import { isLocalAiKind, TOPIC_GOAL_TITLE, type Lesson } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, useAi } from '../lib/ai';
 import { Button, Modal, Spinner, useToast } from './kit';
-import { fmtNum, t } from '../lib/i18n';
+import { fmtNum, t, tn } from '../lib/i18n';
 
 /**
  * Generates explanations and exercises for a lesson from its own material text.
@@ -34,7 +34,7 @@ export function GenerateLessonButton({ lessonId }: { lessonId: string }) {
       const r = await generateLesson(repo, router, prep.data.ctx);
       const rej = r.generated.rejected.length;
       const n = r.generated.questions.length;
-      toast(rej ? t('Lição gerada com {n} exercício(s) ({rej} descartado(s) na validação) · {provedor}.', { n, rej, provedor: r.providerName }) : t('Lição gerada com {n} exercício(s) · {provedor}.', { n, provedor: r.providerName }));
+      toast(`${tn(n, 'Lição gerada com {n} exercício', 'Lição gerada com {n} exercícios')}${rej ? ` (${tn(rej, '{n} descartado na conferência', '{n} descartados na conferência')})` : ''} · ${t(r.providerName)}`);
       setOpen(false);
       await qc.invalidateQueries();
     } catch (e) {
@@ -72,7 +72,7 @@ export function GenerateLessonButton({ lessonId }: { lessonId: string }) {
             <div className="flex items-start gap-2 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
               <div>
-                {t('Será enviado a')} <b className="text-ink-100">{first!.name}</b> {isLocalAiKind(first!.kind) ? t('({modelo}, no seu computador)', { modelo: first!.model }) : `(${first!.model})`} {chars > 14000 ? t('o texto desta lição ({n} caracteres, limitado a 14.000) e os títulos da trilha e da unidade.', { n: fmtNum(chars) }) : t('o texto desta lição ({n} caracteres) e os títulos da trilha e da unidade.', { n: fmtNum(chars) })}
+                {t('Será enviado para:')} <b className="text-ink-100">{t(first!.name)}</b> {isLocalAiKind(first!.kind) ? t('({modelo}, no seu computador)', { modelo: first!.model }) : `(${first!.model})`} {chars > 14000 ? t('o texto desta lição ({n} caracteres, limitado a 14.000) e os títulos da trilha e da unidade.', { n: fmtNum(chars) }) : t('o texto desta lição ({n} caracteres) e os títulos da trilha e da unidade.', { n: fmtNum(chars) })}
                 {prep.data.providers.length > 1 && <> {t('Se ele falhar, o próximo provedor da lista será usado.')}</>} {t('Nenhum outro dado seu é enviado.')}
               </div>
             </div>
@@ -107,7 +107,7 @@ export function PrepareTopicLesson({ lesson }: { lesson: Lesson }) {
     try {
       const ctx = await lessonGenContext(repo, lesson.id);
       const r = await generateLesson(repo, router, ctx);
-      toast(t('Lição pronta, com {n} exercício(s).', { n: r.generated.questions.length }));
+      toast(tn(r.generated.questions.length, 'Lição pronta, com {n} exercício.', 'Lição pronta, com {n} exercícios.'));
       await qc.invalidateQueries();
     } catch (e) {
       setError(aiErrorText(e));
@@ -132,7 +132,7 @@ export function PrepareTopicLesson({ lesson }: { lesson: Lesson }) {
           <Button size="lg" className="mt-8" loading={busy} onClick={run}><Sparkles className="size-4" /> {busy ? t('Preparando a lição…') : t('Preparar lição')}</Button>
           <p className="mx-auto mt-4 flex max-w-md items-start justify-center gap-2 text-left text-xs text-ink-400">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-400" />
-            <span>{isLocalAiKind(first.kind) ? t('A IA ({nome}, no seu computador) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: first.name }) : t('A IA ({nome}) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: first.name })}</span>
+            <span>{isLocalAiKind(first.kind) ? t('A IA ({nome}, no seu computador) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: t(first.name) }) : t('A IA ({nome}) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: t(first.name) })}</span>
           </p>
         </>
       )}

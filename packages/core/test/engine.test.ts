@@ -99,8 +99,8 @@ describe('progression', () => {
     const s = computeLessonStatuses(units, new Map([done('a', 0.5)]), new Map());
     expect(s.get('b')).toBe('locked');
   });
-  it('boss requires mastery, next unit requires boss', () => {
-    const p = new Map([done('a', 0.9), done('b', 0.9)]);
+  it('boss requires mastery (or a great score), next unit requires boss', () => {
+    const p = new Map([done('a', 0.75), done('b', 0.75)]);
     const weak = new Map([['c1', { ...base(), mastery: 0.3 }]]);
     expect(computeLessonStatuses(units, p, weak).get('boss1')).toBe('locked');
     const strong = new Map([['c1', { ...base(), mastery: 0.7 }]]);

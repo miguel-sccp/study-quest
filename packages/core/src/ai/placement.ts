@@ -1,7 +1,7 @@
 import { cleanMd } from './generate';
 import { tidyMath } from './mathText';
 import type { AiRequest } from './types';
-import type { TopicLevel } from './topic';
+import { TOPIC_MAX_CHARS, type TopicLevel } from './topic';
 
 // ── "Deixa a IA decidir": teste rápido de nível antes de montar a trilha ─────
 // Um pedido de IA gera ~5 questões de múltipla escolha, da mais fácil à mais difícil. O aluno responde
@@ -27,14 +27,15 @@ export interface PlacementQuestion {
 export function buildPlacementRequest(input: PlacementInput): AiRequest {
   const system = [
     'Você é um professor experiente do ensino brasileiro que faz testes rápidos de nivelamento.',
-    `Crie exatamente ${PLACEMENT_QUESTIONS} questões curtas de múltipla escolha sobre o tema, em ordem de dificuldade: a 1ª bem fácil (iniciante), as do meio de nível médio e a última difícil (nível de vestibular concorrido).`,
+    `Crie exatamente ${PLACEMENT_QUESTIONS} questões curtas de múltipla escolha sobre o tema, com "difficulty" 1, 2, 3, 4 e 5, nesta ordem: 1 = definição básica; 2 = aplicação direta; 3 = juntar duas ideias ou fazer uma conta com mais de um passo; 4 = questão de ENEM; 5 = vestibular concorrido, com uma pegadinha de verdade.`,
+    'As de nível 3 a 5 não podem ser resolvidas só por decorar a definição.',
     'Cada questão tem 4 alternativas curtas e só uma correta. Confira cada conta e cada resposta antes de responder. Varie a posição da alternativa correta.',
     'Escreva em português do Brasil. Prefira contas em texto simples (ex.: x² + 2x = 0); se precisar de fórmula, use $...$. Sem HTML, sem links, sem imagens.',
-    'Se o tema não for de estudo ou não fizer sentido, ainda assim responda com o JSON, usando o tema educativo mais próximo.',
+    'Se o tema for só letras aleatórias, figurinhas ou algo que não dá para estudar, responda apenas {"valid": false}. Erro de digitação ou tema incomum, mas que faz sentido, é válido.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
   const user = `MATÉRIA: ${input.subject.slice(0, 80)}
-TEMA: ${input.topic.slice(0, 160)}${input.focus?.trim() ? `\nFOCO DO ESTUDANTE: ${input.focus.trim().slice(0, 300)}` : ''}
+TEMA: ${input.topic.slice(0, TOPIC_MAX_CHARS)}${input.focus?.trim() ? `\nFOCO DO ESTUDANTE: ${input.focus.trim().slice(0, 300)}` : ''}
 
 Gere um JSON com este formato:
 {
@@ -124,4 +125,18 @@ export function placementLevel(correct: number, total: number = PLACEMENT_QUESTI
   if (r < 0.4) return 'beginner';
   if (r < 0.8) return 'advanced';
   return 'expert';
+}
+
+/**
+ * Nível pelo que a pessoa acertou, não só por quantas: quem acerta só as fáceis e diz "não sei" nas
+ * outras começa como iniciante. Avançado pede ao menos uma questão média ou difícil certa, e super
+ * avançado pede uma das duas mais difíceis.
+ */
+export function placementResult(questions: PlacementQuestion[], answers: (number | null | undefined)[]): TopicLevel {
+  const right = questions.filter((q, i) => answers[i] === q.correctIndex);
+  const level = placementLevel(right.length, questions.length);
+  const hardest = Math.max(...right.map((q) => q.difficulty), 0);
+  if (level === 'expert') return hardest >= 4 ? 'expert' : hardest >= 3 ? 'advanced' : 'beginner';
+  if (level === 'advanced') return hardest >= 3 ? 'advanced' : 'beginner';
+  return level;
 }

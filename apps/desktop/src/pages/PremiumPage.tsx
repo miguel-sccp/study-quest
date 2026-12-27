@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { BarChart3, CalendarRange, Check, ClipboardCheck, ClipboardList, Crown, RotateCcw, PenLine, Volume2, Infinity as InfinityIcon, KeyRound, Lock, Palette, Smile, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../lib/app';
+import { AI_MOCK_FOR_EVERYONE } from '../lib/enem';
 import { computeInsights, type Insights } from '../lib/insights';
 import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
 import { useSession } from '../lib/cloud';
@@ -14,7 +15,8 @@ const BENEFITS = [
   { icon: KeyRound, title: tk('Sua própria IA, sem limite'), text: tk('Use sua chave do Groq ou o Ollama e o LM Studio no computador.') },
   { icon: BarChart3, title: tk('Estatísticas avançadas'), text: tk('Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.') },
   { icon: PenLine, title: tk('Redação ENEM ilimitada'), text: tk('Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.') },
-  { icon: ClipboardCheck, title: tk('Simulados ENEM ilimitados'), text: tk('Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.') },
+  // Só promete o simulado criado pela IA quando ele estiver liberado (lib/enem.ts).
+  ...(AI_MOCK_FOR_EVERYONE ? [{ icon: ClipboardCheck, title: tk('Simulados ENEM ilimitados'), text: tk('Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.') }] : []),
   { icon: ClipboardList, title: tk('Simulado completo'), text: tk('Todas as questões de provas reais das áreas escolhidas, até 45 por área, como no ENEM.') },
   { icon: RotateCcw, title: tk('Revisão dos erros'), text: tk('As questões que você errou voltam depois de alguns dias, até você acertar.') },
   { icon: CalendarRange, title: tk('Relatório do mês'), text: tk('A matéria em que você mais errou no mês e a comparação com o mês passado.') },
@@ -77,7 +79,7 @@ export function PremiumPage() {
           <Card key={b.title} className="flex gap-4 p-4">
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-500"><b.icon className="size-5" /></div>
             <div>
-              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
+              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: plan === 'professor' ? DAILY_LIMIT.professor : DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
               <p className="text-sm text-ink-400">{t(b.text, { free: DAILY_LIMIT.free })}</p>
             </div>
           </Card>

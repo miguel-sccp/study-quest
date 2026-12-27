@@ -22,7 +22,10 @@ import {
   type LessonGenContext,
   type Question,
   type Repo,
+  type TutorTurn,
   TOPIC_GOAL_TITLE,
+  TOPIC_MUST_TITLE,
+  looksLikeNonsense,
   buildTopicOutlineRequest,
   parseTopicOutline,
   type TopicInput,
@@ -192,6 +195,7 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
     if (tree && !tree.track.materialId) {
       const subject = (await repo.listSubjects()).find((x) => x.id === tree.track.subjectId);
       const goal = lesson.sections.find((s) => s.title === TOPIC_GOAL_TITLE)?.body ?? '';
+      const must = (lesson.sections.find((s) => s.title === TOPIC_MUST_TITLE)?.body ?? '').split(';').map((x) => x.trim()).filter(Boolean);
       return {
         trackId: unit.trackId,
         trackTitle: tree.track.title,
@@ -202,7 +206,7 @@ export async function lessonGenContext(repo: Repo, lessonId: string): Promise<Le
         pages: [],
         existingConcepts: tree.concepts.filter((c) => c.unitId === unit.id),
         level: topicLevelFromDescription(tree.track.description),
-        topic: { subject: subject?.name ?? '', goal, focus: topicFocusFromDescription(tree.track.description) },
+        topic: { subject: subject?.name ?? '', goal, focus: topicFocusFromDescription(tree.track.description), ...(must.length ? { must } : {}) },
       };
     }
     throw new Error('Esta lição não tem texto do material para servir de base.');
@@ -229,7 +233,7 @@ export async function generateLesson(repo: Repo, router: AiRouter, ctx: LessonGe
     // requestFor roda logo antes de cada provedor: guarda se o pedido foi o curto (IA no computador).
     let isCompact = false;
     return router.chat('lesson', full, {
-      parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx, { compact: isCompact }),
+      parse: (r) => parseGeneratedLesson(extractJson(r.text), ctx, { compact: isCompact, lenient: !!retryProblems }),
       requestFor: (p) => ((isCompact = isLocalAiKind(p.kind)) ? compact : full),
     });
   };
@@ -257,20 +261,39 @@ function problemsFrom(e: AiError): string[] {
   return out.length ? [...new Set(out)].slice(0, 3) : ['a resposta não era uma lição completa em JSON válido'];
 }
 
-export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): Promise<string> {
+export async function explainMistake(router: AiRouter, opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; history?: TutorTurn[]; followUp?: string }): Promise<string> {
   const r = await router.chat('tutor', inUserLang(buildTutorRequest(opts), 'Termos técnicos podem aparecer também em português entre parênteses.'));
   return r.text.replace(/<\/?[a-z][^>]*>/gi, '');
 }
 
+/** Tema que não dá para estudar ("asdfgh"): para antes de gastar um pedido de IA ou de criar uma trilha qualquer. */
+export class TopicNotUnderstoodError extends Error {
+  constructor() {
+    super(t('Não entendi esse tema. Escreva o assunto que você quer estudar, por exemplo "Revolução Francesa" ou "Frações".'));
+  }
+}
+function checkTopic(topic: string) {
+  if (looksLikeNonsense(topic)) throw new TopicNotUnderstoodError();
+}
+
 /** Estudar por matéria e tema: a IA monta o sumário (unidades e lições); as lições são geradas ao abrir. */
 export async function outlineTopic(router: AiRouter, input: TopicInput): Promise<{ outline: TopicOutline; providerName: string }> {
+  checkTopic(input.topic);
   const req = inUserLang(buildTopicOutlineRequest(input), 'Os títulos das unidades e lições também vão nesse idioma.');
   const res = await router.chat('outline', req, { parse: (r) => parseTopicOutline(extractJson(r.text), input) });
+  if (res.value.invalid) throw new TopicNotUnderstoodError();
   return { outline: res.value, providerName: res.providerName };
 }
 
 /** "Deixa a IA decidir": 1 pedido de IA com ~5 questões de múltipla escolha para achar o nível. */
 export async function placementTest(router: AiRouter, input: PlacementInput): Promise<PlacementQuestion[]> {
-  const res = await router.chat('placement', inUserLang(buildPlacementRequest(input)), { parse: (r) => parsePlacementTest(extractJson(r.text), { rng: Math.random }) });
+  checkTopic(input.topic);
+  const res = await router.chat('placement', inUserLang(buildPlacementRequest(input)), {
+    parse: (r) => {
+      const raw = extractJson(r.text);
+      return (raw as { valid?: unknown }).valid === false ? null : parsePlacementTest(raw, { rng: Math.random });
+    },
+  });
+  if (!res.value) throw new TopicNotUnderstoodError();
   return res.value;
 }

@@ -4,16 +4,17 @@ import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, LogOut, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
+import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
+import { AccountActions } from './AccountActions';
 import { SUBJECT_COLORS } from './Library';
 import { TEACHER_SEES } from '../lib/teacher';
 import { StudentBoard, useClassBoard } from './TeacherPlanSections';
 import { useStartClassExam } from '../ui/useStartClassExam';
 import {
-  cloudConfigured, createClass, deleteAccount, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
-  myProfile, publishTrack, removeMember, signIn, signOut, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
+  cloudConfigured, createClass, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
+  myProfile, publishTrack, removeMember, signIn, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, useToast } from '../ui/kit';
 import { fmtDate, t, tn } from '../lib/i18n';
 
@@ -131,8 +132,6 @@ function Classes() {
     mutationFn: () => createClass(newName),
     onSuccess: (c) => { setNewName(''); refresh(); toast(t('Turma criada. Código: {codigo}', { codigo: c.code ?? '' })); },
   });
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const del = useMutation({ mutationFn: deleteAccount, onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }) });
 
   const mine = (classes.data ?? []).filter((c) => c.mine);
   const joined = (classes.data ?? []).filter((c) => !c.mine);
@@ -176,23 +175,7 @@ function Classes() {
         </section>
       )}
 
-      <Card className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1 text-sm">
-          <div className="font-medium">{profile.data?.displayName || '…'}</div>
-          <div className="text-ink-400">{t('Conta das turmas')}</div>
-        </div>
-        <Button variant="secondary" size="sm" onClick={() => signOut()}><LogOut className="size-4" /> {t('Sair')}</Button>
-        <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>{t('Excluir conta')}</Button>
-      </Card>
-      <Modal
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title={t('Excluir sua conta?')}
-        footer={<><Button variant="secondary" onClick={() => setConfirmDelete(false)}>{t('Cancelar')}</Button><Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>{t('Excluir para sempre')}</Button></>}
-      >
-        <p className="text-sm text-ink-300">{t('Apaga do servidor seu nome, e-mail, as turmas que você criou e as trilhas publicadas nelas. As trilhas e o progresso guardados neste aparelho continuam aqui.')}</p>
-        {del.error && <div className="mt-3"><ErrorBox error={del.error} /></div>}
-      </Modal>
+      <AccountActions name={profile.data?.displayName} />
     </div>
   );
 }

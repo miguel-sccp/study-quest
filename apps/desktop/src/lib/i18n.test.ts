@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS } from '@sq/core';
 import { checkLocale, extractKeys } from '../../scripts/i18n-extract.mjs';
 import { fmtDate, fmtNum, setDictForTests, systemLang, t, tn } from './i18n';
 
@@ -27,6 +28,11 @@ describe('i18n', () => {
     expect(systemLang(['es-MX', 'en'])).toBe('es');
     expect(systemLang(['fr-FR', 'pt-PT'])).toBe('pt');
     expect(systemLang(['ja'])).toBeNull();
+  });
+
+  it('as conquistas (que vêm do core) também têm tradução', () => {
+    const keys = new Set(extractKeys());
+    for (const a of ACHIEVEMENTS) for (const text of [a.title, a.description]) expect(keys).toContain(text);
   });
 
   it('os dicionários têm todas as frases da interface, com as mesmas {variáveis}', () => {

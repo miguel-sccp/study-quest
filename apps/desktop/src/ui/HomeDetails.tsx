@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Crown, Lock, Trophy } from 'lucide-react';
-import { addDaysKey, fmtMin, localDayKey, type DateOnly } from '@sq/core';
+import { addDaysKey, fmtMin, localDayKey, type DateOnly, studiedDays } from '@sq/core';
 import { useApp } from '../lib/app';
 import {
   CAT_COLOR_LABEL, addMonths, bestFireStreak, catProgress, loadTodayDetail, monthGoalPace, monthMinutes, monthWeeks, weekSummary, type DetailRow,
@@ -102,7 +102,7 @@ function Bars({ items, goal, unit, every = 1 }: { items: { date: DateOnly; value
 // ── Ofensiva ────────────────────────────────────────────────────────────────
 function FireDetail({ stats }: { stats: HomeDetailStats }) {
   const today = localDayKey(new Date());
-  const studied = useMemo(() => new Set([...stats.minutesByDay].filter(([, m]) => m >= 1).map(([d]) => d)), [stats.minutesByDay]);
+  const studied = useMemo(() => studiedDays(stats.minutesByDay), [stats.minutesByDay]);
   const best = Math.max(stats.fire.count, bestFireStreak(studied, today, new Set(stats.restWeekdays)));
   const thisMonth = today.slice(0, 7);
   const firstMonth = [...studied].sort()[0]?.slice(0, 7) ?? thisMonth;

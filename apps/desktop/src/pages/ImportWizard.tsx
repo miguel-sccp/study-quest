@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronRight, FileUp, Merge, ShieldCheck, Trash2 } from 'lucide-react';
-import { newId, nowIso, type Material } from '@sq/core';
+import { fmtMin, newId, nowIso, type Material } from '@sq/core';
 import {
   ACCEPTED_EXTENSIONS,
   buildDraftStructure,
@@ -18,7 +18,7 @@ import { useInvalidate, useSubjects } from '../lib/queries';
 import { SUBJECT_COLORS } from './Library';
 import { Badge, Button, Card, ErrorBox, Field, Input, Progress, Select, cx, useToast } from '../ui/kit';
 import { Markdown } from '../ui/Markdown';
-import { fmtNum, t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 
 type Step = 'pick' | 'processing' | 'review';
 
@@ -220,11 +220,11 @@ function StructureReview(props: {
             <Input value={props.title} onChange={(e) => props.setTitle(e.target.value)} />
           </Field>
           <div className="flex gap-2 pb-1 text-xs">
-            <Badge>{t('{n} página(s)', { n: props.extraction.pageCount })}</Badge>
-            <Badge>{t('{n} palavras', { n: fmtNum(draft.stats.words) })}</Badge>
-            <Badge tone="brand">{t('{n} definições', { n: draft.stats.definitions })}</Badge>
-            <Badge tone="info">{t('{n} fórmulas', { n: draft.stats.formulas })}</Badge>
-            <Badge tone="xp">{t('≈ {h} h de estudo', { h: Math.round(totalMin / 6) / 10 })}</Badge>
+            <Badge>{tn(props.extraction.pageCount, '{n} página', '{n} páginas')}</Badge>
+            <Badge>{tn(draft.stats.words, '{n} palavra', '{n} palavras')}</Badge>
+            <Badge tone="brand">{tn(draft.stats.definitions, '{n} definição', '{n} definições')}</Badge>
+            <Badge tone="info">{tn(draft.stats.formulas, '{n} fórmula', '{n} fórmulas')}</Badge>
+            <Badge tone="xp">{t('cerca de {tempo} de estudo', { tempo: fmtMin(totalMin) })}</Badge>
           </div>
         </div>
       </Card>
@@ -250,7 +250,7 @@ function StructureReview(props: {
                 <button aria-label={t('Expandir')} onClick={() => setOpen(open === u.key ? null : u.key)} className="text-ink-400">{open === u.key ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</button>
                 <span className="w-7 shrink-0 text-sm font-semibold text-ink-400">{i + 1}.</span>
                 <input aria-label={t('Título da unidade')} className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 font-semibold hover:bg-ink-800 focus:bg-ink-800 focus:outline-none" value={u.title} onChange={(e) => update(draft.units.map((x) => (x.key === u.key ? { ...x, title: e.target.value } : x)))} />
-                <span className="hidden text-xs text-ink-400 md:inline">{t('p. {paginas}', { paginas: `${u.pageFrom}${u.pageTo !== u.pageFrom ? `–${u.pageTo}` : ''}` })} · {t('{n} lição(ões)', { n: u.lessons.length })} · {t('{n} min', { n: u.lessons.reduce((s, l) => s + l.estMinutes, 0) })}</span>
+                <span className="hidden text-xs text-ink-400 md:inline">{t('p. {paginas}', { paginas: `${u.pageFrom}${u.pageTo !== u.pageFrom ? `–${u.pageTo}` : ''}` })} · {tn(u.lessons.length, '{n} lição', '{n} lições')} · {t('{n} min', { n: u.lessons.reduce((s, l) => s + l.estMinutes, 0) })}</span>
                 <DifficultyPicker value={u.difficulty} onChange={(d) => update(draft.units.map((x) => (x.key === u.key ? { ...x, difficulty: d } : x)))} />
                 <IconBtn label={t('Subir')} onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
                 <IconBtn label={t('Descer')} onClick={() => move(i, 1)} disabled={i === draft.units.length - 1}><ArrowDown className="size-4" /></IconBtn>

@@ -3,7 +3,7 @@ import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Sparkles, Target, XCircle, Zap } from 'lucide-react';
-import { blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, grade, tidyMath, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
+import { blankPrompt, blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, explanationOf, grade, latexToReadable, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { studyLink } from '../lib/studyLink';
 import { useAchievementCheck } from '../lib/achievements';
@@ -11,7 +11,7 @@ import { useStudyTimer } from '../lib/useStudyTimer';
 import { QuestionInput } from '../ui/questions';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
-import { Markdown } from '../ui/Markdown';
+import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Modal, Progress, Spinner, cx } from '../ui/kit';
 import type { MockConfig, MockResult } from './ExamsPage';
 import { coreText } from '../lib/coreText';
@@ -150,7 +150,7 @@ function MockRunner({ data }: { data: Data }) {
           <span>{t('Questão {n} de {total}', { n: idx + 1, total: questions.length })}</span>
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source="mock_exam" onReplaced={replaceQuestion} />
         </div>
-        <QuestionInput key={`${q.id}:${version}`} q={q} locked={false} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
+        <QuestionInput key={`${q.id}:${version}`} q={q} locked={false} initial={answers[q.id]} onChange={(a) => setAnswers((s) => ({ ...s, [q.id]: a }))} />
         {q.type === 'essay' && <p className="mt-2 text-xs text-ink-400">{t('Questões dissertativas não entram na nota automática.')}</p>}
       </div>
       <div className="sticky bottom-0 border-t border-ink-700 bg-ink-900 px-6 py-4">
@@ -238,11 +238,11 @@ function MockReport({ data }: { data: Data }) {
                 {!a && <Badge>{t('em branco')}</Badge>}
               </summary>
               <div className="mt-3 space-y-2 border-t border-ink-700 pt-3 text-sm">
-                <Markdown>{tidyMath(q.prompt)}</Markdown>
+                <Markdown>{q.type === 'fill_blank' ? blankPrompt(q.prompt, q.template) || t('Complete:') : q.prompt}</Markdown>
                 {q.type === 'fill_blank' && <Markdown className="text-ink-200">{blankTemplateToMarkdown(q.template, q.blanks.length)}</Markdown>}
-                <div><b>{t('Resposta esperada:')}</b> <span className="whitespace-pre-line">{expectedAnswerText(q)}</span></div>
-                {g?.feedback.map((f, k) => <p key={k} className="text-ink-300">{coreText(f)}</p>)}
-                {q.explanation && <Markdown className="text-ink-300">{q.explanation}</Markdown>}
+                <div><b>{t('Resposta esperada:')}</b> <Markdown className="inline text-sm [&_p:only-child]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></div>
+                {g?.feedback.map((f, k) => <InlineMd key={k}>{coreText(f)}</InlineMd>)}
+                {explanationOf(q) && <Markdown className="text-ink-300">{explanationOf(q)}</Markdown>}
                 {q.sourceRefs[0]?.page && <p className="text-xs text-ink-400">{t('Fonte: material, p. {pagina}', { pagina: q.sourceRefs[0].page })}</p>}
               </div>
             </details>
@@ -256,7 +256,7 @@ function MockReport({ data }: { data: Data }) {
 /** One-line summary for the correction list (fill-in-the-blank prompts are generic, so show the sentence). */
 function questionSummary(q: Question): string {
   if (q.type === 'fill_blank') return blankTemplateToPlain(q.template, q.blanks.length).replace(/[*`#]/g, '').slice(0, 160);
-  return q.prompt.replace(/[*_$`#]/g, '').slice(0, 160);
+  return (/[\\$]/.test(q.prompt) ? latexToReadable(q.prompt.replace(/(?<!\\)\$/g, '')) : q.prompt.replace(/[*_`#]/g, '')).slice(0, 160);
 }
 
 function fmtClock(ms: number) {

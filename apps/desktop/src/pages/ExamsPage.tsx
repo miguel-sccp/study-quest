@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ClipboardList, Pencil, Plus, Sparkles, Timer, Trash2 } from 'lucide-react';
-import { diffDays, localDayKey, newId, nowIso, type Question } from '@sq/core';
+import { CalendarCheck, ClipboardCheck, ClipboardList, Pencil, Plus, Sparkles, Timer, Trash2 } from 'lucide-react';
+import { diffDays, ENEM_AREAS, localDayKey, newId, nowIso, reliableQuestions, type Question } from '@sq/core';
 import type { Exam, MockExamRecord } from '@sq/core';
 import { useApp } from '../lib/app';
 import { studyLink } from '../lib/studyLink';
+import { enemScore, useEnemMocks, type EnemMockRecord } from '../lib/enem';
 import { useSubjects, useTracks } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, SectionTitle, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { fmtDate } from './PlanPage';
@@ -36,6 +37,8 @@ export function ExamsPage() {
   const [params, setParams] = useSearchParams();
   const exams = useQuery({ queryKey: ['exams'], queryFn: () => repo.listExams() });
   const mocks = useQuery({ queryKey: ['mocks'], queryFn: () => repo.listMockExams() });
+  // Os simulados do ENEM ficam em outra tela, mas o histórico é um só.
+  const enem = useEnemMocks(repo);
   const [editExam, setEditExam] = useState<Exam | 'new' | null>(null);
   const [newMock, setNewMock] = useState(false);
   const [studyFor, setStudyFor] = useState<Exam | null>(null);
@@ -45,6 +48,7 @@ export function ExamsPage() {
   const today = localDayKey(new Date());
   if (exams.isLoading || mocks.isLoading) return <div className="p-8"><Spinner /></div>;
   const upcoming = (exams.data ?? []).filter((e) => e.date >= today);
+  const history = [...(mocks.data ?? []).map((m) => ({ at: m.createdAt, m })), ...(enem.data ?? []).map((x) => ({ at: x.createdAt, enem: x }))].sort((a, b) => b.at.localeCompare(a.at));
   const pastExams = (exams.data ?? []).filter((e) => e.date < today);
 
   return (
@@ -54,7 +58,8 @@ export function ExamsPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t('Provas e simulados')}</h1>
           <p className="text-sm text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
           <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> {t('Nova prova')}</Button>
           <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> {t('Novo simulado')}</Button>
         </div>
@@ -77,9 +82,9 @@ export function ExamsPage() {
         </div>
         <div>
           <SectionTitle>{t('Histórico de simulados')}</SectionTitle>
-          {(mocks.data ?? []).length === 0 ? <Empty title={t('Nenhum simulado ainda')}>{t('Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.')}</Empty> : (
+          {history.length === 0 ? <Empty title={t('Nenhum simulado ainda')}>{t('Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.')}</Empty> : (
             <div className="space-y-2">
-              {mocks.data!.map((m) => <MockRow key={m.id} m={m} />)}
+              {history.map((h) => ('m' in h ? <MockRow key={h.m.id} m={h.m} /> : <EnemRow key={h.enem.id} m={h.enem} />))}
             </div>
           )}
         </div>
@@ -121,6 +126,22 @@ function MockRow({ m }: { m: MockExamRecord }) {
           <div className="text-xs text-ink-400">{fmtDay(m.createdAt)} · {t('{n} questões', { n: m.questionIds.length })}{cfg.timeLimitMin ? ' · ' + t('{n} min', { n: cfg.timeLimitMin }) : ''}</div>
         </div>
         {r ? <Badge tone={r.score * 100 >= cfg.targetPct ? 'brand' : 'danger'}>{t('{pct}% (meta {meta}%)', { pct: Math.round(r.score * 100), meta: cfg.targetPct })}</Badge> : <Badge tone="info">{t('não concluído')}</Badge>}
+      </Card>
+    </Link>
+  );
+}
+
+/** Simulado ENEM no mesmo histórico: abre a correção (ou continua) na tela do ENEM. */
+function EnemRow({ m }: { m: EnemMockRecord }) {
+  const s = enemScore(m);
+  return (
+    <Link to="/enem" state={{ openMockId: m.id }} className="block">
+      <Card className="flex items-center gap-3 p-4 hover:border-ink-500">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold">{t('Simulado ENEM')}{m.title ? ` · ${m.title}` : ''}</div>
+          <div className="truncate text-xs text-ink-400">{fmtDay(m.createdAt)} · {t('{n} questões', { n: m.questions.length })} · {m.areas.map((a) => t(ENEM_AREAS.find((x) => x.id === a)!.label)).join(', ')}</div>
+        </div>
+        {m.finishedAt ? <Badge tone={s.pct >= 60 ? 'brand' : 'danger'}>{t('{certas} de {total}', { certas: s.right, total: s.total })}</Badge> : <Badge tone="info">{t('não concluído')}</Badge>}
       </Card>
     </Link>
   );
@@ -236,7 +257,7 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
       if (exam?.unitIds.length) unitIds = exam.unitIds;
       else for (const tid of trackIds) unitIds.push(...((await repo.getTrackTree(tid))?.units.map((u) => u.id) ?? []));
       if (!unitIds.length) throw new Error(t('Escolha ao menos uma trilha.'));
-      let pool = (await repo.getQuestionsForUnits(unitIds)).filter((q) => q.type !== 'essay');
+      let pool = reliableQuestions((await repo.getQuestionsForUnits(unitIds)).filter((q) => q.type !== 'essay'));
       if (difficulty !== 'any') {
         const ok = (q: Question) => (difficulty === 'easy' ? q.difficulty <= 2 : difficulty === 'medium' ? q.difficulty === 3 : q.difficulty >= 4);
         const filtered = pool.filter(ok);

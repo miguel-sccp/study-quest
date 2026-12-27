@@ -1,5 +1,6 @@
 import type { Answer, GradeResult, Question } from '../domain/types';
-import { matchText, normalizeText, parseNumber } from './text';
+import { hasKeyword, matchAnswer, nameFits, pureNumber, splitAssignment, unifySymbols } from './answerText';
+import { parseNumber } from './text';
 
 /**
  * Deterministic, offline grading of every objective question type.
@@ -32,40 +33,49 @@ export function grade(q: Question, a: Answer): GradeResult {
     case 'fill_blank': {
       const ans = a as Extract<Answer, { type: 'fill_blank' }>;
       const feedback: string[] = [];
+      const retryFeedback: string[] = [];
+      const context = `${q.prompt} ${q.template}`;
       let points = 0;
       q.blanks.forEach((b, i) => {
-        const r = matchText(ans.values[i] ?? '', b.accepted, q.caseSensitive);
-        if (r.match === 'exact') points += 1;
-        else if (r.match === 'typo') {
-          points += 1;
-          feedback.push(`Lacuna ${i + 1}: aceita, mas a grafia correta é "${r.expected}".`);
-        } else feedback.push(`Lacuna ${i + 1}: esperado "${b.accepted[0]}".`);
+        const r = matchAnswer(ans.values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
+        if (r.match === 'none') {
+          feedback.push(`Lacuna ${i + 1}: esperado "${b.accepted[0]}".`);
+          if (q.blanks.length > 1) retryFeedback.push(`Confira a lacuna ${i + 1}.`);
+          return;
+        }
+        points += 1;
+        if (r.match === 'typo') {
+          const note = `Lacuna ${i + 1}: aceita, mas a grafia correta é "${r.expected}".`;
+          feedback.push(note);
+          retryFeedback.push(note);
+        }
       });
       const score = q.blanks.length ? points / q.blanks.length : 0;
-      return { correct: score === 1, score, feedback };
+      return { correct: score === 1, score, feedback, retryFeedback };
     }
     case 'short_answer': {
       const ans = a as Extract<Answer, { type: 'short_answer' }>;
-      const r = matchText(ans.text, q.accepted, q.caseSensitive);
+      const r = matchAnswer(ans.text, q.accepted, { caseSensitive: q.caseSensitive, context: `${q.context ?? ''} ${q.prompt}` });
       if (r.match === 'exact') return { correct: true, score: 1, feedback: [] };
       if (r.match === 'typo')
         return { correct: true, score: 1, feedback: [`Correto! Atenção à grafia: "${r.expected}".`] };
-      if (q.requiredKeywords?.length) {
-        const g = normalizeText(ans.text);
-        const missing = q.requiredKeywords.filter((k) => !g.includes(normalizeText(k)));
+      // Palavras-chave servem para resposta em frase; se a resposta é um número, só o número certo vale.
+      if (q.requiredKeywords?.length && !pureNumber(splitAssignment(q.accepted[0] ?? '')?.value ?? q.accepted[0] ?? '')) {
+        const missing = q.requiredKeywords.filter((k) => !hasKeyword(ans.text, k));
         if (missing.length === 0) return { correct: true, score: 1, feedback: [] };
         const score = 1 - missing.length / q.requiredKeywords.length;
         return {
           correct: false,
           score: Math.round(score * 100) / 100,
           feedback: [`Faltou mencionar: ${missing.join(', ')}.`],
+          retryFeedback: [score > 0 ? 'Você está no caminho, mas falta uma ideia importante na resposta.' : 'Ainda falta a ideia principal da resposta.'],
         };
       }
       return { correct: false, score: 0, feedback: [] };
     }
     case 'numeric': {
       const ans = a as Extract<Answer, { type: 'numeric' }>;
-      const candidates = numberCandidates(ans.text);
+      const candidates = numberCandidates(ans.text, q.prompt);
       if (!candidates.length)
         return { correct: false, score: 0, feedback: ['Não entendi o número digitado. Use, por exemplo, 3,5 ou 7/2.'] };
       const tol = Math.max(q.tolerance ?? 0, Math.abs(q.answer) * (q.relTolerance ?? 0), 1e-9);
@@ -107,7 +117,7 @@ export function grade(q: Question, a: Answer): GradeResult {
         else feedback.push(`"${p.left}" corresponde a "${p.right}".`);
       });
       const score = q.pairs.length ? hits / q.pairs.length : 0;
-      return { correct: score === 1, score, feedback };
+      return { correct: score === 1, score, feedback, retryFeedback: score === 1 ? [] : [`${hits} de ${q.pairs.length} pares estão certos.`] };
     }
     case 'find_error': {
       const ans = a as Extract<Answer, { type: 'find_error' }>;
@@ -128,8 +138,11 @@ export function grade(q: Question, a: Answer): GradeResult {
 }
 
 /** Accepts both readings of ambiguous inputs such as "1.234" (pt-BR thousands vs. decimal point). */
-function numberCandidates(text: string): number[] {
+function numberCandidates(raw: string, context: string): number[] {
   const out: number[] = [];
+  // "c = -8" ou "x = 2,5": vale o número, se a letra é a da pergunta.
+  const named = splitAssignment(raw);
+  const text = named && nameFits(named.name, context) ? named.value : unifySymbols(raw);
   const v = parseNumber(text);
   if (v !== null) out.push(v);
   const t = text.trim();

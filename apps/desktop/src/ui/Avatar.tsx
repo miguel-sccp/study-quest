@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { studiedDays } from '@sq/core';
 import { avatarFor, frameFor, type FrameUnlocks } from '../lib/avatar';
 import { useApp } from '../lib/app';
 import { usePlan } from '../lib/premium';
@@ -17,7 +18,7 @@ export function useFrameUnlocks(): FrameUnlocks {
   const badges = useBadges();
   const titles = useTitles();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
-  const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
+  const studyDays = stats.data ? studiedDays(stats.data.minutesByDay).size : 0;
   return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner, teacher: plan === 'professor', special: !!titles.data?.special };
 }
 

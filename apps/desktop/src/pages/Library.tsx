@@ -5,7 +5,7 @@ import { BookOpen, FileText, FolderPlus, Pencil, Sparkles, Trash2, Upload } from
 import { useApp } from '../lib/app';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Spinner, useToast } from '../ui/kit';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 
 /** Frase traduzida com partes em negrito: cada {nome} da frase vira <b>{partes.nome}</b>. */
 function boldParts(s: string, parts: Record<string, React.ReactNode>) {
@@ -94,7 +94,7 @@ export function Library() {
                           <FileText className="size-4 shrink-0 text-ink-400" />
                           <span className="flex-1 truncate text-sm" title={m.fileName}>{m.title}</span>
                           <span className="text-xs text-ink-500">{t('{n} p.', { n: m.pageCount })}</span>
-                          {m.warnings.length > 0 && <Badge tone="xp" className="cursor-help" >{t('{n} aviso(s)', { n: m.warnings.length })}</Badge>}
+                          {m.warnings.length > 0 && <Badge tone="xp" className="cursor-help" >{tn(m.warnings.length, '{n} aviso', '{n} avisos')}</Badge>}
                           <button aria-label={t('Excluir material')} className="p-1 text-ink-500 hover:text-danger-400" onClick={() => setConfirm({ kind: 'material', id: m.id, name: m.title })}><Trash2 className="size-3.5" /></button>
                         </li>
                       ))}
