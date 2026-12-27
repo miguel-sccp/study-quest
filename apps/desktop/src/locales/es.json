@@ -1912,7 +1912,6 @@
  "Conferindo os gabaritos…": "Revisando las respuestas correctas…",
  "Confira a lacuna {a}.": "Revisa el espacio {a}.",
  "Conta do Study Quest": "Cuenta de Study Quest",
- "Criadas pela IA (em teste)": "Creadas por la IA (en prueba)",
  "Cumpra a meta diária 30 dias seguidos.": "Cumple la meta diaria 30 días seguidos.",
  "Cumpra a meta diária 7 dias seguidos.": "Cumple la meta diaria 7 días seguidos.",
  "Domine 10 conceitos (acertos consistentes em formas diferentes).": "Domina 10 conceptos (aciertos constantes en formas distintas).",
@@ -1952,15 +1951,12 @@
  "Ritmo de estudo": "Ritmo de estudio",
  "Será enviado para:": "Se enviará a:",
  "Simulados ENEM": "Simulacros del ENEM",
- "Só a equipe vê. Até {n} por área, cada uma resolvida duas vezes pela IA. Confira o gabarito antes de liberar para todos.": "Solo el equipo lo ve. Hasta {n} por área, cada una resuelta dos veces por la IA. Revisa las respuestas antes de liberarlo para todos.",
- "Só a equipe vê. Confira o gabarito antes de passar para a turma.": "Solo el equipo lo ve. Revisa las respuestas antes de asignarlo a la clase.",
  "Sua conta": "Tu cuenta",
  "Sua resposta": "Tu respuesta",
  "Suas respostas": "Tus respuestas",
  "Tema de cores": "Tema de colores",
  "Total estimado este mês: {valor} em {n} chamada.": "Total estimado este mes: {valor} en {n} llamada.",
  "Total estimado este mês: {valor} em {n} chamadas.": "Total estimado este mes: {valor} en {n} llamadas.",
- "Treine com questões de provas reais, com a fonte e o gabarito oficial.": "Practica con preguntas de exámenes reales, con la fuente y las respuestas oficiales.",
  "Trilha concluída": "Ruta completada",
  "Uma semana firme": "Una semana firme",
  "Unidade completa": "Unidad completa",
@@ -1976,5 +1972,8 @@
  "Você tem {n} atividade planejada para hoje.": "Tienes {n} actividad planificada para hoy.",
  "Você tem {n} atividades atrasadas.": "Tienes {n} actividades atrasadas.",
  "Você tem {n} atividades planejadas para hoje.": "Tienes {n} actividades planificadas para hoy.",
- "Volta por cima": "Remontada"
+ "Volta por cima": "Remontada",
+ "Questões inéditas no estilo do ENEM.": "Preguntas inéditas al estilo del ENEM.",
+ "Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.": "Practica con preguntas de exámenes reales, con la fuente y la clave oficial, o con preguntas inéditas creadas por la IA.",
+ "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Preguntas inéditas al estilo del ENEM, hasta {n} por área, con respuestas revisadas dos veces por la IA y corrección comentada."
 }

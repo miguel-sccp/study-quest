@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AiRouter, ENEM_AREAS, type AiTransport, type EnemQuestion } from '@sq/core';
 import { memoryRepo } from '../../../../packages/core/test/helpers';
-import { AI_MOCK_FOR_EVERYONE, createEnemMock, enemScore, gradeEssay, type EnemMockRecord } from './enem';
+import { createEnemMock, enemScore, gradeEssay, type EnemMockRecord } from './enem';
 import { summarizeEnem } from './monthlyReport';
 
 const q = (n: number) => ({ topic: `T${n}`, text: `Texto-base da questão número ${n}, com comando claro.`, options: ['um', 'dois', 'três', 'quatro', 'cinco'], correct: n % 5, explanation: 'porque sim' });
@@ -59,7 +59,7 @@ describe('ferramentas ENEM', () => {
     expect((await repo.getSetting<unknown[]>('enemMocks', [])).length).toBe(0);
   });
 
-  it('as 4 áreas cabem em 6 pedidos, e o simulado da IA segue fechado para os alunos', async () => {
+  it('as 4 áreas cabem em 6 pedidos', async () => {
     const { repo } = await memoryRepo();
     let calls = 0;
     let k = 0;
@@ -71,7 +71,6 @@ describe('ferramentas ENEM', () => {
     const m = await createEnemMock(repo, new AiRouter(repo, transport), ENEM_AREAS.map((a) => a.id), 5, () => {});
     expect(m.questions).toHaveLength(20);
     expect(calls).toBe(6);
-    expect(AI_MOCK_FOR_EVERYONE).toBe(false);
   });
 
   it('corrige a redação e guarda o histórico', async () => {

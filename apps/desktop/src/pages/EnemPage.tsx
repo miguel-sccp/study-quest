@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, 
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
-import { AI_MOCK_FOR_EVERYONE, createEnemMock, enemScore, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
+import { createEnemMock, enemScore, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
 import { blockedToolExams, submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
@@ -15,7 +15,6 @@ import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
 import { useSecureScreen } from '../lib/secureScreen';
 import type { ReportTarget } from '../lib/questionReport';
-import { useIsModerator } from '../lib/photo';
 import { choiceIndexForKey } from '../ui/questions';
 import { Badge, Button, Card, Modal, Progress, SectionTitle, Spinner, cx, useToast, dialogOpen } from '../ui/kit';
 import { fmtDate, t, tk, tn } from '../lib/i18n';
@@ -57,10 +56,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
   const gate = useWeeklyGate(mocks.filter((m) => m.kind !== 'turma').map((m) => m.createdAt));
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [step, setStep] = useState(0);
-  // Prova real é o padrão. O criado pela IA fica só para a equipe até a conferência do gabarito ser provada.
-  const [mode, setMode] = useState<'ia' | 'real'>('real');
-  const staff = useIsModerator();
-  const aiMock = AI_MOCK_FOR_EVERYONE || !!staff.data;
+  const [mode, setMode] = useState<'ia' | 'real'>('ia');
   const realAreas = areas.filter((a) => realCount([a]) > 0);
   const realAvailable = realCount(realAreas);
   const fullSize = realMockSize(realAreas, FULL_PER_AREA);
@@ -84,17 +80,17 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           <h1 className="text-2xl font-bold tracking-tight">{t('Simulado ENEM')}</h1>
           {mode === 'ia' && (gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} simulado por semana · já usado', { n: FREE_PER_WEEK }) : t('Grátis: {n} simulado por semana · disponível', { n: FREE_PER_WEEK })}</Badge>)}
         </div>
-        <p className="text-sm text-ink-400">{t('Treine com questões de provas reais, com a fonte e o gabarito oficial.')}</p>
+        <p className="text-sm text-ink-400">{t('Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.')}</p>
       </header>
       <Card className="space-y-4">
-        {aiMock && <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>
-          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Criadas pela IA (em teste)'), t('Só a equipe vê. Até {n} por área, cada uma resolvida duas vezes pela IA. Confira o gabarito antes de liberar para todos.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>
+          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Criadas pela IA'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
               className={cx('rounded-xl border px-4 py-3 text-left', mode === id ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{title}</span><span className="block text-xs text-ink-400">{desc}</span>
             </button>
           ))}
-        </div>}
+        </div>
         <div className="text-sm font-medium">{t('Áreas do simulado')}</div>
         <div className="grid gap-2 sm:grid-cols-2">
           {ENEM_AREAS.map((a) => {

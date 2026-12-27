@@ -5,8 +5,7 @@ import { ArrowLeft, ClipboardList, GraduationCap, Lock, Trash2, Users, Wrench } 
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { listClasses } from '../lib/cloud';
 import { aiErrorText, useAi } from '../lib/ai';
-import { AI_MOCK_FOR_EVERYONE, generateEnemQuestions } from '../lib/enem';
-import { useIsModerator } from '../lib/photo';
+import { generateEnemQuestions } from '../lib/enem';
 import { usePlan } from '../lib/premium';
 import { pickRealQuestions, realCount } from '../lib/realExams';
 import { blockedToolExams, classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, setClassExamTools, type ClassExam } from '../lib/teacher';
@@ -121,8 +120,6 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
   const mine = (exams.data ?? []).filter((e) => e.classId === classId && e.isOwner);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'real' | 'ia' | 'proprio'>('real');
-  const staff = useIsModerator();
-  const aiMock = AI_MOCK_FOR_EVERYONE || !!staff.data;
   const [own, setOwn] = useState<EnemQuestion[]>([]);
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [perArea, setPerArea] = useState(5);
@@ -160,7 +157,7 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={newClassExamTitle(mine.length + 1)} maxLength={120} />
         </Field>
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('Tipo de questão')}>
-          {([['real', t('Provas reais'), t('Questões oficiais do Enem, com gabarito oficial.')], ...(aiMock ? [['ia', t('Criadas pela IA (em teste)'), t('Só a equipe vê. Confira o gabarito antes de passar para a turma.')]] as const : []), ...(ownQuestions ? [['proprio', t('Minhas questões'), t('Você escreve as questões e marca a certa.')]] as const : [])] as const).map(([k, lbl, d]) => (
+          {([['real', t('Provas reais'), t('Questões oficiais do Enem, com gabarito oficial.')], ['ia', t('Criadas pela IA'), t('Questões inéditas no estilo do ENEM.')], ...(ownQuestions ? [['proprio', t('Minhas questões'), t('Você escreve as questões e marca a certa.')]] as const : [])] as const).map(([k, lbl, d]) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
               className={cx('rounded-xl border px-4 py-3 text-left', kind === k ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{lbl}</span><span className="block text-xs text-ink-400">{d}</span>

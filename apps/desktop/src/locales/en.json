@@ -1912,7 +1912,6 @@
  "Conferindo os gabaritos…": "Double-checking the answer keys…",
  "Confira a lacuna {a}.": "Check blank {a}.",
  "Conta do Study Quest": "Study Quest account",
- "Criadas pela IA (em teste)": "Created by AI (testing)",
  "Cumpra a meta diária 30 dias seguidos.": "Reach your daily goal 30 days in a row.",
  "Cumpra a meta diária 7 dias seguidos.": "Reach your daily goal 7 days in a row.",
  "Domine 10 conceitos (acertos consistentes em formas diferentes).": "Master 10 concepts (consistently right in different ways).",
@@ -1952,15 +1951,12 @@
  "Ritmo de estudo": "Study rhythm",
  "Será enviado para:": "It will be sent to:",
  "Simulados ENEM": "ENEM practice tests",
- "Só a equipe vê. Até {n} por área, cada uma resolvida duas vezes pela IA. Confira o gabarito antes de liberar para todos.": "Only the team sees this. Up to {n} per area, each solved twice by the AI. Check the answer key before releasing it to everyone.",
- "Só a equipe vê. Confira o gabarito antes de passar para a turma.": "Only the team sees this. Check the answer key before assigning it to the class.",
  "Sua conta": "Your account",
  "Sua resposta": "Your answer",
  "Suas respostas": "Your answers",
  "Tema de cores": "Color theme",
  "Total estimado este mês: {valor} em {n} chamada.": "Estimated total this month: {valor} across {n} call.",
  "Total estimado este mês: {valor} em {n} chamadas.": "Estimated total this month: {valor} across {n} calls.",
- "Treine com questões de provas reais, com a fonte e o gabarito oficial.": "Practice with real exam questions, with the source and the official answer key.",
  "Trilha concluída": "Path completed",
  "Uma semana firme": "One solid week",
  "Unidade completa": "Unit completed",
@@ -1976,5 +1972,8 @@
  "Você tem {n} atividade planejada para hoje.": "You have {n} activity planned for today.",
  "Você tem {n} atividades atrasadas.": "You have {n} overdue activities.",
  "Você tem {n} atividades planejadas para hoje.": "You have {n} activities planned for today.",
- "Volta por cima": "Comeback"
+ "Volta por cima": "Comeback",
+ "Questões inéditas no estilo do ENEM.": "Brand-new ENEM-style questions.",
+ "Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.": "Practice with questions from real exams, with the source and official answer key, or with brand-new AI-made questions.",
+ "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Brand-new ENEM-style questions, up to {n} per area, with answer keys checked twice by the AI and explained answers."
 }

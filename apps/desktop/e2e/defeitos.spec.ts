@@ -199,7 +199,12 @@ test('1, 12, 13 e 34: simulado de provas reais, teclado, em branco pede confirma
   await page.setViewportSize({ width: 1280, height: 720 });
   await start(page);
   await page.goto('#/enem');
-  await expect(page.getByText('Criadas pela IA')).toHaveCount(0);
+  // O criado pela IA continua à vista, com as 4 áreas; nas provas reais, área sem questão não dá para marcar.
+  await expect(page.getByRole('radio', { name: /Criadas pela IA/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Gerar simulado · 20 questões/ })).toBeVisible();
+  await shot(page, `defeitos-enem-ia`);
+  await page.getByRole('radio', { name: /Provas reais/ }).click();
+  await expect(page.locator('main input[type=checkbox]:disabled')).toHaveCount(2);
   await shot(page, `defeitos-enem`);
   await page.getByRole('button', { name: /Começar simulado/ }).click();
   await expect(page.getByRole('radiogroup', { name: 'Alternativas' })).toBeVisible();
@@ -240,6 +245,7 @@ test('celular, claro e escuro: correção, simulado do ENEM e Configurações se
     await fits(`correção ${th}`);
     await shot(page, `defeitos-celular-acerto-${th}`);
     await page.goto('#/enem');
+    await page.getByRole('radio', { name: /Provas reais/ }).click();
     await page.getByRole('button', { name: /Começar simulado/ }).click();
     await expect(page.getByRole('radiogroup', { name: 'Alternativas' })).toBeVisible();
     await fits(`simulado ${th}`);

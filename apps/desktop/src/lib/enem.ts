@@ -50,18 +50,12 @@ export async function gradeEssay(repo: Repo, router: AiRouter, theme: string, es
   return rec;
 }
 
-/**
- * O simulado criado pela IA está liberado para todos? No teste de 27/12/2026, 5 de 20 gabaritos vieram
- * errados. Agora cada questão passa por uma segunda conferência (abaixo), mas até ela ser provada com a
- * IA de verdade só o dono e os moderadores veem a opção. As provas reais ficam para todos.
- */
-export const AI_MOCK_FOR_EVERYONE = false;
-
 /** Quantas questões a mais pedir por área, para sobrar depois da conferência. */
 const EXTRA_PER_AREA = 1;
 
 /**
- * Questões inéditas no estilo do ENEM. Um pedido de IA por área cria as questões; as com defeito visível
+ * Questões inéditas no estilo do ENEM. No teste de 27/12/2026, 5 de 20 gabaritos vieram errados, por isso
+ * cada questão agora passa por uma segunda conferência. Um pedido de IA por área cria as questões; as com defeito visível
  * (conta que não fecha, fonte inventada) saem na hora; depois a IA resolve as que sobraram sem ver o
  * gabarito, em blocos de até 12, e só fica a questão em que as duas respostas batem.
  * São 6 pedidos para as 4 áreas (4 criando + 2 conferindo). Bloco que não deu para conferir não é usado.
