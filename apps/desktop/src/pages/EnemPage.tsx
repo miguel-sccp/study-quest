@@ -240,7 +240,7 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
         <span>{label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
-        <span className="flex items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
           <ToolsDock titles={[label(q.area), q.topic]} bodies={[q.text]} lessonTitle={q.topic} blocked={blocked} />
           <span className="tabular-nums">{t('{atual} de {total}', { atual: i + 1, total: questions.length })}</span>
         </span>
@@ -265,7 +265,7 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
       <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] border-t md:left-60 border-ink-700 bg-ink-900/90 px-4 py-3 backdrop-blur-xl md:bottom-0 md:py-4">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Button variant="secondary" disabled={i === 0} onClick={() => setI(i - 1)}><ArrowLeft className="size-4" /> {t('Anterior')}</Button>
-          <span className="hidden text-sm text-ink-400 sm:block">{t('{n} respondidas', { n: answered })}</span>
+          <span className="hidden text-sm text-ink-400 sm:block">{tn(answered, '{n} respondida', '{n} respondidas')}</span>
           {i < questions.length - 1 ? (
             <Button onClick={() => setI(i + 1)}>{t('Próxima')} <ArrowRight className="size-4" /></Button>
           ) : (

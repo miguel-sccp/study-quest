@@ -58,6 +58,11 @@ async function answerTf(page: Page) {
   await page.keyboard.press('Enter');
   await expect(page.locator('.sq-bar-right')).toHaveCount(0);
 }
+/** Foto depois que a entrada suave da tela terminou. */
+async function shot(page: Page, name: string, fullPage = false) {
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${SHOTS}${name}.jpg`, type: 'jpeg', quality: 60, fullPage });
+}
 const theme = (page: Page, v: 'light' | 'dark') => page.evaluate((x) => { document.documentElement.setAttribute('data-theme', x); localStorage.setItem('sq-theme', x); }, v);
 
 /** Menor contraste entre letra e fundo dentro de um elemento (WCAG: 4,5 para texto comum). */
@@ -105,7 +110,7 @@ test('2, 6, 7 e 8: resposta certa escrita de outro jeito, faixa legível, fórmu
     await page.waitForTimeout(400);
     const c = await contrast(page, '.sq-bar-wrong');
     expect.soft(c.ratio, `erro no tema ${th}: "${c.text}"`).toBeGreaterThan(4.5);
-    await page.screenshot({ path: `${SHOTS}defeitos-erro-${th}.jpg`, type: 'jpeg', quality: 60 });
+    await shot(page, `defeitos-erro-${th}`);
   }
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
   await page.locator('main input:visible').first().fill('x = −4');
@@ -119,7 +124,7 @@ test('2, 6, 7 e 8: resposta certa escrita de outro jeito, faixa legível, fórmu
     await page.waitForTimeout(400);
     const c = await contrast(page, '.sq-bar-right');
     expect.soft(c.ratio, `acerto no tema ${th}: "${c.text}"`).toBeGreaterThan(4.5);
-    await page.screenshot({ path: `${SHOTS}defeitos-acerto-${th}.jpg`, type: 'jpeg', quality: 60 });
+    await shot(page, `defeitos-acerto-${th}`);
   }
 });
 
@@ -131,7 +136,7 @@ test('3, 14, 32 e 33: ordenar guarda a ordem, lacuna sem código, teclado e letr
   const opts = page.locator('[data-choice]');
   await expect(opts).toHaveCount(3);
   for (const [i, l] of ['A', 'B', 'C'].entries()) await expect(opts.nth(i)).toContainText(l);
-  await page.screenshot({ path: `${SHOTS}defeitos-opcoes-celular.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-opcoes-celular`);
   const k = await opts.evaluateAll((els) => els.findIndex((e) => /3\s*$/.test((e as HTMLElement).innerText.trim())));
   await page.keyboard.press('abc'[k]!);
   await page.keyboard.press('Enter');
@@ -143,7 +148,7 @@ test('3, 14, 32 e 33: ordenar guarda a ordem, lacuna sem código, teclado e letr
   await field.fill('fotossíntese das plantas verdes');
   expect(await page.locator('main').innerText()).not.toContain('{{');
   expect(await field.evaluate((e) => (e as HTMLInputElement).scrollWidth <= (e as HTMLInputElement).clientWidth + 1)).toBe(true);
-  await page.screenshot({ path: `${SHOTS}defeitos-lacuna-celular.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-lacuna-celular`);
 
   // Questão antiga de ordenar, sem dizer por que a ordem é única: não aparece mais.
   await seed(page, 'ordem', [
@@ -152,7 +157,7 @@ test('3, 14, 32 e 33: ordenar guarda a ordem, lacuna sem código, teclado e letr
   ]);
   await practice(page, 'ordem');
   await expect(page.getByText('Coloque em ordem de data')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}defeitos-ordenar-celular.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-ordenar-celular`);
 });
 
 test('9 e 11: volta para onde parou, e o cadeado do desafio explica o que falta', async ({ page }) => {
@@ -169,7 +174,7 @@ test('9 e 11: volta para onde parou, e o cadeado do desafio explica o que falta'
 
   await page.goto('#/licao/boss-volta');
   await expect(page.getByText(/média de 80% ou mais/)).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}defeitos-desafio-trancado.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-desafio-trancado`);
 
   await page.goto('#/licao/les-volta');
   await page.getByRole('button', { name: /Continuar|Próximo/ }).last().click();
@@ -195,7 +200,7 @@ test('1, 12, 13 e 34: simulado de provas reais, teclado, em branco pede confirma
   await start(page);
   await page.goto('#/enem');
   await expect(page.getByText('Criadas pela IA')).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}defeitos-enem.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-enem`);
   await page.getByRole('button', { name: /Começar simulado/ }).click();
   await expect(page.getByRole('radiogroup', { name: 'Alternativas' })).toBeVisible();
   await page.keyboard.press('c');
@@ -204,18 +209,46 @@ test('1, 12, 13 e 34: simulado de provas reais, teclado, em branco pede confirma
   const side = (await page.locator('aside').boundingBox())!;
   const flag = page.locator('.fixed.bottom-\\[calc\\(60px\\+env\\(safe-area-inset-bottom\\)\\)\\]').first();
   expect((await flag.boundingBox())!.x).toBeGreaterThanOrEqual(side.x + side.width - 1);
-  await page.screenshot({ path: `${SHOTS}defeitos-enem-questao.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-enem-questao`);
   while (await page.getByRole('button', { name: 'Finalizar' }).count() === 0) await page.keyboard.press('ArrowRight');
   await page.getByRole('button', { name: 'Finalizar' }).click();
   await expect(page.getByRole('dialog')).toContainText('em branco');
-  await page.screenshot({ path: `${SHOTS}defeitos-enem-em-branco.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-enem-em-branco`);
   await page.getByRole('dialog').getByRole('button', { name: 'Finalizar' }).click();
   await expect(page.getByText(/Resposta certa/).first()).toBeVisible();
   expect(await page.locator('main').innerText()).not.toMatch(/\\frac|\\text|\$\\/);
-  await page.screenshot({ path: `${SHOTS}defeitos-enem-correcao.jpg`, type: 'jpeg', quality: 60, fullPage: true });
+  await shot(page, `defeitos-enem-correcao`, true);
   await page.goto('#/provas');
   await expect(page.locator('main a').filter({ hasText: 'Simulado ENEM' }).filter({ hasText: /\d+ de \d+/ })).toHaveCount(1);
-  await page.screenshot({ path: `${SHOTS}defeitos-provas.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-provas`);
+});
+
+test('celular, claro e escuro: correção, simulado do ENEM e Configurações sem nada cortado', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await start(page);
+  const fits = async (what: string) => expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${what} passa da largura da tela`).toBeLessThanOrEqual(0);
+  for (const th of ['light', 'dark'] as const) {
+    await theme(page, th);
+    await seed(page, `cel-${th}`, [{ type: 'short_answer', prompt: 'Qual é a raiz negativa de $x^2 = 16$?', accepted: ['-4'], explanation: 'O zero não serve porque $4\\neq0$, então x = −4.' }]);
+    await practice(page, `cel-${th}`);
+    await page.locator('main input:visible').first().fill('x = −4');
+    await page.getByRole('button', { name: 'Verificar' }).click();
+    await expect(page.locator('.sq-bar-right')).toBeVisible();
+    await page.waitForTimeout(600);
+    const c = await contrast(page, '.sq-bar-right');
+    expect.soft(c.ratio, `acerto no celular, tema ${th}: "${c.text}"`).toBeGreaterThan(4.5);
+    await fits(`correção ${th}`);
+    await shot(page, `defeitos-celular-acerto-${th}`);
+    await page.goto('#/enem');
+    await page.getByRole('button', { name: /Começar simulado/ }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Alternativas' })).toBeVisible();
+    await fits(`simulado ${th}`);
+    await shot(page, `defeitos-celular-enem-${th}`);
+    await page.goto('#/configuracoes');
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await fits(`configurações ${th}`);
+    await shot(page, `defeitos-celular-config-${th}`);
+  }
 });
 
 test('10 e 21: tema sem sentido não vira trilha e o campo avisa o limite', async ({ page }) => {
@@ -226,7 +259,7 @@ test('10 e 21: tema sem sentido não vira trilha e o campo avisa o limite', asyn
   await topic.fill('a'.repeat(260));
   expect((await topic.inputValue()).length).toBe(200);
   await expect(page.getByText('Chegou no limite de 200 letras.')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}defeitos-tema-limite.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-tema-limite`);
 });
 
 test('35 e 36: menu lateral em inglês sem texto por cima, conquistas traduzidas', async ({ page }) => {
@@ -235,11 +268,11 @@ test('35 e 36: menu lateral em inglês sem texto por cima, conquistas traduzidas
   const boxes = await page.locator('aside > div:last-child > *').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: (e as HTMLElement).innerText.slice(0, 30), top: r.top, bottom: r.bottom, over: (e as HTMLElement).scrollHeight - (e as HTMLElement).clientHeight }; }));
   for (let i = 1; i < boxes.length; i++) expect.soft(boxes[i]!.top, `"${boxes[i]!.t}" em cima de "${boxes[i - 1]!.t}"`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 0.5);
   for (const b of boxes) expect.soft(b.over, `"${b.t}" vaza`).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: `${SHOTS}defeitos-menu-ingles.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-menu-ingles`);
   await page.goto('#/conquistas');
   await expect(page.getByText('First step')).toBeVisible();
   await expect(page.getByText('Primeiro passo')).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}defeitos-conquistas-ingles.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-conquistas-ingles`);
 });
 
 test('40: texto com títulos numerados vira unidades com nome, no singular certo', async ({ page }) => {
@@ -252,5 +285,5 @@ test('40: texto com títulos numerados vira unidades com nome, no singular certo
   await expect(page.getByRole('textbox', { name: 'Título da unidade' }).first()).toHaveValue('Fotossíntese', { timeout: 30_000 });
   await expect(page.getByText('1 página', { exact: true })).toBeVisible();
   expect(await page.locator('main').innerText()).not.toMatch(/\((s|ões)\)|0\.\d h/);
-  await page.screenshot({ path: `${SHOTS}defeitos-importar.jpg`, type: 'jpeg', quality: 60 });
+  await shot(page, `defeitos-importar`);
 });
