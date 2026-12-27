@@ -1,5 +1,6 @@
 import { pureNumber, unifySymbols } from '../engine/answerText';
 import { hasTwoAnswers } from '../engine/options';
+import { reactionsIn, unbalanced } from '../engine/reactions';
 import { normalizeText } from '../engine/text';
 
 /**
@@ -203,6 +204,14 @@ const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
     fact: 'A clorofila b tem o grupo aldeído (CHO); no mesmo lugar, a clorofila a tem metila (CH3). As clorofilas a e b absorvem luz azul-violeta e vermelha e refletem a verde. Os carotenoides absorvem azul e violeta e refletem amarelo, laranja ou vermelho. Luz, gás carbônico e temperatura podem limitar a fotossíntese: só pergunte qual limita se o enunciado mostrar por dados que os outros sobram.',
   },
   {
+    when: /fotossintese|fase clara|fotofosforilacao|fotolise/,
+    fact: 'Na fase clara, os elétrons vão da água para o fotossistema II, depois plastoquinona, citocromo b6f, plastocianina, fotossistema I, ferredoxina, enzima FNR e NADP⁺, nesta ordem. A equação é NADP⁺ + 2 e⁻ + H⁺ → NADPH. Na fotólise, 2 H₂O → 4 H⁺ + 4 e⁻ + O₂: cada molécula de água libera 2 elétrons. Um fóton só não quebra a água: são 4 excitações do fotossistema II para cada O₂. Na fase escura, a rubisco fixa o CO₂ e o NADPH reduz o composto de 3 carbonos (3-PGA) depois disso.',
+  },
+  {
+    when: /historia do brasil|brasil colon|economia colonial|acucar/,
+    fact: 'A produção de açúcar do Brasil colonial entrou em crise na segunda metade do século XVII, por causa da concorrência do açúcar das Antilhas, depois da expulsão dos holandeses em 1654. O café só ganhou peso no século XIX: não foi a causa.',
+  },
+  {
     when: /clima|koppen|geografia/,
     fact: 'Na classificação de Köppen, Af é o equatorial úmido, sem estação seca; Am é o de monção; Aw é o tropical com inverno seco; Cfa é o subtropical úmido; BSh é o semiárido quente. Para distinguir Af, Am e Aw, o enunciado tem que dizer como a chuva se divide no ano.',
   },
@@ -251,15 +260,47 @@ const WRONG_FACTS: { when: RegExp; bad: RegExp; /** Com isto na frase, ela pode 
     unless: /\bam\b|\bnao\b/,
     right: 'o clima de monção é o Am; Af é o equatorial úmido',
   },
+  {
+    when: /plastocianina/,
+    bad: /(?:plastocianina[^.;]{0,60}(?:ferredoxina|fe-?s\b|fnr)|(?:ferredoxina|fe-?s\b|fnr)[^.;]{0,60}plastocianina)[^.;]{0,40}(?:ate|para|ao) o? ?(?:fotossistema i\b|psi\b|ps i\b)/,
+    right: 'ferredoxina e FNR vêm depois do fotossistema I; antes dele estão plastoquinona, citocromo b6f e plastocianina',
+  },
+  {
+    when: /rubisco/,
+    bad: /(?:reduz\w*|reducao)[^.;]{0,30}(?:co2|gas carbonico|dioxido de carbono)[^.;]{0,20}(?:na|pela|com a) rubisco|rubisco reduz/,
+    unless: /\bnao\b/,
+    right: 'a rubisco fixa o CO2; quem é reduzido pelo NADPH é o 3-PGA, depois',
+  },
+  {
+    when: /foton/,
+    bad: /foton[^.;]{0,120}suficiente[^.;]{0,60}(?:agua|fotolise)/,
+    unless: /\bnao\b/,
+    right: 'um fóton só não quebra a água: são 4 excitações para cada O2',
+  },
+  {
+    when: /acucar|\bcana\b/,
+    bad: /\bcafe\b[^.;]{0,160}(?:principa|decisiv|causou|provocou|levou|motivo|causa)[^.;]{0,80}(?:queda|declinio|crise|decadencia)/,
+    unless: /\bnao\b|antilhas|seculo xix/,
+    right: 'o açúcar colonial caiu pela concorrência das Antilhas; o café só cresceu no século XIX',
+  },
 ];
 
 export function wrongFacts(text: string): string[] {
   const out = new Set<string>();
   for (const s of text.split(/(?<=[.!?;])\s+|\n+/)) {
-    const n = normalizeText(s);
+    const n = normalizeText(unifySymbols(s).replace(/\^/g, ''));
     for (const f of WRONG_FACTS) if (f.when.test(n) && f.bad.test(n) && !f.unless?.test(n)) out.add(f.right);
   }
+  // NADP⁺ + 2 e⁻ + 2 H⁺ → NADPH, sem o H⁺ que sobra: a carga não fecha.
+  for (const r of reactionsIn(text)) {
+    if (r.right.has('NADPH') && r.left.get('NADP^+') === r.right.get('NADPH') && (r.left.get('H^+') ?? 0) - (r.right.get('H^+') ?? 0) > r.right.get('NADPH')!) out.add('NADP⁺ + 2 e⁻ + H⁺ → NADPH: só um H⁺ entra no NADPH');
+  }
   return [...out];
+}
+
+/** Fórmula química da lição em que os átomos não fecham. */
+export function unbalancedFormula(formula: string): boolean {
+  return reactionsIn(formula).some(unbalanced);
 }
 
 const SMALL = new Set(['para', 'com', 'dos', 'das', 'uma', 'que', 'como', 'entre', 'sobre', 'pela', 'pelo']);

@@ -3,7 +3,7 @@ import { ToolsDock } from '../ui/ToolsDock';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
-import { newId, nowIso, reliableQuestions, XP, type Question } from '@sq/core';
+import { newId, nowIso, reliableQuestions, withSelfCheck, XP, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -56,7 +56,8 @@ export function PracticePage({ review }: { review?: boolean }) {
         unitIds = tree?.units.map((u) => u.id) ?? [];
         title = kind === 'final_review' ? t('Revisão geral dos pontos fracos') : t('Prática: {nome}', { nome: tree?.track.title ?? '' });
       }
-      pool = reliableQuestions((await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice'));
+      const all = await repo.getQuestionsForUnits(unitIds);
+      pool = reliableQuestions(kind === 'practice' ? withSelfCheck(all) : all.filter((x) => x.type !== 'essay'));
       const concepts = trackId ? await repo.getTrackConceptStates(trackId) : await repo.getConceptStates();
       // Reviews and reinforcement focus on the weakest concepts.
       if (kind !== 'practice') {

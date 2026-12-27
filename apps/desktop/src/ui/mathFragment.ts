@@ -1,4 +1,5 @@
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { latexToReadable } from '@sq/core';
 
 /** Pedaço de fórmula pronto para a tela: HTML do KaTeX ou, se não der para desenhar, texto legível. */

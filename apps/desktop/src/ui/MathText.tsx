@@ -1,6 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import 'katex/contrib/mhchem';
 import { tidyMath } from '@sq/core';
 
 /** Tem fórmula escrita em LaTeX ($...$, \(...\), \[...\], \frac etc.)? */
