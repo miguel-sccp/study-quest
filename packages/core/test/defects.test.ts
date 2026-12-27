@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDaysKey, buildStudyPlan, studiedDays, supportedByPage,
+  addDaysKey, buildEnemQuestionsRequest, buildStudyPlan, extractJson, factsFor, sameValueOptions, studiedDays, supportedByPage, tidyMath, withoutVerdict, wrongFacts,
   blankPrompt, buildEnemCheckRequest, buildLessonRequest, buildQuestion, buildTutorRequest, computeLessonStatuses, enemProblems, essentialsFor,
   fitMinutes, isReliableQuestion, looksLikeNonsense, missingTopics, moneyBeforeReal, parseEnemCheck, parseTopicOutline, placementResult,
   reliableQuestions, SHORT_TRACK_MINUTES, topicOutlineToTrackTree, unverifiableSource, wrongInflationLoss, wrongSums,
@@ -231,5 +231,53 @@ describe('40. "Fonte: material, p. N" só com o que está na página', () => {
   it('sem página marcada ou texto curto demais, não acusa', () => {
     expect(supportedByPage('Qualquer explicação comprida sobre outro assunto completamente diferente daqui', source, 9)).toBe(true);
     expect(supportedByPage('Resumo rápido', source, 1)).toBe(true);
+  });
+});
+
+describe('segunda leva: o que o teste com a IA de verdade achou', () => {
+  it('duas alternativas com o mesmo valor (25π e 78,5)', () => {
+    expect(sameValueOptions(['25π', '50π', '25', '78,5', '125π'])).toEqual([0, 3]);
+    expect(sameValueOptions(['$25\\pi$ cm²', '$50\\pi$ cm²', '78,5 cm²', '10 cm²', '5 cm²'])).toEqual([0, 2]);
+    expect(sameValueOptions(['1/2', '0,5', '2', '3', '4'])).toEqual([0, 1]);
+    expect(enemProblems(enem({ options: ['25π', '50π', '25', '78,5', '125π'], correct: 0, explanation: 'A área é 25π.' }))).toHaveLength(1);
+  });
+  it('não acusa alternativas diferentes', () => {
+    for (const o of [['70', '78', '80', '90', '100'], ['3,14', '3,15', '3', '4', '5'], ['50%', '25%', '75%', '33%', '0%'], ['5 m', '5 km', '6 m', '7 m', '8 m'], ['a = 4 m/s² e s = 50 m', 'a = 4 m/s² e s = 40 m', 'x', 'y', 'z'], ['1.500', '1,5', '15', '150', '2'], ['1/3', '1/4', '0,3', '0,2', '1'], ['Liberdade', 'Igualdade', 'Fraternidade', 'Propriedade', 'Religião'], ['500 kcal/m²/ano', '50 kcal/m²/ano', '5.000 kcal/m²/ano', '250 kcal/m²/ano', '0 kcal/m²/ano']]) expect(sameValueOptions(o), o.join()).toBeNull();
+  });
+  it('a conferência descarta a questão em que mais de uma alternativa serve', () => {
+    const qs = [enem({ correct: 0 }), enem({ correct: 0 })];
+    const { request, orders } = buildEnemCheckRequest(qs, () => 0.4);
+    expect(request.messages[0]!.content).toContain('"fits"');
+    const L = (n: number, o: number) => 'ABCDE'[orders[n]!.indexOf(o)]!;
+    expect(parseEnemCheck({ answers: [{ n: 1, fits: [L(0, 0), L(0, 3)], answer: L(0, 0) }, { n: 2, fits: [L(1, 0)], answer: L(1, 0), problem: null }] }, qs, orders)).toEqual([qs[1]]);
+  });
+  it('quem criou e quem confere contam os níveis da cadeia alimentar', () => {
+    expect(buildEnemQuestionsRequest('natureza', 5, 'x').system).toContain('consumidor secundário (2ª transferência)');
+    expect(buildEnemCheckRequest([enem({})]).request.system).toContain('consumidor secundário (2ª transferência)');
+  });
+  it('Aliança Liberal: Minas, Rio Grande do Sul e Paraíba, não Pernambuco', () => {
+    expect(wrongFacts('Em 1930, Minas Gerais e Pernambuco formaram a Aliança Liberal, apoiando Getúlio Vargas.')).toHaveLength(1);
+    expect(wrongFacts('A Aliança Liberal foi formada por Minas Gerais, Pernambuco e Paraíba.')).toHaveLength(1);
+    for (const s of ['A Aliança Liberal foi formada por Minas Gerais, Rio Grande do Sul e Paraíba contra o candidato de São Paulo.', 'A Aliança Liberal enfrentou Júlio Prestes, candidato de São Paulo.', 'Minas Gerais rompeu com São Paulo e entrou na Aliança Liberal.']) expect(wrongFacts(s), s).toEqual([]);
+    const facts = factsFor('Era Vargas: da Revolução ao Estado Novo', 'Causas da Revolução de 1930');
+    expect(facts.join()).toContain('Rio Grande do Sul e Paraíba');
+    expect(wrongFacts(facts.join())).toEqual([]);
+    expect(factsFor('Equações', 'Causas do erro')).toEqual([]);
+  });
+  it('nomes com espaço estreito não saem grudados; número e unidade continuam juntos', () => {
+    expect(tidyMath('São\u202fPaulo e **Rio\u202fGrande\u202fdo\u202fSul**')).toBe('São Paulo e **Rio Grande do Sul**');
+    expect(extractJson('{"a":"Minas\u202fGerais, 12\u202fkg"}')).toEqual({ a: 'Minas Gerais, 12\u202fkg' });
+  });
+  it('o tutor fala da opção pelo texto, porque a ordem na tela é outra', () => {
+    const q = buildQuestion({ type: 'multiple_choice', prompt: 'Qual estado não fazia parte?', options: ['São Paulo', 'Minas Gerais', 'Rio Grande do Sul'], correct: [2] }, base);
+    const r = buildTutorRequest({ q, given: 'São Paulo', feedback: [] });
+    expect(r.messages[0]!.content).not.toMatch(/^[A-E]\) /m);
+    expect(r.messages[0]!.content).toContain('- Rio Grande do Sul');
+    expect(r.system).toContain('nunca por letra');
+  });
+  it('"Correto:" não aparece embaixo da opção errada', () => {
+    expect(withoutVerdict('Correto: São Paulo fazia parte do acordo.')).toBe('São Paulo fazia parte do acordo.');
+    expect(withoutVerdict('Incorreta. o valor é outro')).toBe('O valor é outro');
+    for (const s of ['Certamente não é isso', 'Corretor é quem vende', 'Correto']) expect(withoutVerdict(s)).toBe(s);
   });
 });

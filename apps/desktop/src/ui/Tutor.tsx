@@ -114,7 +114,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
           <div className="space-y-2">
             <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> {t('Explicar meu erro com IA')}</Button>
             <p className="text-xs text-ink-400">
-              {hasPage ? t('Vão para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Vão para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
+              {hasPage ? t('Enviamos para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Enviamos para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
               {ai!.kind === BUILTIN_AI_KIND && <> {t('Usa 1 pedido de IA do seu dia.')}</>}
             </p>
           </div>
