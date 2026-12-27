@@ -1,23 +1,20 @@
-name: Fotos (temporário)
+name: Conferir downloads (temporário)
 on:
   push:
     branches: [fotos-baixar]
 permissions:
   contents: read
 jobs:
-  fotos:
+  conferir:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - working-directory: apps/desktop
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm exec playwright test --trace off --project computador -g "baixar|links da bio" e2e/site.spec.ts
-          cd test-results/previas-iphone
-          for f in site-baixar-computador-light-pt site-baixar-computador-dark-en site-baixar-celular-light-pt site-baixar-celular-dark-es site-baixar-links; do echo "FOTO $f $(base64 -w0 $f.png)"; done
+      - run: |
+          S=https://studyquestapp.com.br
+          curl -s -o v.json -w 'versoes.json %{http_code}\n' $S/baixar/versoes.json; jq -c . v.json || head -c 300 v.json
+          for k in win apk linux mac; do
+            a=$(jq -r .$k.arquivo v.json); v=$(jq -r .$k.versao v.json); sha=$(jq -r .$k.sha256 v.json)
+            curl -s -D h.txt -o "$a" -w "$a %{http_code} %{size_download} bytes %{time_total}s\n" "$S/baixar/$a?v=$v"
+            grep -iE '^(content-type|content-disposition|location)' h.txt
+            echo "$sha  $a" | sha256sum -c - || true
+          done
+          for p in / /links/ /baixar.js /cookies.html /privacidade.html; do curl -s -o p.txt -w "$p %{http_code}\n" $S$p; grep -c 'releases/latest/download\|api.github.com' p.txt || true; done
