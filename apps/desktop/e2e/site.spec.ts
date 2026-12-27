@@ -64,8 +64,13 @@ test('planos: desconto certo, preço no formato do idioma e lista sem espaço es
   await annual.click();
   await expect(page.locator('#pa')).toContainText('R$ 12,42');
   await page.locator('#planos').scrollIntoViewIfNeeded();
-  const gaps = await page.locator('#lf li').evaluateAll((els) => els.slice(1).map((e, i) => e.getBoundingClientRect().top - els[i]!.getBoundingClientRect().bottom));
-  for (const g of gaps) expect(g).toBeLessThan(12);
+  // Os 3 principais e, no "Ver tudo", o resto: cada lista sem espaço esticado.
+  await page.locator('#lf summary').click();
+  for (const list of ['#lf ul.main > li', '#lf details ul > li']) {
+    const gaps = await page.locator(list).evaluateAll((els) => els.slice(1).map((e, i) => e.getBoundingClientRect().top - els[i]!.getBoundingClientRect().bottom));
+    expect(gaps.length, list).toBeGreaterThan(0);
+    for (const g of gaps) expect(g, list).toBeLessThan(12);
+  }
   await page.screenshot({ path: `${SHOTS}site-planos-pt.jpg`, type: 'jpeg', quality: 60 });
   await page.locator('#lang').selectOption('en');
   await expect(page.locator('#pa')).toContainText('R$12.42');
