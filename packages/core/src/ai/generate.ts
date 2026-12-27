@@ -4,7 +4,7 @@ import { grade, expectedAnswerText } from '../engine/grading';
 import { hasKeyword } from '../engine/answerText';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
-import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -60,6 +60,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
     'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
+    'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
     'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
@@ -98,7 +99,7 @@ Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 q
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
-- fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
+- fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito", "outro sinônimo"]], com todas as palavras que um professor aceitaria. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
 - short_answer: "accepted": ["resposta curta (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
 - numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
 - ordering: "orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]
@@ -204,6 +205,8 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     const correct = int(Array.isArray(c['correct']) ? c['correct'][0] : c['correct']);
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
     const explanation = prose(c['explanation'], 800) || undefined;
+    // Duas opções certas ou fato trocado: melhor a lição sem esta pergunta.
+    if (sharedAnswer(prompt, options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length) return null;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
@@ -329,7 +332,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
   const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
-  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => `${q.prompt} ${q.explanation}`)].join('\n');
+  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
     const missing = missingTopics(full, must.fixed, must.planned);
@@ -431,6 +434,7 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       if (options.length < 2 || options.length > 6) throw new Error('múltipla escolha precisa de 2 a 6 opções');
       if (new Set(options.map((o) => normalizeText(o))).size !== options.length) throw new Error('opções repetidas');
       if (!correct.length || correct.some((i) => i < 0 || i >= options.length)) throw new Error('índice de resposta correta inválido');
+      if (sharedAnswer(`${common.context ?? ''} ${prompt}`, options, correct)) throw new Error('mais de uma opção está certa');
       const opts = options.map((text, i) => ({ id: String.fromCharCode(97 + i), text, ...(fb[i] ? { feedback: fb[i] } : {}) }));
       out = { ...common, type, options: opts, correctOptionIds: [...new Set(correct)].map((i) => opts[i]!.id) };
       ideal = { type, optionIds: out.correctOptionIds };
@@ -517,6 +521,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   if (type !== 'find_error' && !(out.type === 'true_false' && !out.answer)) {
     const sums = wrongSums(`${out.explanation}\n${out.type === 'numeric' ? (out.solution ?? '') : ''}`);
     if (sums.length) throw new Error(`conta errada na explicação: ${sums[0]}`);
+  }
+  // Em afirmação falsa e em "ache o erro", o fato trocado pode ser justamente o assunto.
+  if (type !== 'find_error') {
+    const said = out.type === 'true_false' ? (out.answer ? `${prompt}. ` : '') : out.type === 'essay' ? '' : `${expectedAnswerText(out)}. `;
+    const facts = wrongFacts(`${said}${out.explanation}`);
+    if (facts.length) throw new Error(`fato errado: ${facts[0]}`);
   }
   if (ideal && !grade(out, ideal).correct) throw new Error('a resposta declarada não é aceita pela correção');
   return out;

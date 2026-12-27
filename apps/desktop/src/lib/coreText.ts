@@ -18,6 +18,7 @@ const FIXED = [
   tk('Confira o sinal do resultado.'),
   tk('Você está no caminho, mas falta uma ideia importante na resposta.'),
   tk('Ainda falta a ideia principal da resposta.'),
+  tk('Sua alternativa também está certa: vale o mesmo que a esperada.'),
   tk('O valor está na ordem de grandeza errada — confira conversões de unidade ou vírgulas.'),
 ];
 /** Nomes que vêm do core e a tela mostra com t(): conquistas (engine/achievements.ts) e níveis de domínio. */

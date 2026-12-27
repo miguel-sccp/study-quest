@@ -4,6 +4,7 @@ import {
   expectedAnswerText,
   extractJson,
   parseEnemQuestions,
+  sharedAnswer,
   type AiRequest,
   type AiRouter,
   type EnemQuestion,
@@ -215,6 +216,7 @@ function parseCheck(raw: unknown): QuickCheck {
   if (options.length < 2 || options.length > 5) throw new Error(t('pergunta nova precisa de 2 a 5 opções'));
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new Error(t('opções repetidas'));
   if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) throw new Error(t('índice da resposta certa inválido'));
+  if (sharedAnswer(prompt, options, [correct])) throw new Error(t('mais de uma opção está certa'));
   const explanation = cleanText(raw.explanation, 600);
   return { prompt, options, correct, ...(explanation ? { explanation } : {}) };
 }

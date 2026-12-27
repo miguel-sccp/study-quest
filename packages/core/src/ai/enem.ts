@@ -1,6 +1,6 @@
 import type { AiRequest } from './types';
 import { cleanMd } from './generate';
-import { optionNumber, sameValueOptions, unverifiableSource, wrongSums } from './checks';
+import { optionNumber, sameValueOptions, sharedAnswer, subjectFacts, twoAcceptedForms, unverifiableSource, wrongFacts, wrongSums } from './checks';
 
 // ── Correção de redação no estilo ENEM ───────────────────────────────────────
 // As 5 competências oficiais, cada uma de 0 a 200 em degraus de 40. A nota é uma estimativa da IA,
@@ -27,11 +27,22 @@ export const ESSAY_MIN_WORDS = 80;
 export const ESSAY_MAX_CHARS = 6000;
 export const countWords = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
 
+/** Uma linha da folha do ENEM leva umas 11 palavras escritas à mão. */
+const WORDS_PER_LINE = 11;
+/** Linhas que o texto ocuparia na folha oficial. Quem conta é o app: a IA já confundiu parágrafo com linha e deu zero. */
+export const essayLines = (s: string) =>
+  s.split(/\n+/).reduce((n, p) => n + Math.ceil(countWords(p) / WORDS_PER_LINE), 0);
+const ESSAY_MIN_LINES = 7;
+
 export function buildEssayRequest(theme: string, essay: string): AiRequest {
+  const lines = essayLines(essay.trim().slice(0, ESSAY_MAX_CHARS));
   const system = [
     'Você é um corretor experiente da redação do ENEM. Corrija com rigor e justiça, como a banca, nas 5 competências oficiais.',
     'Cada competência vale 0, 40, 80, 120, 160 ou 200. Seja específico: cite trechos curtos da própria redação ao comentar.',
-    'Se o texto fugir totalmente do tema, não for dissertativo-argumentativo ou tiver menos de 7 linhas, a nota é zero: explique em "zero_reason".',
+    'A nota só é zero se o texto inteiro fugir do tema ou não for dissertativo-argumentativo: explique em "zero_reason". Texto fraco, incompleto ou que só tangencia o tema recebe nota baixa nas competências, não zero.',
+    lines >= ESSAY_MIN_LINES
+      ? `O aplicativo já contou o tamanho: ${lines} linhas na folha do ENEM, acima do mínimo de 7. As quebras de linha do texto são parágrafos, não linhas. Nunca dê zero nem tire pontos pelo tamanho.`
+      : `O aplicativo já contou o tamanho: ${lines} linhas na folha do ENEM, abaixo do mínimo de 7. Diga em "zero_reason" que faltam linhas.`,
     'Escreva em português do Brasil, de forma direta e encorajadora, para um estudante do ensino médio.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
@@ -53,7 +64,7 @@ Gere um JSON com este formato:
   "zero_reason": null
 }
 Exatamente 5 itens em "competencies", na ordem C1 a C5.`;
-  return { system, messages: [{ role: 'user', content: user }], maxTokens: 2500, temperature: 0.2, json: true };
+  return { system, messages: [{ role: 'user', content: user }], maxTokens: 2500, temperature: 0, json: true };
 }
 
 type Obj = Record<string, unknown>;
@@ -65,9 +76,19 @@ const step = (n: unknown) => {
   return Math.max(0, Math.min(200, Math.round(x / 40) * 40));
 };
 
-export function parseEssayGrade(raw: unknown): EssayGrade {
+/** Zero "por ter menos de 7 linhas", em qualquer um dos três idiomas do app. */
+const LENGTH_ZERO = /linhas?\b|\blines?\b|l[íi]neas?\b|curt[oa]\b|\bshort\b|\bcort[oa]\b|tamanho|extens[ãa]o|length|longitud|quantidade de palavras/i;
+const OTHER_ZERO = /tema|topic|theme|assunto|dissertativ|argumentativ|g[êe]nero|essay type|c[óo]pia|copied|copiad/i;
+
+/** `lines`: linhas contadas pelo app. Com 7 ou mais, zero por tamanho não vale. */
+export function parseEssayGrade(raw: unknown, lines = 0): EssayGrade {
   if (!isObj(raw) || !Array.isArray(raw.competencies) || raw.competencies.length < 5) throw new Error('A correção veio incompleta.');
-  const zeroReason = text(raw.zero_reason, 300) || null;
+  let zeroReason = text(raw.zero_reason, 300).replace(/^(?:null|nenhum|none|ninguno|n[ãa]o)\.?$/i, '') || null;
+  if (zeroReason && lines >= ESSAY_MIN_LINES && LENGTH_ZERO.test(zeroReason) && !OTHER_ZERO.test(zeroReason)) {
+    // Sem as notas das competências não há o que mostrar: a correção é pedida de novo.
+    if (!raw.competencies.some((c) => isObj(c) && step(c.score) > 0)) throw new Error('A correção deu zero pelo tamanho, mas o texto tem linhas suficientes.');
+    zeroReason = null;
+  }
   const competencies = raw.competencies.slice(0, 5).map((c) => {
     const o = isObj(c) ? c : {};
     return { score: zeroReason ? 0 : step(o.score), comment: text(o.comment, 600), improve: text(o.improve, 400) };
@@ -104,6 +125,7 @@ export function buildEnemQuestionsRequest(area: EnemArea, count: number, seed: s
     'Cada questão tem 5 alternativas (A a E), só UMA correta, e distratores plausíveis. Conteúdo correto e de acordo com a matriz do ENEM.',
     'Antes de escrever as alternativas, resolva a questão passo a passo e confira cada conta. A resposta que você achou tem que ser uma das alternativas; se não for, corrija as alternativas.',
     'Escreva você mesmo o texto-base, com pessoas e lugares fictícios. NUNCA cite dados, pesquisas ou relatórios de instituições de verdade, nem trechos, poemas ou frases de autores de verdade: você não tem como consultar a fonte.',
+    ...subjectFacts(`${a.subjects}${area === 'natureza' ? ', fotossíntese' : ''}`).map((f) => `FATOS CERTOS (não contradiga): ${f}`),
     'Pergunte só fatos consolidados dos livros didáticos. Em gramática, não use construções em que mais de uma forma é aceita.',
     'As alternativas respondem exatamente ao que o comando pergunta (se pergunta qual corrente literária, todas são correntes literárias). Nunca duas com o mesmo valor escrito de outro jeito (25π e 78,5). Em dados com unidade, ponha a unidade nas alternativas.',
     'Evite pergunta de opinião ("qual foi o mais importante", "qual princípio deveria"), a não ser que o texto-base decida a resposta sozinho.',
@@ -155,6 +177,10 @@ export function enemProblems(q: EnemQuestion): string[] {
     if (last != null && !said.some((v) => Math.abs(v - values[q.correct]!) < 1e-9) && values.some((v, i) => i !== q.correct && Math.abs(v! - last) < 1e-9)) p.push('a explicação chega em outra alternativa');
   }
   if (sameValueOptions(q.options)) p.push('duas alternativas têm o mesmo valor');
+  else if (sharedAnswer(q.text, q.options, [q.correct])) p.push('mais de uma alternativa está certa');
+  if (twoAcceptedForms(`${q.topic} ${q.text}`)) p.push('a gramática aceita mais de uma forma');
+  const facts = wrongFacts(`${q.options[q.correct]}. ${q.explanation}`);
+  if (facts.length) p.push(`fato errado: ${facts[0]}`);
   const source = unverifiableSource(q.text);
   if (source) p.push(`cita uma fonte que a IA não consultou: ${source}`);
   return p;
@@ -187,6 +213,8 @@ export function buildEnemCheckRequest(questions: EnemQuestion[], rng: () => numb
     'Não suponha que as questões estão certas. Se nenhuma alternativa for exatamente a resposta, ou se mais de uma puder ser aceita, responda "X".',
     'Olhe as cinco alternativas uma por uma e liste em "fits" a letra de TODAS que um professor poderia aceitar, inclusive a mesma resposta escrita de outro jeito. Se a pergunta pede uma coisa e as alternativas são de outro tipo, responda "X".',
     COUNT_STEPS,
+    'Casos que já passaram errado: classificação de clima (Af equatorial, Am de monção, Aw tropical), concordância que aceita duas formas ("a maioria dos alunos chegou" ou "chegaram") e outros casos em que dois professores marcariam letras diferentes. Neles, responda "X".',
+    'Use só o que o enunciado diz. Se a resposta depender de um dado que ele não traz (como a estação seca, para escolher o clima), falta dado. Constante de uso comum, como g = 10 m/s², pode ser usada.',
     'Se o enunciado tiver erro de conteúdo, faltar dado para resolver ou citar obra, autor ou estatística que você não reconhece com certeza, responda "X" e diga em "problem".',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
