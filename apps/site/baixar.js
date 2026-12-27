@@ -5,9 +5,9 @@
 window.SQBaixar = (() => {
   const RAIZ = new URL('.', document.currentScript.src).href;
   const TXT = {
-    pt: { t: 'Baixar o Study Quest para {p}?', arq: 'Arquivo {e}', v: 'versão ', n: 'Vem direto do nosso site e começa assim que você confirmar.', ok: 'Baixar', no: 'Agora não' },
-    en: { t: 'Download Study Quest for {p}?', arq: '{e} file', v: 'version ', n: 'It comes straight from our site and starts as soon as you confirm.', ok: 'Download', no: 'Not now' },
-    es: { t: '¿Descargar Study Quest para {p}?', arq: 'Archivo {e}', v: 'versión ', n: 'Viene directo de nuestro sitio y empieza en cuanto confirmes.', ok: 'Descargar', no: 'Ahora no' },
+    pt: { t: 'Baixar o Study\u00a0Quest para {p}?', arq: 'Arquivo {e}', v: 'versão ', n: 'Vem direto do nosso site e começa assim que você confirmar.', ok: 'Baixar', no: 'Agora não' },
+    en: { t: 'Download Study\u00a0Quest for {p}?', arq: '{e} file', v: 'version ', n: 'It comes straight from our site and starts as soon as you confirm.', ok: 'Download', no: 'Not now' },
+    es: { t: '¿Descargar Study\u00a0Quest para {p}?', arq: 'Archivo {e}', v: 'versión ', n: 'Viene directo de nuestro sitio y empieza en cuanto confirmes.', ok: 'Descargar', no: 'Ahora no' },
   };
   const SIS = {
     win: ['Windows', '.exe', 'StudyQuest-Windows.exe'],
@@ -37,7 +37,7 @@ window.SQBaixar = (() => {
 .sqb::backdrop{background:rgba(6,20,13,.5)}
 .sqb svg{width:52px;height:52px;display:block;margin:0 auto 12px}
 .sqb h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;font-weight:800;margin:0 0 8px;text-wrap:balance}
-.sqb p{margin:0;color:var(--mute);font-size:15px;line-height:1.5;max-width:none}
+.sqb p{margin:0;color:var(--mute);font-size:15px;line-height:1.5;max-width:none;text-wrap:balance}
 .sqb .d{color:var(--ink);font-weight:600;margin-bottom:4px}
 .sqb .b{display:flex;gap:10px;margin-top:20px}
 .sqb .b>*{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
