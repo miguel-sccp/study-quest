@@ -11,7 +11,10 @@ import { ReportQuestionButton } from './ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
 import type { QuizResume } from '../lib/lessonResume';
 import { coreText } from '../lib/coreText';
-import { t } from '../lib/i18n';
+import { t, tk } from '../lib/i18n';
+import { PeekCorner } from './PeekCat';
+import { useCatBreed } from './CatBreedPicker';
+import { useQuery } from '@tanstack/react-query';
 
 export interface QuizResult {
   score: number;
@@ -21,6 +24,10 @@ export interface QuizResult {
   newlyProficient: number;
   wrongQuestionIds: string[];
 }
+
+/** Falas do gatinho na correção: só das 20 aprovadas (lib/catPhrases.ts). No erro ele é gentil. */
+const SAY_RIGHT = [tk('Cada acerto me deixa mais poderoso. Digo, orgulhoso.'), tk('Mais uma? Eu sabia que você ia dizer sim.'), tk('Você melhorou tanto. Meu plano está funcionando.')];
+const SAY_WRONG = tk('Respira. A questão não morde. Eu talvez.');
 
 const RETRYABLE: Question['type'][] = ['short_answer', 'numeric', 'fill_blank', 'ordering', 'matching'];
 
@@ -50,6 +57,8 @@ export function QuizRunner({
   onProgress?: (r: QuizResume) => void;
 }) {
   const { study, repo } = useApp();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   const session = useMemo(() => new PracticeSession(pool, concepts, { goal }), [pool, concepts, goal]);
   // Volta para a questão em que parou; se as questões mudaram (lição refeita), começa do zero.
   const [start] = useState(() => {
@@ -158,6 +167,11 @@ export function QuizRunner({
     setInputKey((k) => k + 1);
   }
 
+  // O gatinho comenta de vez em quando (1º acerto e depois um sim, dois não), para não cansar.
+  const seen = session.history.length;
+  const phrase = phase !== 'feedback' || !result ? undefined : result.correct ? (seen % 3 === 0 ? t(SAY_RIGHT[Math.floor(seen / 3) % SAY_RIGHT.length]!) : undefined) : tries === 1 && stats.current.wrong.size === 0 ? t(SAY_WRONG) : undefined;
+  const byAi = pool.some((x) => x.origin === 'ai');
+
   const showAnswer = phase === 'feedback' && result && (result.correct || !canRetry);
 
   return (
@@ -165,7 +179,7 @@ export function QuizRunner({
       <div className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
         {header}
         <Progress value={progress} className="h-3 flex-1" />
-        <span className={cx('flex items-center gap-1 text-sm font-semibold text-xp-400 transition-transform', gainedFlash > 0 && 'animate-pop')}>
+        <span className={cx('flex items-center gap-1 font-titulo text-[17px] font-bold text-xp-400 transition-transform', gainedFlash > 0 && 'animate-pop')}>
           <Zap className="size-4" /> {xp}
           {gainedFlash > 0 && <span className="text-xs">+{gainedFlash}</span>}
         </span>
@@ -177,9 +191,10 @@ export function QuizRunner({
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Badge tone="neutral" className="whitespace-nowrap">{t(TYPE_LABEL[q.type])}</Badge>
           {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">{t('do material')}</Badge>}
-          {q.origin === 'ai' && <Badge tone="boss" className="whitespace-nowrap">{t('gerada por IA')}</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
+        {/* Aviso de IA: uma vez, no começo, em vez de uma etiqueta em cada questão. */}
+        {byAi && seen === 0 && <p className="mb-5 border-l-4 border-ink-600 pl-3 text-[14px] leading-snug text-ink-400">{t('Estas questões foram escritas por IA. Se uma parecer errada, toque em Reportar questão.')}</p>}
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
           <QuestionInput q={q} locked={phase !== 'answer'} initial={initial} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
@@ -219,12 +234,13 @@ export function QuizRunner({
         )}
       </div>
 
-      <div className={cx('sticky bottom-0 border-t px-6 py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 sq-bar-right' : 'border-danger-500/30 sq-bar-wrong') : 'border-ink-700 bg-ink-900')}>
+      <div className={cx('sticky bottom-0 z-10 border-t px-4 py-4 sm:px-6 sm:py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 sq-bar-right' : 'border-danger-500/30 sq-bar-wrong') : 'border-ink-700 bg-ink-900')}>
+        {phase === 'feedback' && result && <PeekCorner key={q.id + tries} streak={streak} breed={breed} mood={result.correct ? 'feliz' : 'calmo'} phrase={phrase} />}
         <div className="mx-auto flex max-w-3xl items-start gap-4">
           {phase === 'feedback' && result ? (
             <>
               <NoCopy className="min-w-0 flex-1 animate-fade-up">
-                <div className={cx('flex items-center gap-2 text-lg font-bold', result.correct ? 'text-brand-300' : 'text-danger-400')}>
+                <div className={cx('flex items-center gap-2 font-titulo text-[23px] font-extrabold leading-tight tracking-[-0.01em]', result.correct ? 'text-brand-300' : 'text-danger-400')}>
                   {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>

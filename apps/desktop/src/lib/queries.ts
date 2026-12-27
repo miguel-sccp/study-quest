@@ -34,6 +34,8 @@ export interface TrackSummary {
   track: Track;
   lessons: number;
   completed: number;
+  /** Próxima etapa liberada ("Continue daqui" no Início). */
+  next: { id: string; title: string; minutes: number; boss: boolean } | null;
   mastery: number;
   needsContent: number;
   plan: PlanBundle | null;
@@ -62,10 +64,12 @@ export function useDashboard() {
         const completedSet = new Set([...view.progress.values()].filter((p) => p.status === 'completed').map((p) => p.lessonId));
         const masteries = [...view.concepts.values()].map((c) => c.mastery);
         const plan = await loadPlan(repo, t.id);
+        const next = view.tree.lessons.find((l) => view.statuses.get(l.id) === 'available');
         summaries.push({
           track: t,
           lessons: view.tree.lessons.length,
           completed: view.tree.lessons.filter((l) => completedSet.has(l.id)).length,
+          next: next ? { id: next.id, title: next.title, minutes: next.estMinutes, boss: next.kind === 'boss' } : null,
           mastery: view.tree.concepts.length ? masteries.reduce((a, b) => a + b, 0) / view.tree.concepts.length : 0,
           needsContent: regular.filter((l) => l.status === 'needs_content').length,
           plan,
