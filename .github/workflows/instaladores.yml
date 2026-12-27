@@ -1,0 +1,38 @@
+name: Instaladores no site
+
+# Copia o instalador mais novo de cada sistema para a Hostinger (studyquestapp.com.br/baixar/), de onde o site
+# entrega os downloads. Roda sozinho no fim do Release e antes de publicar o site; só envia o que mudou.
+# As atualizações de quem já tem o app continuam vindo do study-quest-releases: não apagar aquele repositório.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-24.04
+    # Um envio por vez: dois juntos trocariam os mesmos arquivos.
+    concurrency:
+      group: instaladores-no-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar os instaladores (FTP)
+        # Os mesmos segredos do site.yml. O GH_TOKEN é o da própria execução, só para ler a release pública.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+          FTP_CERT_NOME: ${{ secrets.FTP_CERT_NOME }}
+          FTP_CERT_SHA1: ${{ secrets.FTP_CERT_SHA1 }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::warning::Segredos do FTP não configurados: os instaladores não foram enviados pra Hostinger."
+            exit 0
+          fi
+          sudo apt-get install -y -qq lftp >/dev/null
+          bash scripts/enviar-instaladores.sh
