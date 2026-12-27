@@ -7,6 +7,15 @@ const SITE = new URL('../../site/', import.meta.url).href;
 const SHOTS = fileURLToPath(new URL('../test-results/previas-iphone/', import.meta.url));
 test.beforeAll(() => { mkdirSync(SHOTS, { recursive: true }); });
 
+for (const width of [360, 390]) test(`celular ${width}px: cabeçalho numa linha`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 700 });
+  await page.goto(`${SITE}index.html`);
+  for (const lang of ['pt', 'en', 'es']) {
+    await page.locator('#lang').selectOption(lang);
+    expect((await page.locator('nav').first().boundingBox())!.height, lang).toBeLessThan(66);
+  }
+});
+
 test('celular: o botão ☰ abre o menu completo, em 3 idiomas', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(`${SITE}index.html`);
@@ -16,6 +25,8 @@ test('celular: o botão ☰ abre o menu completo, em 3 idiomas', async ({ page }
     await expect(btn).toBeVisible();
     const box = (await btn.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(375);
+    // Tudo numa linha só: idioma, Premium e ☰.
+    expect((await page.locator('nav').first().boundingBox())!.height).toBeLessThan(66);
     await btn.click();
     await expect(page.locator('#menu-list')).toContainText(label);
     await expect(page.locator('#menu-list a')).toHaveCount(7);
