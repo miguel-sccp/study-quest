@@ -12,7 +12,11 @@ import { installFullscreen } from './lib/fullscreen';
 import { Splash, splashEnabled } from './ui/Splash';
 import { initLang, useLang } from './lib/i18n';
 import { Snowfall } from './ui/Snowfall';
+import { takeRecovery, useRecovery } from './lib/recovery';
+import { NewPasswordScreen } from './pages/PasswordReset';
 
+// Antes das rotas: o link "esqueci minha senha" traz os dados dele depois do "#".
+takeRecovery();
 applyTheme();
 installClickSounds();
 installFullscreen();
@@ -27,6 +31,8 @@ function Opening() {
 /** Ao trocar o idioma, redesenha as telas (a rota fica no endereço, então o aluno não sai da página). */
 function Localized() {
   const lang = useLang();
+  const recovery = useRecovery();
+  if (recovery) return <NewPasswordScreen recovery={recovery} />;
   return <App key={lang} />;
 }
 

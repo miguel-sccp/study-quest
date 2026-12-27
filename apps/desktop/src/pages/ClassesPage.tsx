@@ -8,6 +8,7 @@ import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, Plus,
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
 import { AccountActions } from './AccountActions';
+import { ForgotPassword } from './PasswordReset';
 import { SUBJECT_COLORS } from './Library';
 import { TEACHER_SEES } from '../lib/teacher';
 import { StudentBoard, useClassBoard } from './TeacherPlanSections';
@@ -54,6 +55,7 @@ export function AuthForm() {
   const [password, setPassword] = useState('');
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const go = useMutation({
     mutationFn: async () => {
       if (mode === 'in') return signIn(email, password);
@@ -64,6 +66,7 @@ export function AuthForm() {
   const badName = mode === 'up' ? nameProblem(name) : null;
   const loginOk = mode === 'in' ? email.includes('@') || isUsernameLogin(email) : email.includes('@');
   const valid = loginOk && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
+  if (forgot) return <ForgotPassword initialEmail={email.includes('@') ? email : ''} onBack={() => { go.reset(); setPassword(''); setForgot(false); }} />;
   if (sent) {
     return (
       <Card>
@@ -102,6 +105,9 @@ export function AuthForm() {
         <Button type="submit" className="w-full" disabled={!valid} loading={go.isPending}>
           <LogIn className="size-4" /> {mode === 'in' ? t('Entrar') : t('Criar conta')}
         </Button>
+        {mode === 'in' && (
+          <button type="button" onClick={() => setForgot(true)} className="min-h-8 w-full text-sm font-medium text-brand-400 hover:underline">{t('Esqueci minha senha')}</button>
+        )}
       </form>
     </Card>
   );
