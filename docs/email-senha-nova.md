@@ -28,4 +28,5 @@ qualquer programa que abra o e-mail antes dela, como o antivírus de alguns prov
 Endereço de volta: não precisa entrar em Redirect URLs, porque fica no mesmo domínio da Site URL
 (`https://studyquestapp.com.br`).
 
-Ao ligar o Brevo, incluir a empresa na tabela de fornecedores da `privacidade.html`: ela passa a receber o e-mail da conta.
+O Brevo já está na tabela de fornecedores da `privacidade.html` e em `dados-dos-alunos.html` nesta mudança: não publicar antes de ligar o SMTP.
+Onde ele guarda os dados (França, Alemanha e Bélgica) vem da página "Data storage location" da ajuda do Brevo, lida em 27/12/2026.

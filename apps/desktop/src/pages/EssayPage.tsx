@@ -31,7 +31,7 @@ export function EssayPage() {
     mutationFn: async (file: File) => transcribeEssayPhoto(await photoToDataUrl(file)),
     onSuccess: (txt) => {
       setText(txt.slice(0, ESSAY_MAX_CHARS));
-      toast(t('Pronto! Confira o texto lido e arrume o que a IA leu errado antes de corrigir.'));
+      toast(t('Pronto! Confira o texto e arrume o que foi lido errado antes de corrigir.'));
     },
     onError: (e) => toast(aiErrorText(e), 'danger'),
   });
@@ -52,10 +52,10 @@ export function EssayPage() {
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('Redação ENEM')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Redação ENEM')}</h1>
           {gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} correção por semana · já usada', { n: FREE_PER_WEEK }) : t('Grátis: {n} correção por semana · disponível', { n: FREE_PER_WEEK })}</Badge>}
         </div>
-        <p className="text-sm text-ink-400">{t('Escreva ou cole sua redação. A IA dá uma nota de 0 a 1000 nas 5 competências do ENEM e mostra o que melhorar.')}</p>
+        <p className="text-sm text-ink-400">{t('Escreva ou cole sua redação e receba na hora uma nota de 0 a 1000 nas 5 competências, com o que melhorar.')}</p>
       </header>
 
       {open && <EssayResult rec={open} onClose={() => setOpen(null)} />}
@@ -86,7 +86,7 @@ export function EssayPage() {
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readPhoto.mutate(f); }} />
             <Button size="sm" variant="secondary" loading={readPhoto.isPending} disabled={!aiSupported} onClick={() => photoInput.current?.click()}><Camera className="size-4" /> {readPhoto.isPending ? t('Lendo a foto…') : t('Ler redação de uma foto')}</Button>
-            <span className="text-xs text-ink-400 sm:min-w-0 sm:flex-1">{t('Escreveu no papel? Tire uma foto da folha e a IA passa o texto para cá. A foto não é guardada, e ler a foto não gasta a correção da semana.')}</span>
+            <span className="text-xs text-ink-400 sm:min-w-0 sm:flex-1">{t('Escreveu no papel? Tire uma foto da folha e o texto vem para cá. A foto vai para a IA ler, não é guardada, e isso não gasta a correção da semana.')}</span>
           </div>
           <Field label={t('Sua redação')} hint={<span className={cx(words < ESSAY_MIN_WORDS && 'text-danger-400')}>{words < ESSAY_MIN_WORDS ? t('{palavras} palavras (mínimo {min}) · o ENEM pede de 7 a 30 linhas', { palavras: words, min: ESSAY_MIN_WORDS }) : t('{palavras} palavras · o ENEM pede de 7 a 30 linhas', { palavras: words })}</span>}>
             <Textarea value={text} onChange={(e) => setText(e.target.value.slice(0, ESSAY_MAX_CHARS))} rows={16} placeholder={t('Introdução, desenvolvimento e conclusão com proposta de intervenção…')} className="leading-relaxed" />

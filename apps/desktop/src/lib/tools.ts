@@ -13,7 +13,7 @@ export const TOOL_NAMES: Record<ToolId, string> = {
 };
 
 export const TOOL_PITCH: Record<ToolId, string> = {
-  terminal: tk('Praticar no terminalzinho: escreva o código, rode e a IA corrige'),
+  terminal: tk('Praticar no terminalzinho: escreva o código, rode e ache o erro'),
   tabuleiro: tk('Jogar no tabuleirozinho: pratique o que a lição ensinou contra o app'),
   tradutor: tk('Abrir o tradutorzinho: traduza frases e ouça a pronúncia'),
   calculadora: tk('Abrir a calculadorazinha: confira as contas da lição'),

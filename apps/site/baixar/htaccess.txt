@@ -1,0 +1,15 @@
+# Pasta dos instaladores (.../baixar/). Quem envia é o scripts/enviar-instaladores.sh, a partir de
+# apps/site/baixar/htaccess.txt: mude lá, não aqui.
+# Com o tipo certo o Android reconhece o .apk como app e oferece instalar.
+AddType application/vnd.android.package-archive .apk
+AddType application/octet-stream .exe .AppImage .dmg
+<IfModule mod_headers.c>
+<FilesMatch "\.(apk|exe|AppImage|dmg)$">
+Header set Content-Disposition attachment
+Header set X-Content-Type-Options nosniff
+</FilesMatch>
+# A lista de versões muda a cada lançamento: o navegador confere sempre.
+<FilesMatch "\.json$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

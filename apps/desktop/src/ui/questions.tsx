@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useLayoutEffect } from 'react';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
-import { blankPrompt, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
+import { blankPrompt, grade, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
 import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea, dialogOpen } from './kit';
@@ -51,12 +51,12 @@ export function QuestionInput({ q, locked, initial, onChange, onSubmit }: Questi
   return (
     <NoCopy className="space-y-5">
       {q.context && (
-        <div className="rounded-xl border border-ink-700 bg-ink-900/70 p-4 text-sm">
+        <div className="border-l-4 border-ink-600 py-1 pl-4 text-[15px]">
           <Markdown>{q.context}</Markdown>
         </div>
       )}
-      {q.type !== 'fill_blank' && <Markdown className="text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink-100">{q.prompt}</Markdown>}
-      {q.type === 'fill_blank' && <div className="text-[15px] text-ink-400"><InlineMd inherit>{blankIntro}</InlineMd></div>}
+      {q.type !== 'fill_blank' && <Markdown className="font-titulo text-[25px] font-bold leading-[1.22] tracking-[-0.01em] text-ink-100">{q.prompt}</Markdown>}
+      {q.type === 'fill_blank' && <div className="font-titulo text-[20px] font-bold leading-snug text-ink-100"><InlineMd inherit>{blankIntro}</InlineMd></div>}
       <Body key={q.id} q={q} locked={locked} initial={initial} onChange={onChange} onSubmit={onSubmit} />
     </NoCopy>
   );
@@ -98,7 +98,7 @@ function Body({ q, locked, initial, onChange, onSubmit }: QuestionInputProps) {
 }
 
 function TextAnswer({ locked, onText, ...rest }: { locked: boolean; onText: (t: string) => void } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return <Input autoFocus disabled={locked} className="h-12 max-w-md text-base" onChange={(e) => onText(e.target.value)} {...rest} />;
+  return <Input autoFocus disabled={locked} className="h-14 max-w-md text-[19px]" onChange={(e) => onText(e.target.value)} {...rest} />;
 }
 
 /** Enter verifica a resposta marcada (com o foco no botão, o Enter padrão só marcaria de novo). */
@@ -139,27 +139,32 @@ export function choiceIndexForKey(key: string, count: number): number {
   return n >= 0 && n < count ? n : -1;
 }
 
+/** Bolinha do cartão-resposta: ao marcar, é pintada como se fosse a caneta. */
+export function Bubble({ children }: { children?: React.ReactNode }) {
+  return (
+    <span className="sq-bola">
+      {children}
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path pathLength="1" d="M9 13 L24 7 L8 20 L29 12 L10 27 L30 19 L16 30 L28 26" /></svg>
+    </span>
+  );
+}
+
 function Choice({ selected, locked, children, onClick, mark, kbd }: { selected: boolean; locked: boolean; children: React.ReactNode; onClick: () => void; mark?: 'right' | 'wrong'; kbd?: string }) {
   return (
     <button
       type="button"
       data-choice
+      data-marcada={selected || mark === 'right'}
+      data-marca={mark === 'right' ? 'certa' : mark === 'wrong' ? 'errada' : undefined}
       aria-pressed={selected}
       disabled={locked}
       onClick={onClick}
-      className={cx(
-        'flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors',
-        mark === 'right' && 'border-brand-400 bg-brand-500/10',
-        mark === 'wrong' && 'border-danger-400 bg-danger-500/10',
-        !mark && selected && 'border-info-400 bg-info-400/10',
-        !mark && !selected && 'border-ink-600 hover:border-ink-500 hover:bg-ink-800',
-        locked && 'cursor-default',
-      )}
+      className="sq-op"
     >
-      {kbd && <span className="grid size-6 shrink-0 place-items-center rounded-md border border-ink-500 text-[11px] font-semibold text-ink-400">{kbd}</span>}
-      <span className="min-w-0 flex-1">{children}</span>
-      {mark === 'right' && <Check className="size-5 text-brand-400" />}
-      {mark === 'wrong' && <X className="size-5 text-danger-400" />}
+      <Bubble>{kbd}</Bubble>
+      <span className={cx('min-w-0 flex-1 text-[17px]', selected && 'font-semibold')}>{children}</span>
+      {mark === 'right' && <Check aria-hidden className="size-6 shrink-0 text-brand-400" strokeWidth={2.6} />}
+      {mark === 'wrong' && <X aria-hidden className="size-6 shrink-0 text-danger-400" strokeWidth={2.6} />}
     </button>
   );
 }
@@ -176,10 +181,10 @@ function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Que
   };
   useChoiceKeys(!locked, opts.length, (n) => toggle(opts[n]!.id));
   return (
-    <div className="space-y-2.5">
-      {multi && <div className="text-xs font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
+    <div>
+      {multi && <div className="mb-2 text-[14px] font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
       {opts.map((o, i) => (
-        <Choice key={o.id} kbd={String.fromCharCode(65 + i)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
+        <Choice key={o.id} kbd={String.fromCharCode(65 + i)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) || (!multi && sel.includes(o.id) && grade(q, { type: 'multiple_choice', optionIds: [o.id] }).correct) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
           <InlineMd>{o.text}</InlineMd>
         </Choice>
       ))}
@@ -193,7 +198,7 @@ function TrueFalse({ q, locked, was, onChange, onSubmit }: { q: Extract<Question
   useChoiceKeys(!locked, 2, (n) => pick(n === 0));
   useEnterToSubmit(!locked && v !== null, onSubmit);
   return (
-    <div className="grid max-w-md grid-cols-2 gap-3">
+    <div>
       {[true, false].map((b) => (
         <Choice key={String(b)} kbd={b ? '1' : '2'} selected={v === b} locked={locked} onClick={() => pick(b)} mark={locked ? (q.answer === b ? 'right' : v === b ? 'wrong' : undefined) : undefined}>
           <span className="font-semibold">{b ? t('Verdadeiro') : t('Falso')}</span>
@@ -334,8 +339,8 @@ function FindError({ q, locked, was, onChange, onSubmit }: { q: Extract<Question
   useChoiceKeys(!locked, q.steps.length, pick);
   useEnterToSubmit(!locked && sel !== null, onSubmit);
   return (
-    <div className="space-y-2">
-      <div className="text-xs font-medium text-ink-400">{t('Clique no passo que contém o erro.')}</div>
+    <div>
+      <div className="mb-2 text-[14px] font-medium text-ink-400">{t('Clique no passo que contém o erro.')}</div>
       {q.steps.map((s, i) => (
         <Choice key={i} kbd={String(i + 1)} selected={sel === i} locked={locked} onClick={() => pick(i)} mark={locked ? (q.wrongStepIndex === i ? 'right' : sel === i ? 'wrong' : undefined) : undefined}>
           <InlineMd>{s}</InlineMd>

@@ -6,9 +6,9 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, 
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
-import { createEnemMock, enemScore, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
+import { completeEnemMock, createEnemMock, enemScore, missingInMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
-import { blockedToolExams, submitClassExam } from '../lib/teacher';
+import { blockedToolExams, classExamLimits, examTimeLeft, submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { NoCopy } from '../ui/NoCopy';
@@ -16,6 +16,7 @@ import { ReportQuestionButton } from '../ui/ReportQuestion';
 import { useSecureScreen } from '../lib/secureScreen';
 import type { ReportTarget } from '../lib/questionReport';
 import { choiceIndexForKey } from '../ui/questions';
+import { Bubble } from '../ui/questions';
 import { Badge, Button, Card, Modal, Progress, SectionTitle, Spinner, cx, useToast, dialogOpen } from '../ui/kit';
 import { fmtDate, t, tk, tn } from '../lib/i18n';
 
@@ -35,6 +36,8 @@ export function EnemPage() {
   const { repo } = useApp();
   const mocks = useEnemMocks(repo);
   const [current, setCurrent] = useState<EnemMockRecord | null>(null);
+  /** Simulado que veio menor e o aluno quis começar assim mesmo. */
+  const [startShort, setStartShort] = useState<string | null>(null);
   // Simulado da turma: a tela de Turmas abre direto o simulado pelo id.
   const openId = (useLocation().state as { openMockId?: string } | null)?.openMockId;
   useEffect(() => {
@@ -42,6 +45,8 @@ export function EnemPage() {
     if (m) setCurrent(m);
   }, [openId, mocks.data]);
   if (mocks.isLoading) return <div className="p-8"><Spinner /></div>;
+  if (current && !current.finishedAt && startShort !== current.id && missingInMock(current).length > 0 && current.answers.every((a) => a == null))
+    return <EnemShort mock={current} onChange={setCurrent} onStart={() => setStartShort(current.id)} onBack={() => setCurrent(null)} />;
   if (current && !current.finishedAt) return <EnemRunner mock={current} onDone={setCurrent} />;
   if (current) return <EnemResult mock={current} onBack={() => setCurrent(null)} />;
   return <EnemHome mocks={mocks.data ?? []} onOpen={setCurrent} />;
@@ -77,14 +82,14 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('Simulado ENEM')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Simulado ENEM')}</h1>
           {mode === 'ia' && (gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} simulado por semana · já usado', { n: FREE_PER_WEEK }) : t('Grátis: {n} simulado por semana · disponível', { n: FREE_PER_WEEK })}</Badge>)}
         </div>
-        <p className="text-sm text-ink-400">{t('Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.')}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.')}</p>
       </header>
       <Card className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>
-          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Criadas pela IA'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
+          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Questões inéditas'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
               className={cx('rounded-xl border px-4 py-3 text-left', mode === id ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{title}</span><span className="block text-xs text-ink-400">{desc}</span>
@@ -147,11 +152,11 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
       {mocks.length > 0 && (
         <section>
           <SectionTitle>{t('Seus simulados')}</SectionTitle>
-          <div className="space-y-2">
+          <div className="border-t border-ink-700">
             {mocks.map((m) => {
               const ok = enemScore(m).right;
               return (
-                <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
+                <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 border-b border-ink-700 px-1 py-3.5 text-left hover:bg-ink-850">
                   <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : t('Continuar')}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? t('Turma · {titulo}', { titulo: m.title ?? t('Simulado') }) : m.kind === 'real' ? (m.title ? t('Provas reais ({titulo}) · {areas}', { titulo: m.title.toLowerCase(), areas: m.areas.map(label).join(', ') }) : t('Provas reais · {areas}', { areas: m.areas.map(label).join(', ') })) : m.areas.map(label).join(', ')}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
@@ -161,6 +166,44 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Vieram menos questões que o pedido: avisa antes de começar e deixa completar. */
+function EnemShort({ mock, onChange, onStart, onBack }: { mock: EnemMockRecord; onChange: (m: EnemMockRecord) => void; onStart: () => void; onBack: () => void }) {
+  const { repo } = useApp();
+  const router = useAi();
+  const toast = useToast();
+  const refresh = useRefreshEnem();
+  const missing = missingInMock(mock);
+  const have = mock.questions.length;
+  const complete = useMutation({
+    mutationFn: () => completeEnemMock(repo, router, mock, () => {}),
+    onSuccess: async (m) => {
+      await refresh();
+      if (m.questions.length === have) toast(t('Nenhuma questão nova passou na conferência. Você pode tentar de novo ou começar assim.'), 'danger');
+      onChange(m);
+    },
+    onError: (e) => toast(aiErrorText(e), 'danger'),
+  });
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <Button variant="secondary" size="sm" disabled={complete.isPending} onClick={onBack}><ArrowLeft className="size-4" /> {t('Simulados')}</Button>
+      <Card className="space-y-4">
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('O simulado veio com {n} de {total} questões', { n: have, total: mock.areas.length * mock.perArea! })}</h1>
+        <p className="text-sm text-ink-300">{t('As que não passaram na conferência do gabarito ficaram de fora.')}</p>
+        <ul className="space-y-1 text-sm">
+          {missing.map(({ area, missing: n }) => (
+            <li key={area} className="flex justify-between gap-3"><span>{label(area)}</span><span className="tabular-nums text-ink-400">{tn(n, 'falta {n} questão', 'faltam {n} questões')}</span></li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <Button loading={complete.isPending} disabled={!aiSupported} onClick={() => complete.mutate()}><ClipboardList className="size-4" /> {t('Criar as que faltam')}</Button>
+          <Button variant="secondary" disabled={complete.isPending} onClick={onStart}>{tn(have, 'Começar com {n} questão', 'Começar com {n} questões')}</Button>
+        </div>
+        <p className="text-xs text-ink-400">{t('Criar as que faltam usa mais pedidos de IA do dia, mas não conta como outro simulado da semana.')}</p>
+      </Card>
     </div>
   );
 }
@@ -185,15 +228,33 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   const toolsBlocked = useQuery({ queryKey: ['cloud', 'exam-tools'], queryFn: blockedToolExams, enabled: !!mock.classExamId });
   const blocked = !!mock.classExamId && (toolsBlocked.isLoading || !!toolsBlocked.data?.has(mock.classExamId));
 
+  // Tempo limite que o professor pôs: conta desde a primeira vez que o aluno abriu, e entrega sozinho no fim.
+  const [startedAt, setStartedAt] = useState(mock.startedAt);
+  const limits = useQuery({ queryKey: ['cloud', 'exam-limits'], queryFn: classExamLimits, enabled: !!mock.classExamId });
+  const limit = mock.classExamId ? limits.data?.get(mock.classExamId) : undefined;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!limit) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [limit]);
+  const left = limit && startedAt ? examTimeLeft(startedAt, limit, now) : null;
+  const ended = useRef(false);
+  useEffect(() => {
+    if (left !== 0 || ended.current) return;
+    toast(t('O tempo acabou. Suas respostas foram entregues.'));
+    void finish();
+  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Guarda as respostas a cada mudança (dá para fechar e continuar depois).
-  useEffect(() => { void saveEnemMock(repo, { ...mock, questions, answers }); }, [answers, questions]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void saveEnemMock(repo, { ...mock, startedAt, questions, answers }); }, [answers, questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function replaceQuestion(r: ReportTarget) {
     if (r.kind !== 'enem') return;
     const k = i;
     const nextQ = questions.map((x, j) => (j === k ? r.q : x));
     const nextA = answers.map((x, j) => (j === k ? null : x));
-    await saveEnemMock(repo, { ...mock, questions: nextQ, answers: nextA });
+    await saveEnemMock(repo, { ...mock, startedAt, questions: nextQ, answers: nextA });
     setQuestions(nextQ);
     setAnswers(nextA);
   }
@@ -219,7 +280,9 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   }, [i, q, questions.length]);
 
   async function finish() {
-    const done = { ...mock, questions, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
+    if (ended.current) return;
+    ended.current = true;
+    const done = { ...mock, startedAt, questions, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
     await saveEnemMock(repo, done);
     if (done.classExamId) {
       const correct = done.questions.filter((q, k) => done.answers[k] === q.correct).length;
@@ -232,24 +295,35 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     onDone(done);
   }
 
+  if (mock.classExamId && limits.isLoading) return <div className="p-8"><Spinner /></div>;
+  // Com tempo limite, o aluno sabe antes: o relógio só começa quando ele toca em Começar.
+  if (limit && !startedAt)
+    return (
+      <div className="mx-auto max-w-xl px-4 py-10 sm:px-8 sm:py-16">
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{mock.title ?? t('Simulado')}</h1>
+        <p className="mt-3 text-[17px] leading-relaxed text-ink-300">{tn(questions.length, '{n} questão', '{n} questões')}, {t('{n} min', { n: limit })}. {t('O relógio não para se você fechar o app. No fim do tempo, suas respostas são entregues.')}</p>
+        <Button size="lg" className="mt-6" onClick={() => { setNow(Date.now()); started.current = Date.now(); setStartedAt(new Date().toISOString()); }}>{t('Começar')}</Button>
+      </div>
+    );
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-32 sm:px-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-400">
         <span>{label(q.area)} · {q.source ? sourceLabel(q.source) : q.topic}</span>
         <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
           <ToolsDock titles={[label(q.area), q.topic]} bodies={[q.text]} lessonTitle={q.topic} blocked={blocked} />
+          {left !== null && <span role="timer" className={cx('mr-2 font-titulo text-[17px] font-bold tabular-nums', left < 5 * 60_000 ? 'text-danger-400' : 'text-ink-100')}>{fmtLeft(left)}</span>}
           <span className="tabular-nums">{t('{atual} de {total}', { atual: i + 1, total: questions.length })}</span>
         </span>
       </div>
       <Progress value={answered / questions.length} className="mb-6" />
       <NoCopy>
-      <Markdown className="text-[16px]">{q.text}</Markdown>
-      <div className="mt-6 space-y-2" role="radiogroup" aria-label={t('Alternativas')}>
+      <Markdown className="text-[18px] leading-relaxed">{q.text}</Markdown>
+      <div className="mt-6" role="radiogroup" aria-label={t('Alternativas')}>
         {q.options.map((o, k) => (
-          <button key={k} role="radio" aria-checked={answers[i] === k} onClick={() => setAnswers((a) => a.map((x, j) => (j === i ? k : x)))}
-            className={cx('flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left', answers[i] === k ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 hover:border-ink-600')}>
-            <span className={cx('grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold', answers[i] === k ? 'bg-brand-500 text-on-brand' : 'bg-ink-800')}>{LETTERS[k]}</span>
-            <InlineMd className="min-w-0 flex-1 text-[15px]">{o}</InlineMd>
+          <button key={k} type="button" role="radio" aria-checked={answers[i] === k} data-marcada={answers[i] === k} onClick={() => setAnswers((a) => a.map((x, j) => (j === i ? k : x)))} className="sq-op">
+            <Bubble>{LETTERS[k]}</Bubble>
+            <InlineMd className={cx('min-w-0 flex-1 text-[17px]', answers[i] === k && 'font-semibold')}>{o}</InlineMd>
           </button>
         ))}
       </div>
@@ -276,6 +350,12 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   );
 }
 
+const fmtLeft = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+};
+
 function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void }) {
   const ok = mock.questions.map((q, i) => mock.answers[i] === q.correct);
   const total = ok.filter(Boolean).length;
@@ -284,14 +364,14 @@ function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void
       <Button variant="secondary" size="sm" onClick={onBack}><ArrowLeft className="size-4" /> {t('Simulados')}</Button>
       <Card>
         <div className="text-sm text-ink-400">{fmt(mock.createdAt)} · {mins(mock.timeMs)}</div>
-        <div className="mt-1 text-5xl font-bold tabular-nums tracking-tight">{total}<span className="text-xl font-medium text-ink-400"> {t('de {total} acertos', { total: mock.questions.length })}</span></div>
+        <div className="mt-1 font-titulo text-[64px] font-extrabold leading-none tabular-nums tracking-[-0.03em]">{total}<span className="text-xl font-medium text-ink-400"> {t('de {total} acertos', { total: mock.questions.length })}</span></div>
         <div className="mt-5 space-y-3">
           {mock.areas.map((a) => {
             const idx = mock.questions.map((q, i) => (q.area === a ? i : -1)).filter((i) => i >= 0);
             const c = idx.filter((i) => ok[i]).length;
             return (
               <div key={a}>
-                <div className="flex justify-between text-sm"><span>{label(a)}</span><span className="tabular-nums text-ink-300">{t('{atual} de {total}', { atual: c, total: idx.length })}</span></div>
+                <div className="flex justify-between text-sm"><span>{label(a)}</span><span className="tabular-nums text-ink-300">{idx.length ? t('{atual} de {total}', { atual: c, total: idx.length }) : t('sem questões')}</span></div>
                 <Progress value={idx.length ? c / idx.length : 0} className="mt-1" color={c / Math.max(1, idx.length) < 0.6 ? 'danger' : 'brand'} />
               </div>
             );

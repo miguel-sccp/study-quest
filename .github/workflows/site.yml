@@ -17,7 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Antes do site: os botões de baixar apontam para .../baixar/, então os arquivos têm que estar lá.
+  # Se já estiverem na versão certa, não envia nada.
+  instaladores:
+    uses: ./.github/workflows/instaladores.yml
+    secrets: inherit
+
   site:
+    needs: instaladores
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +53,8 @@ jobs:
           # Página de links da bio (Instagram/TikTok): .../links/
           mkdir -p site-out/links
           cp apps/site/links/index.html site-out/links/index.html
+          # Telinha de confirmar o download (os instaladores vão pelo instaladores.yml, em baixar/).
+          cp apps/site/baixar.js site-out/
           touch site-out/.nojekyll
           ls -la site-out site-out/app | head -40
       - name: Publicar na Hostinger (FTP)

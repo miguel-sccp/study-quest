@@ -1,4 +1,6 @@
 import { pureNumber, unifySymbols } from '../engine/answerText';
+import { hasTwoAnswers } from '../engine/options';
+import { reactionsIn, unbalanced } from '../engine/reactions';
 import { normalizeText } from '../engine/text';
 
 /**
@@ -123,46 +125,60 @@ export function unverifiableSource(text: string): string | null {
  * Assuntos em que a IA já deixou de fora o principal. `when` olha o nome da trilha e da lição.
  * Cada item vale se aparecer qualquer uma das formas separadas por "|".
  */
-const ESSENTIALS: { track: RegExp; lesson: RegExp; must: string[] }[] = [
+const ESSENTIALS: { track: RegExp; lesson: RegExp; must: string[]; fact: string }[] = [
   {
     track: /ditadura|regime militar|golpe de (?:19)?64|governo militar/,
     lesson: /1964|golpe|antecedente|causa|crise|origem|origens|contexto|caminho|jango|goulart/,
     must: ['João Goulart|Jango|Goulart', 'renúncia de Jânio Quadros|Jânio', 'reformas de base', 'parlamentarismo|parlamentarista', 'Guerra Fria'],
+    fact: 'João Goulart assumiu em 1961 com o parlamentarismo, e o plebiscito de janeiro de 1963 trouxe de volta o presidencialismo. O golpe foi entre 31 de março e 1º de abril de 1964.',
   },
   {
     track: /ditadura|regime militar|governo militar/,
     lesson: /repress|censura|ai-?5|ato institucional|anos de chumbo|autoritar|endurec/,
     must: ['AI-5|Ato Institucional nº 5|Ato Institucional n. 5|Ato Institucional número 5', 'censura', 'tortura', 'Médici'],
+    fact: 'O AI-5 é de 13 de dezembro de 1968, no governo Costa e Silva. Médici governou de 1969 a 1974.',
   },
   {
     track: /ditadura|regime militar|governo militar/,
     lesson: /abertura|redemocrat|diretas|fim d|transi[cç]|anistia/,
     must: ['Geisel', 'Figueiredo', 'Lei da Anistia|anistia', 'Diretas Já', 'Tancredo Neves|Tancredo'],
+    fact: 'Geisel governou de 1974 a 1979. A Lei da Anistia é de 1979, no governo Figueiredo. A emenda das Diretas foi rejeitada em 1984. Tancredo Neves venceu a eleição indireta em 1985 e morreu sem tomar posse; assumiu José Sarney.',
+  },
+  {
+    track: /era vargas|getulio|vargas|estado novo/,
+    lesson: /governo provisorio|consolida|1932|1934|constitucionalista/,
+    must: ['Governo Provisório', 'Revolução Constitucionalista|1932', 'Código Eleitoral|voto feminino|voto secreto', 'Constituição de 1934', 'Ministério do Trabalho'],
+    fact: 'No Governo Provisório (1930 a 1934), Vargas fechou o Congresso, nomeou interventores para os estados e criou o Ministério do Trabalho, em 1930. O Código Eleitoral de 1932 trouxe o voto secreto e o voto feminino. São Paulo fez a Revolução Constitucionalista em julho de 1932. A Constituição de julho de 1934 previu a Justiça do Trabalho, que só começou a funcionar em 1941. A CLT é de 1943: não é desse período.',
   },
   {
     track: /era vargas|getulio|vargas|estado novo/,
     lesson: /1930|revolu|causa|origem|crise|chegada|antecedente/,
     must: ['café com leite|café-com-leite', 'crise de 1929|quebra da bolsa', 'Júlio Prestes', 'João Pessoa', 'Aliança Liberal'],
+    fact: 'O café com leite era o revezamento de São Paulo e Minas Gerais na presidência da República. Washington Luís indicou o paulista Júlio Prestes e quebrou o acordo. A Aliança Liberal juntou Minas Gerais, Rio Grande do Sul e Paraíba, com Getúlio Vargas para presidente e João Pessoa para vice. Júlio Prestes venceu a eleição de março de 1930. João Pessoa foi assassinado em julho, e a revolução começou em outubro de 1930.',
   },
   {
     track: /era vargas|getulio|vargas|estado novo/,
     lesson: /estado novo|1937|ditadura|golpe/,
     must: ['Plano Cohen', 'Constituição de 1937|Polaca', 'DIP|Departamento de Imprensa e Propaganda', 'CLT|Consolidação das Leis do Trabalho'],
+    fact: 'O Plano Cohen (1937) era falso e serviu de pretexto para o golpe de novembro de 1937. O DIP é de 1939 e a CLT é de 1943.',
   },
   {
     track: /revolucao francesa/,
     lesson: /causa|origem|antecedente|crise|contexto|antigo regime|inicio/,
     must: ['Terceiro Estado|3º Estado', 'Luís XVI', 'Estados Gerais|Assembleia dos Estados', 'Iluminismo|iluminista', 'crise financeira|crise econômica|dívida'],
+    fact: 'Os Estados Gerais se reuniram em maio de 1789, a Bastilha caiu em 14 de julho e a Declaração dos Direitos do Homem e do Cidadão é de agosto de 1789.',
   },
   {
     track: /guerra fria/,
     lesson: /origem|causa|inicio|contexto|bipolar|que foi|introdu/,
     must: ['Estados Unidos|EUA', 'União Soviética|URSS', 'capitalismo|capitalista', 'socialismo|socialista|comunismo', 'Doutrina Truman|Plano Marshall'],
+    fact: 'A Doutrina Truman é de 1947, a OTAN é de 1949 e o Pacto de Varsóvia é de 1955.',
   },
   {
     track: /independencia do brasil/,
     lesson: /causa|processo|caminho|antecedente|origem|contexto|1822|1808/,
     must: ['1808|vinda da família real|chegada da corte', 'Revolução do Porto|Revolução Liberal do Porto', 'Dom Pedro|D. Pedro', 'José Bonifácio'],
+    fact: 'A corte chegou em 1808, a Revolução do Porto é de 1820, o Dia do Fico é 9 de janeiro de 1822 e a independência é 7 de setembro de 1822.',
   },
 ];
 
@@ -171,6 +187,120 @@ export function essentialsFor(track: string, lesson: string): string[] {
   const t = normalizeText(track);
   const l = normalizeText(lesson);
   return ESSENTIALS.find((e) => e.track.test(t) && e.lesson.test(l))?.must ?? [];
+}
+
+/** Fatos de livro didático em que a IA já trocou nome, lugar ou data: vão no pedido da lição. */
+export function factsFor(track: string, lesson: string): string[] {
+  const t = normalizeText(track);
+  const l = normalizeText(lesson);
+  const e = ESSENTIALS.find((x) => x.track.test(t) && x.lesson.test(l));
+  return [...(e ? [e.fact] : []), ...subjectFacts(`${t} ${l}`)];
+}
+
+/** Trocas que a IA já fez fora de História. Valem pelo assunto, na lição, no teste de nível e no simulado. */
+const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
+  {
+    when: /fotossintese|clorofila|cloroplasto|pigmento/,
+    fact: 'A clorofila b tem o grupo aldeído (CHO); no mesmo lugar, a clorofila a tem metila (CH3). As clorofilas a e b absorvem luz azul-violeta e vermelha e refletem a verde. Os carotenoides absorvem azul e violeta e refletem amarelo, laranja ou vermelho. Luz, gás carbônico e temperatura podem limitar a fotossíntese: só pergunte qual limita se o enunciado mostrar por dados que os outros sobram.',
+  },
+  {
+    when: /fotossintese|fase clara|fotofosforilacao|fotolise/,
+    fact: 'Na fase clara, os elétrons vão da água para o fotossistema II, depois plastoquinona, citocromo b6f, plastocianina, fotossistema I, ferredoxina, enzima FNR e NADP⁺, nesta ordem. A equação é NADP⁺ + 2 e⁻ + H⁺ → NADPH. Na fotólise, 2 H₂O → 4 H⁺ + 4 e⁻ + O₂: cada molécula de água libera 2 elétrons. Um fóton só não quebra a água: são 4 excitações do fotossistema II para cada O₂. O citocromo b6f bombeia (não "bombardeia") prótons para dentro do tilacoide. A fase clara entrega à fase escura ATP e NADPH; o gradiente de prótons só serve para fazer o ATP. Na fase escura, a rubisco fixa o CO₂ e o NADPH reduz o composto de 3 carbonos (3-PGA) depois disso.',
+  },
+  {
+    when: /historia do brasil|brasil colon|economia colonial|acucar/,
+    fact: 'A produção de açúcar do Brasil colonial entrou em crise na segunda metade do século XVII, por causa da concorrência do açúcar das Antilhas, depois da expulsão dos holandeses em 1654. O café só ganhou peso no século XIX: não foi a causa.',
+  },
+  {
+    when: /clima|koppen|geografia/,
+    fact: 'Na classificação de Köppen, Af é o equatorial úmido, sem estação seca; Am é o de monção; Aw é o tropical com inverno seco; Cfa é o subtropical úmido; BSh é o semiárido quente. Para distinguir Af, Am e Aw, o enunciado tem que dizer como a chuva se divide no ano.',
+  },
+  {
+    when: /concordancia|gramatica|portugues|linguagens/,
+    fact: 'Com "a maioria de", "grande parte de", "metade de" e parecidos seguidos de nome no plural, o verbo pode ficar no singular ou no plural: não pergunte qual é a forma certa.',
+  },
+];
+
+export function subjectFacts(subject: string): string[] {
+  const s = normalizeText(subject);
+  return SUBJECT_FACTS.filter((f) => f.when.test(s)).map((f) => f.fact);
+}
+
+/** Trocas conhecidas de quem participou do quê: a lição com uma delas é refeita. */
+const WRONG_FACTS: { when: RegExp; bad: RegExp; /** Com isto na frase, ela pode estar comparando ou negando: não acusa. */ unless?: RegExp; right: string }[] = [
+  {
+    when: /alianca liberal/,
+    bad: /(?:sao paulo|pernambuco|bahia|rio de janeiro)[^.;]{0,40}(?:formaram|formou|criaram|criou|fundaram|integraram|compunham|uniram|uniu|juntaram)|(?:formada|composta|criada|integrada|fundada|unir|uniu|uniram|aliou|aliaram|juntou)[^.;]{0,60}(?:sao paulo|pernambuco|bahia)/,
+    right: 'a Aliança Liberal foi formada por Minas Gerais, Rio Grande do Sul e Paraíba',
+  },
+  {
+    when: /alianca dos fazendeiros/,
+    bad: /alianca dos fazendeiros/,
+    right: 'não houve uma "Aliança dos Fazendeiros" no governo Vargas',
+  },
+  {
+    when: /clorofila a\b/,
+    bad: /clorofila a (?:tem|possui|apresenta|contem|carrega|traz|com)\b[^.;,]{0,40}(?:aldeido|\bcho\b)/,
+    unless: /\bnao\b|metil|ch3/,
+    right: 'quem tem o grupo aldeído é a clorofila b; a clorofila a tem metila',
+  },
+  {
+    when: /clorofila b\b/,
+    bad: /clorofila b nao absorve[^.;,]{0,30}vermelh/,
+    right: 'a clorofila b também absorve luz vermelha',
+  },
+  {
+    when: /carotenoide/,
+    bad: /carotenoides? nao absorvem?[^.;,]{0,30}azul/,
+    right: 'os carotenoides absorvem luz azul',
+  },
+  {
+    when: /\baf\b/,
+    bad: /\baf\b[^.;]{0,40}moncao|moncao[^.;]{0,20}\baf\b/,
+    unless: /\bam\b|\bnao\b/,
+    right: 'o clima de monção é o Am; Af é o equatorial úmido',
+  },
+  {
+    when: /plastocianina/,
+    bad: /(?:plastocianina[^.;]{0,60}(?:ferredoxina|fe-?s\b|fnr)|(?:ferredoxina|fe-?s\b|fnr)[^.;]{0,60}plastocianina)[^.;]{0,40}(?:ate|para|ao) o? ?(?:fotossistema i\b|psi\b|ps i\b)/,
+    right: 'ferredoxina e FNR vêm depois do fotossistema I; antes dele estão plastoquinona, citocromo b6f e plastocianina',
+  },
+  {
+    when: /rubisco/,
+    bad: /(?:reduz\w*|reducao)[^.;]{0,30}(?:co2|gas carbonico|dioxido de carbono)[^.;]{0,20}(?:na|pela|com a) rubisco|rubisco reduz/,
+    unless: /\bnao\b/,
+    right: 'a rubisco fixa o CO2; quem é reduzido pelo NADPH é o 3-PGA, depois',
+  },
+  {
+    when: /foton/,
+    bad: /foton[^.;]{0,120}suficiente[^.;]{0,60}(?:agua|fotolise)/,
+    unless: /\bnao\b/,
+    right: 'um fóton só não quebra a água: são 4 excitações para cada O2',
+  },
+  {
+    when: /acucar|\bcana\b/,
+    bad: /\bcafe\b[^.;]{0,160}(?:principa|decisiv|causou|provocou|levou|motivo|causa)[^.;]{0,80}(?:queda|declinio|crise|decadencia)/,
+    unless: /\bnao\b|antilhas|seculo xix/,
+    right: 'o açúcar colonial caiu pela concorrência das Antilhas; o café só cresceu no século XIX',
+  },
+];
+
+export function wrongFacts(text: string): string[] {
+  const out = new Set<string>();
+  for (const s of text.split(/(?<=[.!?;])\s+|\n+/)) {
+    const n = normalizeText(unifySymbols(s).replace(/\^/g, ''));
+    for (const f of WRONG_FACTS) if (f.when.test(n) && f.bad.test(n) && !f.unless?.test(n)) out.add(f.right);
+  }
+  // NADP⁺ + 2 e⁻ + 2 H⁺ → NADPH, sem o H⁺ que sobra: a carga não fecha.
+  for (const r of reactionsIn(text)) {
+    if (r.right.has('NADPH') && r.left.get('NADP^+') === r.right.get('NADPH') && (r.left.get('H^+') ?? 0) - (r.right.get('H^+') ?? 0) > r.right.get('NADPH')!) out.add('NADP⁺ + 2 e⁻ + H⁺ → NADPH: só um H⁺ entra no NADPH');
+  }
+  return [...out];
+}
+
+/** Fórmula química da lição em que os átomos não fecham. */
+export function unbalancedFormula(formula: string): boolean {
+  return reactionsIn(formula).some(unbalanced);
 }
 
 const SMALL = new Set(['para', 'com', 'dos', 'das', 'uma', 'que', 'como', 'entre', 'sobre', 'pela', 'pelo']);
@@ -234,4 +364,43 @@ export function optionNumber(option: string): number | null {
   const m = /^(-?\d+(?:[.,]\d+)?)(?!\d)/.exec(s);
   const v = m ? pureNumber(m[1]!) : null;
   return v?.length === 1 ? v[0]! : null;
+}
+
+/**
+ * Valor de uma alternativa com π ou fração, para achar duas que são a mesma resposta: "25π" e "78,5", "1/2" e "0,5".
+ * Só olha quando a alternativa é o número (com unidade ou não); texto não entra.
+ */
+export function optionValue(option: string): { value: number; unit: string; exact: boolean } | null {
+  const s = plainMath(option).replace(/\\pi(?![a-zA-Z])/g, 'π').replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, ' $1 ').replace(/R\\?\s?(?=\d)/g, '').trim();
+  const m = /^(-?\d+(?:[.,]\d+)?)(?:\s*\/\s*(\d+))?\s*[*·]?\s*(π)?\s*([^\d]*[²³]?\d?)$/.exec(s);
+  if (!m || /\d\.\d{3}$/.test(m[1]!)) return null;
+  const n = toNumber(m[1]!) / (m[2] ? Number(m[2]) : 1);
+  const value = m[3] ? n * Math.PI : n;
+  return Number.isFinite(value) ? { value, unit: m[4]!.trim().toLowerCase(), exact: !m[3] && !m[2] } : null;
+}
+
+/** Duas alternativas com o mesmo valor escrito de outro jeito: a questão teria duas respostas certas. */
+export function sameValueOptions(options: string[]): [number, number] | null {
+  const v = options.map(optionValue);
+  for (let i = 0; i < v.length; i++)
+    for (let j = i + 1; j < v.length; j++) {
+      const a = v[i];
+      const b = v[j];
+      // Dois números comuns só empatam se forem iguais; π e fração aceitam o arredondamento (78,5 ≈ 25π).
+      if (!a || !b || (a.unit && b.unit && a.unit !== b.unit)) continue;
+      const slack = a.exact && b.exact ? 0 : Math.abs(a.value) * 0.004;
+      if (Math.abs(a.value - b.value) <= slack) return [i, j];
+    }
+  return null;
+}
+
+/** "A maioria dos alunos chegou/chegaram": a gramática aceita as duas formas, então a pergunta não tem resposta única. */
+export function twoAcceptedForms(text: string): boolean {
+  return /concord[âa]ncia|forma verbal|verbo/i.test(text) && /(?<!\p{L})(?:a maioria|a maior parte|grande parte|boa parte|metade|uma por[çc][ãa]o) d[oae]s?(?!\p{L})/iu.test(text);
+}
+
+/** Alternativas que dão a mesma resposta: valor igual ("25π" e "78,5"), conta equivalente ou mais de uma PA. */
+export function sharedAnswer(prompt: string, options: string[], correct: number[]): boolean {
+  const same = sameValueOptions(options);
+  return hasTwoAnswers(prompt, options, correct) || (!!same && same.some((i) => correct.includes(i)) && !same.every((i) => correct.includes(i)) && !/algarismo|significativ|casas? decima|arredond|fra[çc][ãa]o|decimal|nota[çc][ãa]o/i.test(prompt));
 }

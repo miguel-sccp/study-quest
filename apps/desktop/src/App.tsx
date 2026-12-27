@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Music2, VolumeX, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Crown, Download, PenLine, Home, Moon, Plus, RotateCcw, Medal, Settings, Sparkles, Sun, Trophy, UserPlus, UserRound, Users } from 'lucide-react';
+import { BarChart3, Music2, VolumeX, BookOpen, CalendarCheck, ChevronRight, ClipboardCheck, Crown, Download, PenLine, Home, Moon, Plus, RotateCcw, Medal, Settings, Search, Sun, Trophy, UserPlus, UserRound, Users } from 'lucide-react';
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
@@ -146,7 +146,7 @@ function Sidebar() {
       {/* A logo leva de volta para a tela de início. */}
       <NavLink to="/" aria-label={t('Ir para o início')} title={t('Ir para o início')} className="mb-6 flex items-center gap-2.5 rounded-lg px-3 transition-opacity hover:opacity-80">
         <Logo />
-        <span className="text-[16px] font-semibold tracking-tight">Study Quest</span>
+        <span className="font-titulo text-[21px] font-extrabold tracking-[-0.015em]">Study Quest</span>
       </NavLink>
       <nav className="flex flex-col gap-0.5">
         {NAV.map((n) => (
@@ -156,7 +156,7 @@ function Sidebar() {
         ))}
       </nav>
       <NavLink to="/estudar" className="mt-4 flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
-        <Sparkles className="size-[18px]" strokeWidth={2} /> {t('Estudar um tema')}
+        <Search className="size-[18px]" strokeWidth={2} /> {t('Estudar um tema')}
       </NavLink>
       <NavLink to="/importar" className="flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-brand-400 hover:bg-ink-800">
         <Plus className="size-[18px]" strokeWidth={2} /> {t('Importar material')}
@@ -189,13 +189,13 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
   usePremiumOffer(); // mantém em dia se o Premium grátis está ligado (os botões de Premium do app dependem disso)
   if (compact) {
     return (
-      <NavLink to="/premium" aria-label={plan ? t('Premium ativo') : t('Torne-se Premium')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
-        <Crown className="size-4" /> {plan ? 'Premium' : t('Seja Premium')}
+      <NavLink to="/premium" aria-label={plan ? t('Premium ativo') : t('Torne-se Premium')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 font-titulo text-[14px] font-bold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
+        {plan ? <><Crown className="size-4" /> Premium</> : t('Seja Premium')}
       </NavLink>
     );
   }
   return (
-    <NavLink to="/premium" className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors', plan ? 'text-xp-500 hover:bg-ink-800' : 'bg-brand-500 text-on-brand hover:bg-brand-600', className)}>
+    <NavLink to="/premium" className={cx('flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-titulo text-[16px] font-bold transition-colors', plan ? 'text-xp-500 hover:bg-ink-800' : 'bg-brand-500 text-on-brand hover:bg-brand-600', className)}>
       <Crown className="size-[18px]" strokeWidth={2} /> {plan ? t('Premium ativo') : t('Torne-se Premium')}
     </NavLink>
   );
@@ -257,7 +257,7 @@ function MobileTopBar() {
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
       <NavLink to="/" aria-label={t('Ir para o início')} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
         <Logo size={24} />
-        <span className="truncate text-[15px] font-semibold tracking-tight">Study Quest</span>
+        <span className="truncate font-titulo text-[18px] font-extrabold tracking-[-0.02em]">Study Quest</span>
       </NavLink>
       <PremiumButton compact />
       <MusicIcon />
@@ -277,7 +277,8 @@ function MobileTabBar() {
         return (
           <NavLink key={n.to} to={n.to} end={n.end} aria-current={isActive ? 'page' : undefined} className={cx('group flex h-[60px] flex-col items-center justify-center gap-1 text-[11px] leading-none', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
             <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
-              <n.icon className={cx('size-[22px] transition-transform duration-200', isActive && 'scale-110')} strokeWidth={isActive ? 2.2 : 1.8} />
+              {/* Sem transform aqui: ícone com transform aparece por cima das janelas que abrem de baixo. */}
+              <n.icon className={isActive ? 'size-6' : 'size-[22px]'} strokeWidth={isActive ? 2.2 : 1.8} />
             </span>
             {t(n.label)}
           </NavLink>
@@ -348,7 +349,7 @@ function ProfilePage() {
           <Progress value={s?.level.progress ?? 0} className="mt-2" />
         </div>
       </NavLink>
-      <nav className="overflow-hidden rounded-2xl bg-ink-850">
+      <nav className="overflow-hidden rounded-lg border border-ink-700 bg-folha">
         {items.map((n) => (
           <NavLink key={n.to} to={n.to} className="flex h-12 items-center gap-3 border-b border-ink-700 px-4 text-[15px] last:border-0 hover:bg-ink-800">
             <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> <span className="flex-1">{n.label}</span> <ChevronRight className="size-4 text-ink-500" />

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { BarChart3, CalendarRange, Check, ClipboardCheck, ClipboardList, Crown, RotateCcw, PenLine, Volume2, Infinity as InfinityIcon, KeyRound, Lock, Palette, Smile, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { Crown, Infinity as InfinityIcon, Lock, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { computeInsights, type Insights } from '../lib/insights';
 import { DAILY_LIMIT, openPremiumSite, planLabel, usePlan, usePremium } from '../lib/premium';
@@ -9,18 +9,21 @@ import { Badge, Button, Card, Progress, Spinner, cx } from '../ui/kit';
 import { PRICES, perMonth, priceLabel } from '../lib/prices';
 import { fmtDate, t, tk, useLang } from '../lib/i18n';
 
-const BENEFITS = [
-  { icon: Sparkles, title: tk('IA do Study Quest até {premium} vezes por dia'), text: tk('No grátis são {free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.') },
-  { icon: KeyRound, title: tk('Sua própria IA, sem limite'), text: tk('Use sua chave do Groq ou o Ollama e o LM Studio no computador.') },
-  { icon: BarChart3, title: tk('Estatísticas avançadas'), text: tk('Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.') },
-  { icon: PenLine, title: tk('Redação ENEM ilimitada'), text: tk('Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.') },
-  { icon: ClipboardCheck, title: tk('Simulados ENEM ilimitados'), text: tk('Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.') },
-  { icon: ClipboardList, title: tk('Simulado completo'), text: tk('Todas as questões de provas reais das áreas escolhidas, até 45 por área, como no ENEM.') },
-  { icon: RotateCcw, title: tk('Revisão dos erros'), text: tk('As questões que você errou voltam depois de alguns dias, até você acertar.') },
-  { icon: CalendarRange, title: tk('Relatório do mês'), text: tk('A matéria em que você mais errou no mês e a comparação com o mês passado.') },
-  { icon: Volume2, title: tk('Ouvir a lição'), text: tk('O app lê a lição em voz alta, até sem internet.') },
-  { icon: Palette, title: tk('Cor do app'), text: tk('Escolha entre verde, azul, roxo, laranja e rosa.') },
-  { icon: Smile, title: tk('Avatares e molduras'), text: tk('Dragão, unicórnio, robô, astronauta e mais, com moldura dourada ou explosiva no seu perfil.') },
+/** As 3 que decidem ficam grandes; as outras, numa lista que abre em "ver tudo". */
+const MAIN = [
+  { title: tk('Redação ENEM ilimitada'), text: tk('Nota de 0 a 1000 nas 5 competências e o que melhorar. No grátis, 1 por semana.') },
+  { title: tk('Simulado completo'), text: tk('Todas as questões de provas reais das áreas escolhidas, até 45 por área, como no ENEM.') },
+  { title: tk('Revisão dos erros'), text: tk('As questões que você errou voltam depois de alguns dias, até você acertar.') },
+];
+const REST = [
+  { title: tk('IA do Study Quest até {premium} vezes por dia'), text: tk('No grátis são {free}. Gere trilhas inteiras e tire dúvidas com o tutor à vontade.') },
+  { title: tk('Simulados ENEM ilimitados'), text: tk('Questões inéditas de A a E nas 4 áreas, com correção comentada. No grátis, 1 por semana.') },
+  { title: tk('Estatísticas avançadas'), text: tk('Sua matéria mais fraca, acerto por trilha, tempo por dia e o que precisa revisar.') },
+  { title: tk('Relatório do mês'), text: tk('A matéria em que você mais errou no mês e a comparação com o mês passado.') },
+  { title: tk('Sua própria IA, sem limite'), text: tk('Use sua chave do Groq ou o Ollama e o LM Studio no computador.') },
+  { title: tk('Ouvir a lição'), text: tk('O app lê a lição em voz alta, até sem internet.') },
+  { title: tk('Cor do app'), text: tk('Escolha entre verde, azul, roxo, laranja e rosa.') },
+  { title: tk('Avatares e molduras'), text: tk('Dragão, unicórnio, robô, astronauta e mais, com moldura dourada ou explosiva no seu perfil.') },
 ];
 
 // Exemplo mostrado borrado atrás do cadeado (quem não é Premium não vê os próprios números).
@@ -49,39 +52,52 @@ export function PremiumPage() {
   const insights = useQuery({ queryKey: ['insights'], queryFn: () => computeInsights(repo) });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
-      <header className={cx('rounded-3xl p-6 sm:p-8', plan ? 'bg-ink-850' : 'bg-brand-500 text-on-brand')}>
-        <div className="flex items-center gap-2 text-sm font-semibold opacity-90"><Crown className="size-4" /> Study Quest Premium</div>
-        {plan ? (
-          <>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">{t('Você é {plano}', { plano: planLabel(plan) })}</h1>
-            {premium.data?.until && <p className="mt-1 text-ink-300">{t('Vale até {data}. Obrigado por apoiar o Study Quest!', { data: date(premium.data.until) })}</p>}
-          </>
-        ) : (
-          <>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{t('Torne-se Premium')}</h1>
-            <p className="mt-2 max-w-xl text-[15px] opacity-90">{t('10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {preco} por mês no plano anual.', { preco: priceLabel(perMonth(PRICES.premium.year ?? PRICES.premium.month * 12)) })}</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" onClick={() => void openPremiumSite()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 font-semibold text-ink-950 hover:bg-white/90" style={{ color: '#111' }}>
-                <Crown className="size-4" /> {t('Assinar Premium')}
-              </button>
-              <Link to="/configuracoes#premium" className="inline-flex h-11 items-center rounded-full border border-white/50 px-5 font-medium hover:bg-white/10">{t('Tenho um código')}</Link>
-            </div>
-            {!session && <p className="mt-3 text-sm opacity-90">{t('Antes de assinar, crie sua conta em Turmas e use o mesmo e-mail na compra.')}</p>}
-          </>
-        )}
+    <div>
+      <header className="sq-campo">
+        <div className="mx-auto max-w-4xl px-4 py-9 sm:px-8 sm:py-14">
+          {plan ? (
+            <>
+              <h1 className="text-[40px] font-extrabold leading-none tracking-[-0.025em] sm:text-[56px]">{t('Você é {plano}', { plano: planLabel(plan) })}</h1>
+              {premium.data?.until && <p className="mt-3 text-[16px] text-white/85">{t('Vale até {data}. Obrigado por apoiar o Study Quest!', { data: date(premium.data.until) })}</p>}
+            </>
+          ) : (
+            <>
+              <h1 className="text-[40px] font-extrabold leading-none tracking-[-0.025em] sm:text-[60px]">{t('Torne-se Premium')}</h1>
+              <p className="mt-4 max-w-xl font-titulo text-[19px] font-medium leading-snug text-white/90">{t('Redação corrigida sem limite, simulado do tamanho do ENEM e seus erros de volta até você acertar.')}</p>
+              <p className="mt-2 text-[16px] text-white/85">{t('A partir de {preco} por mês no plano anual.', { preco: priceLabel(perMonth(PRICES.premium.year ?? PRICES.premium.month * 12)) })}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button type="button" onClick={() => void openPremiumSite()} className="inline-flex h-[54px] items-center rounded-[10px] bg-white px-7 font-titulo text-[19px] font-bold hover:bg-white/90" style={{ color: '#0b4a2e' }}>
+                  {t('Assinar Premium')}
+                </button>
+                <Link to="/configuracoes#premium" className="font-titulo text-[17px] font-semibold underline decoration-2 underline-offset-4 hover:no-underline">{t('Tenho um código')}</Link>
+              </div>
+              {!session && <p className="mt-4 text-[14px] text-white/85">{t('Antes de assinar, crie sua conta em Turmas e use o mesmo e-mail na compra.')}</p>}
+            </>
+          )}
+        </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        {BENEFITS.map((b) => (
-          <Card key={b.title} className="flex gap-4 p-4">
-            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-500"><b.icon className="size-5" /></div>
-            <div>
-              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: plan === 'professor' ? DAILY_LIMIT.professor : DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
-              <p className="text-sm text-ink-400">{t(b.text, { free: DAILY_LIMIT.free })}</p>
-            </div>
-          </Card>
-        ))}
+      <div className="mx-auto max-w-4xl space-y-12 px-4 py-10 sm:px-8">
+      <section>
+        <ul className="divide-y divide-ink-700 border-y border-ink-700">
+          {MAIN.map((b) => (
+            <li key={b.title} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-baseline">
+              <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.015em]">{t(b.title)}</h2>
+              <p className="text-[16px] leading-relaxed text-ink-300">{t(b.text)}</p>
+            </li>
+          ))}
+        </ul>
+        <details className="group mt-4">
+          <summary className="cursor-pointer font-titulo text-[17px] font-bold text-brand-400 hover:underline">{t('Ver tudo que vem no Premium')}</summary>
+          <ul className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            {REST.map((b) => (
+              <li key={b.title}>
+                <div className="font-titulo text-[17px] font-bold">{t(b.title, { premium: plan === 'professor' ? DAILY_LIMIT.professor : DAILY_LIMIT.premium })}</div>
+                <p className="mt-0.5 text-[15px] text-ink-400">{t(b.text, { free: DAILY_LIMIT.free })}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
       </section>
 
       <section>
@@ -107,6 +123,7 @@ export function PremiumPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

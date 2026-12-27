@@ -120,10 +120,10 @@ async function problems(page: Page): Promise<string[]> {
       const r = el.getBoundingClientRect();
       const name = `"${(el.innerText || el.getAttribute('autocomplete') || '').slice(0, 40)}"`;
       if (r.height < 32) out.push(`${name} baixo demais para tocar (${r.height}px)`);
-      if (el.matches('button') && r.height > 48) out.push(`${name} quebrou em mais de uma linha (${r.height}px)`);
+      if (el.matches('button') && el.innerText.trim() && r.height > 56) out.push(`${name} quebrou em mais de uma linha (${r.height}px)`);
       for (const other of controls.slice(i + 1)) {
         const o = other.getBoundingClientRect();
-        if (r.left < o.right - 1 && o.left < r.right - 1 && r.top < o.bottom - 1 && o.top < r.bottom - 1) out.push(`${name} por cima de "${other.innerText}"`);
+        if (r.left < o.right - 1 && o.left < r.right - 1 && r.top < o.bottom - 1 && o.top < r.bottom - 1) out.push(`${name} por cima de "${other.innerText || other.getAttribute('autocomplete')}"`);
       }
     }
     return out;

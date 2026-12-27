@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.2.16 alfa (27/12/2026): visual novo no app e no site
+
+### Novo
+- O gatinho aparece na primeira tela, no começo da lição, na correção e no fim, e fala com o aluno.
+- Cada raça do gatinho tem 3 falas próprias na tela de escolher.
+- O gatinho oferece uma dica quando a questão demora ou quando o aluno erra.
+- Amigos: procurar pelo nome (só acha quem deixou) e, no Android, por um contato do celular. O app recebe só o nome do contato escolhido e não guarda.
+- Turmas: tempo limite na prova e entrega de arquivo no trabalho (PDF, Word ou foto, até 10 MB).
+
+### Mudado
+- Letra, cores, cantos e botões novos em todas as telas, no tema claro e no escuro.
+- As opções das questões parecem um cartão-resposta de prova.
+- O aviso de que as questões são da IA aparece uma vez por lição, e não em cada questão.
+- Textos mais curtos, em português, inglês e espanhol.
+- Premium: os 3 benefícios principais primeiro e o resto em "Ver tudo".
+
+## 0.2.15 alfa (27/12/2026): correção mais justa e consertos do teste completo
+
+### Mudado
+- O app agora abre o site no endereço novo, studyquestapp.com.br.
+- Pergunta que pede explicação vira questão em que o aluno escreve, vê a resposta esperada e diz quanto acertou.
+- Sair da lição no meio volta para onde parou, por 3 dias, no mesmo aparelho.
+- O desafio abre com média de 80% ou mais, e o cadeado explica isso.
+- A trilha rápida cabe em 1 hora, e o tema aceita até 200 letras, com aviso quando passa.
+- Sair e Excluir conta também ficam nas Configurações.
+
+### Corrigido
+- Resposta certa recusada: valem "−4", "c = -8", "H+", "2e-", a fórmula digitada no teclado e os termos de uma soma em outra ordem.
+- Resposta errada aceita: a folga da conta acompanha o tamanho da resposta, e fórmula parecida (NADPH no lugar de NADP⁺) não passa mais.
+- Simulado da IA: uma segunda conferência tira a questão com gabarito que não bate ou com duas respostas certas. Se faltar questão, o app avisa e cria as que faltam.
+- Redação: a nota não cai mais para zero por erro da IA; zero só vale quando duas correções concordam.
+- Lições: conferência dos fatos mais comuns, fórmulas desenhadas como fórmula e questão de ordenar só com uma ordem certa.
+- No primeiro erro, o app pede para tentar de novo em vez de mostrar a resposta.
+- O tutor responde à pergunta nova, com a conversa em ordem.
+- Tema claro: a barra de "Correto" e "Ainda não" ficou legível.
+- Simulado em branco avisa quantas faltam antes de entregar, e o do ENEM aparece no histórico e no relatório do mês.
+- Enter confirma a resposta, as lacunas cabem a resposta inteira e os dias estudados batem em todas as telas.
+- Frases que apareciam em português no app em inglês e espanhol foram traduzidas.
+
 ## 0.2.14 alfa (26/12/2026): Configurações em nova ordem
 
 ### Mudado

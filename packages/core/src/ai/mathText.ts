@@ -81,7 +81,11 @@ const TAB_COMMANDS = /\t(?=(?:ext(?:bf|it|rm)?|imes|heta|au|anh?|frac|riangle|il
 const CR_COMMANDS = /\r(?=(?:ightarrow|ight|ho|angle|ceil|floor)(?![a-zA-Z]))/g;
 const LF_COMMANDS = /\n(?=(?:eq|leq|geq|abla|otin|ewline)(?![a-zA-Z]))/g;
 
-function healString(s: string): string {
+/** Espaço estreito que a IA põe no meio de nomes ("São Paulo" sai "SãoPaulo" na tela): vira espaço comum. Entre número e unidade fica. */
+const THIN_BETWEEN_WORDS = /(?<=\p{L}[.,;:!?)"”’*_]*)[\u2009\u200a\u202f](?=["“‘(*_]*[\p{L}\d])/gu;
+
+function healString(raw: string): string {
+  const s = raw.replace(THIN_BETWEEN_WORDS, ' ');
   if (!/[\u0008\f\t\r\n]/.test(s)) return s;
   return s
     .replace(/\f(?=[a-zA-Z])/g, '\\f')
@@ -188,8 +192,8 @@ export function tidyMath(text: string): string {
   s = s.replace(/(?<!`)`([^`\n]{1,200})`(?!`)/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim().replace(/^\$+|\$+$/g, '')}$` : all));
   // No meio da frase, só quando dentro dos colchetes tem comando de fórmula mesmo ("é [ ax^{2}+bx=0 ] e").
   s = mapPlainText(s, (plain) => plain.replace(/(?<![\w\]])\[ ([^[\]\n]*(?:[\^_]\{|\\[a-zA-Z]+)[^[\]\n]*?)([.,;]?) \](?!\()/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim()}$` : all)));
-  // Dinheiro: "R$ 10" não pode abrir uma fórmula (e dentro de código fica como está).
-  s = s.replace(/```[\s\S]*?(?:```|$)|(?<!`)`[^`\n]+`(?!`)|R\$(?=\s?\d)/g, (m) => (m === 'R$' ? 'R\\$' : m));
+  // Dinheiro: "R$ 10" e "US$ 10" não podem abrir uma fórmula (e dentro de código fica como está).
+  s = s.replace(/```[\s\S]*?(?:```|$)|(?<!`)`[^`\n]+`(?!`)|(?:R|US)\$(?=\s?\d)/g, (m) => (/^(?:R|US)\$$/.test(m) ? m.replace('$', '\\$') : m));
   s = mapPlainText(s, (plain) => wrapBareLatex(plain));
   // Espaço fino do LaTeX fora da fórmula ("942\,cm³") vira espaço, não vírgula.
   s = mapPlainText(s, (plain) => plain.replace(/(?<!\\)\\[,;:!](?=\S)/g, '\u202f'));
@@ -251,8 +255,8 @@ export function normalizeBlankTemplate(template: string, blankCount?: number): s
     prev = s;
     s = s.replace(BLANK_WRAPPER, '$1');
   }
-  // Dinheiro: "R$ 10" não abre fórmula.
-  s = s.replace(/R\$(?=\s?\d)/g, 'R\\$');
+  // Dinheiro: "R$ 10" e "US$ 10" não abrem fórmula.
+  s = s.replace(/(R|US)\$(?=\s?\d)/g, '$1\\$');
   return s;
 }
 
@@ -360,7 +364,7 @@ export function latexToReadable(tex: string): string {
   s = s.replace(/\\[dt]?frac\s*/g, '');
   s = s.replace(/\}\s*\{/g, '/');
   s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)(?![a-zA-Z])\s*/g, '');
-  s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm|mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname|vec|hat|bar|overline|underline|displaystyle|limits)(?![a-zA-Z])\s*/g, '');
+  s = s.replace(/\\(?:ce|text|textbf|textit|textrm|mathrm|mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname|vec|hat|bar|overline|underline|displaystyle|limits)(?![a-zA-Z])\s*/g, '');
   s = s.replace(/\\\\/g, ' ');
   s = s.replace(/\\[,;:! ]|\\q?quad(?![a-zA-Z])/g, ' ');
   s = s.replace(/\\([a-zA-Z]+)/g, (_, name: string) => READABLE_SYMBOLS[name] ?? name);

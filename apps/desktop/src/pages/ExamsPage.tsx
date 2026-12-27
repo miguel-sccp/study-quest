@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ClipboardCheck, ClipboardList, Pencil, Plus, Sparkles, Timer, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarCheck, ClipboardCheck, ClipboardList, Pencil, Plus, Timer, Trash2 } from 'lucide-react';
 import { diffDays, ENEM_AREAS, localDayKey, newId, nowIso, reliableQuestions, type Question } from '@sq/core';
 import type { Exam, MockExamRecord } from '@sq/core';
 import { useApp } from '../lib/app';
@@ -55,11 +55,11 @@ export function ExamsPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Provas e simulados')}</h1>
-          <p className="text-sm text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Provas e simulados')}</h1>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
+          <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
           <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> {t('Nova prova')}</Button>
           <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> {t('Novo simulado')}</Button>
         </div>
@@ -263,7 +263,7 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
         const filtered = pool.filter(ok);
         if (filtered.length >= Math.min(count, 5)) pool = filtered;
       }
-      if (!pool.length) throw new Error(t('Não há questões nesses conteúdos ainda. Gere exercícios com IA ou estude as lições primeiro.'));
+      if (!pool.length) throw new Error(t('Ainda não há questões desses conteúdos. Estude as lições primeiro.'));
       // Balanced sample across units, one item per variant group.
       const byUnit = new Map<string, Question[]>();
       for (const q of shuffle(pool)) byUnit.set(q.unitId, [...(byUnit.get(q.unitId) ?? []), q]);
@@ -327,7 +327,7 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
               const exam = exams.data?.find((x) => x.id === examId);
               onClose();
               nav(studyLink({ topic: name.trim() || exam?.name || t('Revisão para a prova'), focus: exam?.notes, examId: exam?.id }));
-            }}><Sparkles className="size-3.5" /> {t('Montar uma trilha pra estudar')}</Button>
+            }}><BookOpen className="size-3.5" /> {t('Montar uma trilha pra estudar')}</Button>
           </div>
         )}
       </div>
@@ -361,10 +361,10 @@ function StudyForExamModal({ exam, onClose }: { exam: Exam | null; onClose: () =
     <Modal open onClose={onClose} title={t('Prova salva!')} footer={
       <>
         <Button variant="ghost" onClick={onClose}>{t('Agora não')}</Button>
-        <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><Sparkles className="size-4" /> {t('Estudar pra essa prova')}</Button>
+        <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><BookOpen className="size-4" /> {t('Estudar pra essa prova')}</Button>
       </>
     }>
-      <p className="text-[15px] text-ink-300">{t('Quer que a IA monte uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>
+      <p className="text-[15px] text-ink-300">{t('Quer uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>
       <p className="mt-2 text-[13px] text-ink-400">{t('Você confere o assunto antes de criar e pode mudar o que quiser.')}</p>
     </Modal>
   );

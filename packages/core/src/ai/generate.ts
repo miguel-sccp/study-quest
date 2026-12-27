@@ -2,9 +2,12 @@ import { blankTemplateToMarkdown, healLatexControls, latexToReadable, normalizeB
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
 import { hasKeyword } from '../engine/answerText';
+import { asSelfCheck, isUnfairShortAnswer } from '../engine/openQuestion';
+import { perMoleculeSlip } from '../engine/reactions';
+import { sameList } from '../engine/options';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
-import { essentialsFor, missingTopics, moneyBeforeReal, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -48,6 +51,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
           'Toda fórmula importante do tema vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
           'Não há material do estudante: ensine com conteúdo correto e consolidado, como nos bons livros didáticos (BNCC, ENEM e vestibulares quando fizer sentido). Fique no objetivo da lição.',
           'Nunca invente dados, datas, nomes ou números de que não tenha certeza. Confira cada conta antes de escrever. Não use "external" nem "page".',
+          'Antes de responder, releia cada frase que diz quem participou, onde, quando ou quem apoiou quem. Se não tiver certeza de um nome, estado, país ou data, tire esse detalhe: uma frase mais simples é melhor que uma errada.',
           'Em História, Geografia, Filosofia, Sociologia e Atualidades: cite os personagens, fatos e conceitos centrais que todo livro didático traz sobre o assunto, em ordem, ligando causa e consequência. Só escreva porcentagem, quantidade ou data exata se for um dado muito conhecido; na dúvida, explique sem o número. Use a moeda da época (o real só existe desde julho de 1994). Perda de poder de compra não é igual à inflação: com inflação de 50%, perde-se um terço.',
         ]
       : [
@@ -59,6 +63,9 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
     'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
+    'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
+    'Pergunta que pede explicação ("como", "por que", "qual é a relação", "qual é o papel") nunca é "short_answer": use "multiple_choice" ou "essay". "short_answer" é só para nome, termo ou número que tem um jeito só de responder.',
+    'Equação química: escreva balanceada, com \\ce{...}. Em pergunta "por molécula", divida pelo coeficiente da equação (2 H2O liberam 4 elétrons: cada uma libera 2).',
     'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
@@ -69,7 +76,7 @@ UNIDADE: ${ctx.unitTitle}
 LIÇÃO: ${ctx.lesson.title}
 ${ctx.topic
     ? `MATÉRIA: ${ctx.topic.subject}
-OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}${mustCover(ctx).all.length ? `\nNÃO PODE FALTAR (explique cada um): ${mustCover(ctx).all.join('; ')}` : ''}
+OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}${mustCover(ctx).all.length ? `\nNÃO PODE FALTAR (explique cada um): ${mustCover(ctx).all.join('; ')}` : ''}${factsFor(ctx.trackTitle + ' ' + ctx.unitTitle, `${ctx.lesson.title} ${ctx.topic.goal}`).map((f) => `\nFATOS CERTOS (não contradiga): ${f}`).join('')}
 (Sem material do estudante: explique o tema do zero.)`
     : `
 MATERIAL (marcadores [p. N] indicam a página):
@@ -97,8 +104,8 @@ Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 q
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
-- fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
-- short_answer: "accepted": ["resposta curta (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
+- fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito", "outro sinônimo"]], com todas as palavras que um professor aceitaria. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
+- short_answer: "accepted": ["nome, termo ou número (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
 - numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
 - ordering: "orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
@@ -203,6 +210,8 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     const correct = int(Array.isArray(c['correct']) ? c['correct'][0] : c['correct']);
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
     const explanation = prose(c['explanation'], 800) || undefined;
+    // Duas opções certas ou fato trocado: melhor a lição sem esta pergunta.
+    if (sharedAnswer(prompt, options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length) return null;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
@@ -284,7 +293,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     // Segunda tentativa: tira só os pedaços errados, para o aluno não ficar sem a lição.
     const wrong = (s: LessonSection) => {
       const text = `${s.body}\n${s.check?.explanation ?? ''}`;
-      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0));
+      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0 || wrongFacts(`${text}\n${s.formula ?? ''}`).length > 0 || unbalancedFormula(s.formula ?? '')));
     };
     sections.splice(0, sections.length, ...sections.filter((s) => !wrong(s)));
   }
@@ -315,12 +324,13 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   const questions: Question[] = [];
   const rejected: { index: number; reason: string }[] = [];
   const rawQs = Array.isArray(raw['questions']) ? raw['questions'] : [];
+  const lessonText = sections.map((s) => `${s.body}\n${s.formula ?? ''}`).join('\n');
   rawQs.forEach((q, index) => {
     try {
       const conceptName = isObj(q) ? str(q['concept'], 80) : '';
       const concept = conceptName ? byName.get(normalizeText(conceptName)) : undefined;
       const ids = concept ? [concept.id] : [...conceptIds].slice(0, 1);
-      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [] });
+      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [], lessonText });
       questions.push(built);
     } catch (e) {
       rejected.push({ index, reason: (e as Error).message });
@@ -328,7 +338,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
   const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
-  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => `${q.prompt} ${q.explanation}`)].join('\n');
+  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
     const missing = missingTopics(full, must.fixed, must.planned);
@@ -337,6 +347,10 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   if (ctx.topic && !opts.lenient) {
     const money = moneyBeforeReal(full);
     if (money.length) problems.push(`usou R$ numa época em que o real não existia ("${money[0]}")`);
+    const facts = wrongFacts(full);
+    if (facts.length) problems.push(`fato errado: ${facts.join('; ')}`);
+    const bad = sections.find((s) => unbalancedFormula(s.formula ?? ''));
+    if (bad) problems.push(`equação química que não fecha (${bad.formula})`);
     const loss = wrongInflationLoss(full);
     if (loss.length) problems.push(`a perda do poder de compra não bate com a inflação ("${loss[0]}")`);
   }
@@ -375,9 +389,10 @@ export function blankPrompt(prompt: string, template: string): string {
 
 /**
  * Questão que ainda vale mostrar. As de ordenar criadas pela IA antes de 27/12/2026 não provam que a
- * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino.
+ * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino. Pergunta de explicação
+ * corrigida por uma palavra também sai de onde o aluno não pode se corrigir (prova e revisão).
  */
-export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy);
+export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy) && !isUnfairShortAnswer(q);
 
 /** Tira as questões não confiáveis, sem nunca deixar a lista vazia. */
 export function reliableQuestions(qs: Question[]): Question[] {
@@ -389,7 +404,13 @@ export function reliableQuestions(qs: Question[]): Question[] {
  * Builds a domain question from generated JSON and checks it is self-consistent: the
  * declared correct answer must be graded as correct by the same engine students use.
  */
-export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: ID; conceptIds: ID[]; sourceRefs: SourceRef[] }): Question {
+/** "Correto: São Paulo fazia parte" embaixo da opção errada confunde: a tela já diz se acertou. */
+export function withoutVerdict(feedback: string): string {
+  const s = feedback.replace(/^\s*(?:(?:in)?corret[oa]|errad[oa]|cert[oa]|verdadeir[oa]|fals[oa])\s*[:.!,–—-]+\s*/i, '');
+  return s ? s[0]!.toUpperCase() + s.slice(1) : feedback;
+}
+
+export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: ID; conceptIds: ID[]; sourceRefs: SourceRef[]; /** Texto da lição, para conferir números tirados das equações dela. */ lessonText?: string }): Question {
   if (!isObj(q)) throw new Error('questão não é um objeto');
   const type = q['type'] as Question['type'];
   if (!QUESTION_TYPES.includes(type as (typeof QUESTION_TYPES)[number])) throw new Error(`tipo desconhecido: ${String(type)}`);
@@ -417,11 +438,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   switch (type) {
     case 'multiple_choice': {
       const options = proses(q['options']);
-      const fb = proses(q['optionFeedback']);
+      const fb = proses(q['optionFeedback']).map(withoutVerdict);
       const correct = (Array.isArray(q['correct']) ? q['correct'] : [q['correct']]).map(int).filter((x): x is number => x != null);
       if (options.length < 2 || options.length > 6) throw new Error('múltipla escolha precisa de 2 a 6 opções');
       if (new Set(options.map((o) => normalizeText(o))).size !== options.length) throw new Error('opções repetidas');
       if (!correct.length || correct.some((i) => i < 0 || i >= options.length)) throw new Error('índice de resposta correta inválido');
+      if (sharedAnswer(`${common.context ?? ''} ${prompt}`, options, correct)) throw new Error('mais de uma opção está certa');
       const opts = options.map((text, i) => ({ id: String.fromCharCode(97 + i), text, ...(fb[i] ? { feedback: fb[i] } : {}) }));
       out = { ...common, type, options: opts, correctOptionIds: [...new Set(correct)].map((i) => opts[i]!.id) };
       ideal = { type, optionIds: out.correctOptionIds };
@@ -459,6 +481,8 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       const tol = typeof q['tolerance'] === 'number' && q['tolerance'] >= 0 ? q['tolerance'] : undefined;
       const rel = typeof q['relTolerance'] === 'number' && q['relTolerance'] >= 0 && q['relTolerance'] < 0.5 ? q['relTolerance'] : undefined;
       out = { ...common, type, answer, ...(tol != null ? { tolerance: tol } : {}), ...(rel != null ? { relTolerance: rel } : {}), ...(str(q['unit'], 30) ? { unit: str(q['unit'], 30) } : {}), ...(str(q['solution']) ? { solution: str(q['solution']) } : {}) };
+      const each = perMoleculeSlip(prompt, answer, `${common.context ?? ''}\n${common.explanation}\n${out.solution ?? ''}\n${base.lessonText ?? ''}`);
+      if (each != null) throw new Error(`por molécula são ${String(each).replace('.', ',')}, e não ${answer}`);
       ideal = { type, text: String(answer).replace('.', ',') };
       break;
     }
@@ -480,7 +504,7 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
         .map((p) => (Array.isArray(p) ? { left: str(p[0], 200), right: str(p[1], 200) } : isObj(p) ? { left: str(p['left'], 200), right: str(p['right'], 200) } : null))
         .filter((p): p is { left: string; right: string } => !!p && !!p.left && !!p.right);
       if (pairs.length < 2 || pairs.length > 8) throw new Error('associação precisa de 2 a 8 pares');
-      if (new Set(pairs.map((p) => normalizeText(p.right))).size !== pairs.length) throw new Error('correspondências repetidas');
+      if (pairs.some((p, i) => pairs.some((o, k) => k < i && (normalizeText(o.right) === normalizeText(p.right) || sameList(o.right, p.right))))) throw new Error('correspondências repetidas');
       out = { ...common, type, pairs };
       ideal = { type, rightForLeft: pairs.map((p) => p.right) };
       break;
@@ -509,7 +533,19 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
     const sums = wrongSums(`${out.explanation}\n${out.type === 'numeric' ? (out.solution ?? '') : ''}`);
     if (sums.length) throw new Error(`conta errada na explicação: ${sums[0]}`);
   }
+  // Em afirmação falsa e em "ache o erro", o fato trocado pode ser justamente o assunto.
+  if (type !== 'find_error') {
+    const said = out.type === 'true_false' ? (out.answer ? `${prompt}. ` : '') : out.type === 'essay' ? '' : `${expectedAnswerText(out)}. `;
+    const facts = wrongFacts(`${said}${out.explanation}`);
+    if (facts.length) throw new Error(`fato errado: ${facts[0]}`);
+  }
   if (ideal && !grade(out, ideal).correct) throw new Error('a resposta declarada não é aceita pela correção');
+  // "Como a ATP sintase gera ATP?" não se corrige procurando a palavra "rotor": o aluno compara com a resposta.
+  if (isUnfairShortAnswer(out)) {
+    const self = asSelfCheck(out);
+    if (!self) throw new Error('pergunta aberta sem resposta para comparar');
+    return self;
+  }
   return out;
 }
 
@@ -540,14 +576,14 @@ export function buildTutorRequest(opts: { q: Question; given: string; feedback: 
   const statement = q.type === 'fill_blank' ? `${q.prompt}\n${blankTemplateToMarkdown(q.template, q.blanks.length, '____')}` : q.prompt;
   const content = `QUESTÃO:
 ${q.context ? q.context + '\n\n' : ''}${statement}
-${q.type === 'multiple_choice' ? q.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o.text}`).join('\n') : ''}
+${q.type === 'multiple_choice' ? 'OPÇÕES (na tela elas aparecem em outra ordem):\n' + q.options.map((o) => `- ${o.text}`).join('\n') : ''}
 
 RESPOSTA DO ESTUDANTE: ${opts.given || '(em branco)'}
 RESPOSTA ESPERADA: ${expectedAnswerText(q)}
 ${q.explanation ? 'EXPLICAÇÃO CADASTRADA: ' + q.explanation : ''}
 ${opts.feedback.length ? 'OBSERVAÇÕES DA CORREÇÃO: ' + opts.feedback.join(' ') : ''}
 ${opts.sourceExcerpt ? `\nTRECHO DO MATERIAL:\n"""\n${opts.sourceExcerpt.slice(0, 3000)}\n"""` : ''}`.trim();
-  const style = 'Escreva em português do Brasil. Markdown simples, sem HTML; toda conta entre $...$ (nunca use \\[ \\] nem \\( \\)).';
+  const style = 'Escreva em português do Brasil. Fale das opções pelo texto delas, nunca por letra ou número (A, B, 1ª...). Markdown simples, sem HTML; toda conta entre $...$ (nunca use \\[ \\] nem \\( \\)).';
   const followUp = opts.followUp?.trim().slice(0, 600);
   if (!followUp) {
     return {

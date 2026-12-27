@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { deleteAccount, signOut } from '../lib/cloud';
+import { removeMyWorkFiles } from '../lib/workFile';
 import { Button, Card, ErrorBox, Modal } from '../ui/kit';
 import { t } from '../lib/i18n';
 
@@ -9,7 +10,7 @@ import { t } from '../lib/i18n';
 export function AccountActions({ name, email }: { name?: string; email?: string }) {
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
-  const del = useMutation({ mutationFn: deleteAccount, onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }) });
+  const del = useMutation({ mutationFn: async () => { await removeMyWorkFiles().catch(() => {}); await deleteAccount(); }, onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }) });
   return (
     <>
       <Card className="flex flex-wrap items-center gap-3">
@@ -26,7 +27,7 @@ export function AccountActions({ name, email }: { name?: string; email?: string 
         title={t('Excluir sua conta?')}
         footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>{t('Cancelar')}</Button><Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>{t('Excluir para sempre')}</Button></>}
       >
-        <p className="text-sm text-ink-300">{t('Apaga do servidor seu nome, e-mail, as turmas que você criou e as trilhas publicadas nelas. As trilhas e o progresso guardados neste aparelho continuam aqui.')}</p>
+        <p className="text-sm text-ink-300">{t('Apaga do servidor seu nome, e-mail, as turmas que você criou, as trilhas publicadas nelas e os arquivos que você entregou. As trilhas e o progresso guardados neste aparelho continuam aqui.')}</p>
         {del.error && <div className="mt-3"><ErrorBox error={del.error} /></div>}
       </Modal>
     </>

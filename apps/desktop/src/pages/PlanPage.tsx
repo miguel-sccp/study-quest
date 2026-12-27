@@ -102,8 +102,8 @@ function PlanForm({ trackId, initial, presetExamId, isNew, onSaved, onCancel }: 
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isNew ? t('Defina seu ritmo') : t('Editar metas')}</h1>
-          <p className="text-sm text-ink-400">{t('O cronograma considera a dificuldade e a importância de cada unidade — não apenas o número de páginas.')}</p>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{isNew ? t('Defina seu ritmo') : t('Editar metas')}</h1>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('O cronograma considera a dificuldade e a importância de cada unidade — não apenas o número de páginas.')}</p>
         </div>
         <Card className="space-y-5">
           <Field group label={t('Qual é o seu objetivo?')}>
@@ -292,8 +292,8 @@ function PlanView({ trackId, onEdit }: { trackId: string; onEdit: () => void }) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Plano de estudos')}</h1>
-          <p className="text-sm text-ink-400">{view.data.tree.track.title} · {bundle.settings.goal.label} · {t('{tempo}/dia', { tempo: fmtMin(bundle.settings.minutesPerDay) })}</p>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Plano de estudos')}</h1>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{view.data.tree.track.title} · {bundle.settings.goal.label} · {t('{tempo}/dia', { tempo: fmtMin(bundle.settings.minutesPerDay) })}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => replan.mutate()} loading={replan.isPending}><RefreshCw className="size-4" /> {t('Reorganizar a partir de hoje')}</Button>

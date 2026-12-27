@@ -119,6 +119,11 @@ describe('falas do gatinho', () => {
     const first = randomCatPhrase(undefined, () => 0);
     expect(FIXED_CAT_PHRASES).toContain(first);
     expect(randomCatPhrase(first, () => 0)).not.toBe(first);
+    // Cada raça paga tem 3 falas próprias, em rodízio.
+    const { BREED_PHRASES, breedPhrase } = await import('./catPhrases');
+    for (const l of Object.values(BREED_PHRASES)) expect(new Set(l).size).toBe(3);
+    expect(breedPhrase('siames', 3)).toBe(breedPhrase('siames', 0));
+    expect(breedPhrase('siames', 1)).not.toBe(breedPhrase('siames', 0));
   });
   it('o cochilo só vem sozinho, nunca no toque', async () => {
     const { randomCatTrick, randomIdleTrick, CAT_IDLE_TRICKS } = await import('./cat');

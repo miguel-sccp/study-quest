@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { inUserLang } from '../lib/aiLang';
 import { ESSAY_LANG_NOTE } from '../lib/enem';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, Crown, Download, FileSpreadsheet, Flame, GraduationCap, Link2, Lock, PenLine, Plus, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { AlertTriangle, BookOpen, Crown, Download, FileSpreadsheet, Flame, GraduationCap, Link2, Lock, Paperclip, PenLine, Plus, Trash2, Trophy } from 'lucide-react';
 import { buildEssayRequest, extractJson, parseEssayGrade, type EssayGrade } from '@sq/core';
 import { useAi, aiErrorText } from '../lib/ai';
 import { isTauri } from '../platform/env';
@@ -12,6 +12,7 @@ import {
   activityMode, inactiveStudents, kindLabel, lessonTracks, markDone, parseGrade, submitEssay, saveActivity, saveLesson, setClassSettings, setEngagement, setGrade, studentReport, termLabel, termOf,
   totalsByTerm, type Activity, type ActivityKind, type ClassBoard, type Engagement, type GradeCell,
 } from '../lib/teacherPlan';
+import { WORK_FILE_ACCEPT, openWorkFile, removeClassWorkFiles, sendWorkFile, workFileOf, workFileProblem } from '../lib/workFile';
 import { myClassExams, type ClassMemberStats } from '../lib/teacher';
 import { useStartClassExam } from '../ui/useStartClassExam';
 import { useOpenClassTrack } from '../ui/useOpenClassTrack';
@@ -100,7 +101,7 @@ export function StudentsCard({ classId, members, onOpen }: { classId: string; me
           </div>
         )}
         {members.length === 0 ? <p className="text-sm text-ink-400">{t('Nenhum aluno ainda.')}</p> : (
-          <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+          <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
             {members.map((m) => (
               <li key={m.userId} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
                 <button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand-400" onClick={() => onOpen(m.userId)}>{m.name || (m.username ? `@${m.username}` : t('Aluno'))}</button>
@@ -251,7 +252,7 @@ export function ActivitiesSection({ classId, board }: { classId: string; board: 
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
-  const del = useMutation({ mutationFn: (id: string) => deleteActivity(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }) });
+  const del = useMutation({ mutationFn: async (id: string) => { await removeClassWorkFiles(classId, id).catch(() => {}); await deleteActivity(id); }, onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'board', classId] }) });
   const autoTerm = termOf(form.due || today());
   const byTerm = TERMS.map((tm) => ({ tm, acts: board.activities.filter((a) => a.term === tm) })).filter((x) => x.acts.length);
 
@@ -374,12 +375,13 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
                     <p className="mt-2 whitespace-pre-wrap text-ink-200">{c.essay}</p>
                   </details>
                 )}
+                {activityMode(activity) === 'entrega' && c.essay && <WorkFileLink activityId={activity.id} userId={c.userId} />}
                 {activity.kind === 'redacao' && c.essay && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     {ai ? (
-                      <span className="text-ink-300"><Sparkles className="mr-1 inline size-3.5 text-xp-400" />{t('IA: {nota} de 1000', { nota: ai.total })}{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null && <>. {t('Sugestão de nota: {nota}', { nota: fmtPts(suggestion) })}</>}</span>
+                      <span className="text-ink-300">{t('IA: {nota} de 1000', { nota: ai.total })}{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null && <>. {t('Sugestão de nota: {nota}', { nota: fmtPts(suggestion) })}</>}</span>
                     ) : (
-                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}><Sparkles className="size-4" /> {t('Corrigir com IA')}</Button>
+                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}>{t('Corrigir com IA')}</Button>
                     )}
                     {suggestion != null && activity.points != null && <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, [c.userId]: String(suggestion).replace('.', ',') })}>{t('Usar sugestão')}</Button>}
                   </div>
@@ -392,6 +394,15 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
       <p className="mt-3 text-xs text-ink-400">{t('A IA só ajuda: a nota final é sua. Cada aluno vê só a própria nota.')}</p>
     </Modal>
   );
+}
+
+/** Botão que abre o arquivo entregue pelo aluno (some quando ele entregou só texto). */
+function WorkFileLink({ activityId, userId }: { activityId: string; userId: string }) {
+  const toast = useToast();
+  const file = useQuery({ queryKey: ['cloud', 'work-file', activityId, userId], queryFn: () => workFileOf(activityId, userId) });
+  const open = useMutation({ mutationFn: () => openWorkFile(file.data!), onError: (e) => toast((e as Error).message, 'danger') });
+  if (!file.data) return null;
+  return <Button size="sm" variant="secondary" className="mt-2 max-w-full" loading={open.isPending} onClick={() => open.mutate()}><Paperclip className="size-4 shrink-0" /> <span className="truncate">{file.data.name}</span></Button>;
 }
 
 function GradebookModal({ classId, board, onClose }: { classId: string; board: ClassBoard; onClose: () => void }) {
@@ -616,13 +627,19 @@ function EssayModal({ activity, onClose }: { activity: Activity; onClose: () => 
   );
 }
 
-/** Entrega do trabalho dentro do app: texto (e o link do arquivo, se houver). Pode reenviar até o professor dar a nota. */
+/** Entrega do trabalho dentro do app: texto, arquivo ou os dois. Pode reenviar até o professor dar a nota. */
 function WorkModal({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [text, setText] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const problem = file ? workFileProblem(file) : null;
+  const ready = file ? !problem : text.trim().length >= 5;
   const send = useMutation({
-    mutationFn: () => submitEssay(activity.id, text, null),
+    mutationFn: async () => {
+      if (file) await sendWorkFile(activity.id, file);
+      await submitEssay(activity.id, text.trim().length >= 5 ? text : t('Arquivo entregue: {nome}', { nome: file!.name }), null);
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['cloud'] });
       toast(t('Entregue ao professor.'));
@@ -631,9 +648,17 @@ function WorkModal({ activity, onClose }: { activity: Activity; onClose: () => v
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>{t('Cancelar')}</Button><Button disabled={text.trim().length < 5} loading={send.isPending} onClick={() => send.mutate()}>{t('Entregar')}</Button></>}>
+    <Modal open onClose={onClose} title={activity.title} wide footer={<><Button variant="secondary" onClick={onClose}>{t('Cancelar')}</Button><Button disabled={!ready} loading={send.isPending} onClick={() => send.mutate()}>{t('Entregar')}</Button></>}>
       {activity.description && <p className="mb-2 whitespace-pre-wrap text-sm text-ink-300">{activity.description}</p>}
-      <Textarea rows={12} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva sua resposta aqui. Se for um arquivo, cole o link dele (Google Drive, OneDrive…).')} />
+      <Textarea rows={12} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Escreva sua resposta aqui ou anexe um arquivo.')} />
+      <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-ink-600 px-4 py-3 text-[15px] focus-within:border-brand-500 hover:border-brand-500">
+        <Paperclip className="size-5 shrink-0 text-brand-400" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{file ? file.name : t('Anexar arquivo')}</span>
+          <span className={cx('block text-xs', problem ? 'text-danger-400' : 'text-ink-400')}>{problem ?? t('PDF, Word ou foto, até 10 MB.')}</span>
+        </span>
+        <input type="file" className="sr-only" accept={WORK_FILE_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
       <p className="mt-2 text-xs text-ink-400">{t('Só o professor lê. Você pode reenviar até ele dar a nota.')}</p>
     </Modal>
   );

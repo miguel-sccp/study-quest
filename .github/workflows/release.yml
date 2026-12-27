@@ -224,3 +224,11 @@ jobs:
     with:
       tag: v${{ needs.version.outputs.version }}
     secrets: inherit
+
+  # O site entrega os instaladores ele mesmo (studyquestapp.com.br/baixar/): põe os novos lá.
+  site:
+    name: Instaladores no site
+    needs: [version, publish, android]
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    uses: ./.github/workflows/instaladores.yml
+    secrets: inherit

@@ -4,6 +4,7 @@ import {
   expectedAnswerText,
   extractJson,
   parseEnemQuestions,
+  sharedAnswer,
   type AiRequest,
   type AiRouter,
   type EnemQuestion,
@@ -215,6 +216,7 @@ function parseCheck(raw: unknown): QuickCheck {
   if (options.length < 2 || options.length > 5) throw new Error(t('pergunta nova precisa de 2 a 5 opções'));
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) throw new Error(t('opções repetidas'));
   if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) throw new Error(t('índice da resposta certa inválido'));
+  if (sharedAnswer(prompt, options, [correct])) throw new Error(t('mais de uma opção está certa'));
   const explanation = cleanText(raw.explanation, 600);
   return { prompt, options, correct, ...(explanation ? { explanation } : {}) };
 }
@@ -241,6 +243,7 @@ export function parseReportVerdict(raw: unknown, target: ReportTarget, replace =
   const old = target.q;
   // Mesmo tipo: a tela, a correção e o simulado continuam fazendo sentido.
   const built = buildQuestion({ ...rep, type: old.type }, { lessonId: old.lessonId, unitId: old.unitId, conceptIds: old.conceptIds, sourceRefs: old.sourceRefs });
+  if (built.type !== old.type) throw new Error(t('a IA confirmou o problema mas não mandou a questão nova'));
   const q = { ...built, id: old.id, variantGroup: old.variantGroup } as Question;
   return { problem, message, replacement: { kind: 'question', q } };
 }

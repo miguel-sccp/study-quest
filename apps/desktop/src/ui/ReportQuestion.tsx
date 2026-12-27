@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Flag, Sparkles } from 'lucide-react';
+import { CheckCircle2, Flag, RefreshCw } from 'lucide-react';
 import { aiErrorText, useAi } from '../lib/ai';
 import {
   HoldGesture,
@@ -144,7 +144,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       void sendQuestionReport(buildReportPayload({ target, reason: '', source }));
       setOpen(false);
       reset();
-      toast(t('Questão reportada. Da próxima vez, conte o motivo para a IA revisar na hora.'));
+      toast(t('Questão reportada. Da próxima vez, conte o motivo e ela é revisada na hora.'));
       return;
     }
     setPhase({ step: 'checking' });
@@ -173,7 +173,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       const why = canReplace(target) ? t('Não deu para trocar agora. Obrigado pelo aviso!') : t('Como é uma questão oficial ou do professor, ela não foi trocada. Obrigado pelo aviso!');
       setPhase({ step: 'done', tone: 'kept', text: t('A IA concordou: {mensagem}', { mensagem: verdict.message || t('há um problema nesta questão.') }) + ' ' + why });
     } else {
-      setPhase({ step: 'done', tone: 'ok', text: `${t('A IA revisou e a questão parece certa.')} ${verdict.message}`.trim() });
+      setPhase({ step: 'done', tone: 'ok', text: `${t('Revisamos e a questão parece certa.')} ${verdict.message}`.trim() });
     }
   }
 
@@ -201,7 +201,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
       >
         {phase.step === 'form' && (
           <div className="space-y-3">
-            <p className="text-sm text-ink-300">{t('O que tem de errado? Com o motivo, a IA revisa na hora e troca a questão se tiver problema.')}</p>
+            <p className="text-sm text-ink-300">{t('O que tem de errado? Com o motivo, a questão é revisada na hora e trocada se tiver problema.')}</p>
             <div className="flex flex-wrap gap-2">
               {REPORT_CHIPS.map((c) => (
                 <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => toggleChip(c)}
@@ -215,11 +215,11 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
           </div>
         )}
         {phase.step === 'checking' && (
-          <div className="flex items-center gap-3 py-4 text-sm text-ink-300"><Spinner /> {t('A IA está revisando a questão…')}</div>
+          <div className="flex items-center gap-3 py-4 text-sm text-ink-300"><Spinner /> {t('Revisando a questão…')}</div>
         )}
         {phase.step === 'done' && (
           <div className={cx('flex items-start gap-3 whitespace-pre-line text-sm', phase.tone === 'error' ? 'text-danger-400' : 'text-ink-200')}>
-            {phase.tone === 'replaced' ? <Sparkles className="mt-0.5 size-5 shrink-0 text-brand-400" /> : phase.tone === 'error' ? <Flag className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-400" />}
+            {phase.tone === 'replaced' ? <RefreshCw className="mt-0.5 size-5 shrink-0 text-brand-400" /> : phase.tone === 'error' ? <Flag className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-400" />}
             <span>{phase.text}</span>
           </div>
         )}

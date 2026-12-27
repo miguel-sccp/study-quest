@@ -1,6 +1,36 @@
 import type { Answer, GradeResult, Question } from '../domain/types';
 import { hasKeyword, matchAnswer, nameFits, pureNumber, splitAssignment, unifySymbols } from './answerText';
+import { alsoCorrect, sameList } from './options';
 import { parseNumber } from './text';
+
+/** Lacunas seguidas que são parcelas soltas da mesma soma: "NADP⁺ + {{0}} + {{1}} → NADPH" → [[0, 1]]. */
+function sumGroups(template: string): number[][] {
+  const out: number[][] = [];
+  for (const m of template.matchAll(/\{\{\d+\}\}(?:\s*\+\s*\{\{\d+\}\})+/g)) {
+    const before = template.slice(0, m.index);
+    const after = template.slice(m.index + m[0].length);
+    // Com número, letra ou sinal de vezes colado, cada lacuna tem o seu lugar.
+    if (!/(?:^|[+=→⇌(:;.$]|->|\\(?:long)?rightarrow|\\to)\s*$/.test(before)) continue;
+    if (!/^\s*(?:$|[+=→⇌);.$]|->|\\(?:long)?rightarrow|\\to)/.test(after)) continue;
+    const ids = [...m[0].matchAll(/\{\{(\d+)\}\}/g)].map((x) => Number(x[1]));
+    if (ids.length <= 4) out.push(ids);
+  }
+  return out;
+}
+
+const permutations = <T>(xs: T[]): T[][] => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+
+/** As respostas na ordem do gabarito, quando o aluno só trocou a ordem das parcelas de uma soma. */
+function inSumOrder(q: Extract<Question, { type: 'fill_blank' }>, given: string[], context: string): string[] {
+  if (/respectiv|\bordem\b|primeir/i.test(context)) return given;
+  const values = [...given];
+  for (const ids of sumGroups(q.template)) {
+    const fits = (order: number[]) => ids.every((id, k) => matchAnswer(given[order[k]!] ?? '', q.blanks[id]?.accepted ?? [], { caseSensitive: q.caseSensitive, context }).match !== 'none');
+    const order = permutations(ids).find(fits);
+    if (order) ids.forEach((id, k) => (values[id] = given[order[k]!] ?? ''));
+  }
+  return values;
+}
 
 /**
  * Deterministic, offline grading of every objective question type.
@@ -15,7 +45,12 @@ export function grade(q: Question, a: Answer): GradeResult {
       const correct = new Set(q.correctOptionIds);
       const feedback = q.options.filter((o) => chosen.has(o.id) && o.feedback).map((o) => o.feedback!);
       if (correct.size === 1) {
-        const ok = chosen.size === 1 && correct.has([...chosen][0]!);
+        const picked = chosen.size === 1 ? q.options.findIndex((o) => chosen.has(o.id)) : -1;
+        const right = q.options.findIndex((o) => correct.has(o.id));
+        // Alternativa de mesmo valor escrita de outro jeito: o erro é da questão, não do aluno.
+        if (picked >= 0 && right >= 0 && alsoCorrect(`${q.context ?? ''} ${q.prompt}`, q.options.map((o) => o.text), [right], picked))
+          return { correct: true, score: 1, feedback: ['Sua alternativa também está certa: vale o mesmo que a esperada.'] };
+        const ok = picked >= 0 && picked === right;
         return { correct: ok, score: ok ? 1 : 0, feedback };
       }
       // Multiple correct options: partial credit, penalising wrong picks.
@@ -36,8 +71,9 @@ export function grade(q: Question, a: Answer): GradeResult {
       const retryFeedback: string[] = [];
       const context = `${q.prompt} ${q.template}`;
       let points = 0;
+      const values = inSumOrder(q, ans.values, context);
       q.blanks.forEach((b, i) => {
-        const r = matchAnswer(ans.values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
+        const r = matchAnswer(values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
         if (r.match === 'none') {
           feedback.push(`Lacuna ${i + 1}: esperado "${b.accepted[0]}".`);
           if (q.blanks.length > 1) retryFeedback.push(`Confira a lacuna ${i + 1}.`);
@@ -78,7 +114,7 @@ export function grade(q: Question, a: Answer): GradeResult {
       const candidates = numberCandidates(ans.text, q.prompt);
       if (!candidates.length)
         return { correct: false, score: 0, feedback: ['Não entendi o número digitado. Use, por exemplo, 3,5 ou 7/2.'] };
-      const tol = Math.max(q.tolerance ?? 0, Math.abs(q.answer) * (q.relTolerance ?? 0), 1e-9);
+      const tol = numericTolerance(q);
       const ok = candidates.some((v) => Math.abs(v - q.answer) <= tol);
       const feedback: string[] = [];
       if (!ok) {
@@ -113,7 +149,8 @@ export function grade(q: Question, a: Answer): GradeResult {
       let hits = 0;
       const feedback: string[] = [];
       q.pairs.forEach((p, i) => {
-        if ((ans.rightForLeft[i] ?? '') === p.right) hits++;
+        const given = ans.rightForLeft[i] ?? '';
+        if (given === p.right || (given && sameList(given, p.right))) hits++;
         else feedback.push(`"${p.left}" corresponde a "${p.right}".`);
       });
       const score = q.pairs.length ? hits / q.pairs.length : 0;
@@ -135,6 +172,22 @@ export function grade(q: Question, a: Answer): GradeResult {
       return { correct: s >= 0.7, score: s, feedback: [] };
     }
   }
+}
+
+/** Folga máxima da correção numérica, em parte da resposta: a IA às vezes manda uma folga maior que o próprio valor. */
+const MAX_AI_SLACK = 0.05;
+
+/**
+ * Quanto a resposta pode se afastar da certa. Tudo é proporcional ao tamanho da resposta: com um mínimo
+ * fixo, qualquer número passava quando a resposta era 3,97 × 10⁻¹⁹.
+ */
+export function numericTolerance(q: Extract<Question, { type: 'numeric' }>): number {
+  const size = Math.abs(q.answer);
+  if (size === 0) return Math.max(q.tolerance ?? 0, 1e-9);
+  const declared = Math.max(q.tolerance ?? 0, size * (q.relTolerance ?? 0));
+  const given = q.origin === 'ai' ? Math.min(declared, size * MAX_AI_SLACK) : declared;
+  // Número muito pequeno é sempre arredondado (4,0 × 10⁻¹⁹ por 3,97 × 10⁻¹⁹): sem folga declarada, aceita 1%.
+  return Math.max(given, size * (declared === 0 && size < 1e-3 ? 0.01 : 1e-9));
 }
 
 /** Accepts both readings of ambiguous inputs such as "1.234" (pt-BR thousands vs. decimal point). */

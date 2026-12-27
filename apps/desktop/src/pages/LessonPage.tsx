@@ -3,17 +3,18 @@ import { ToolsDock } from '../ui/ToolsDock';
 import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
+import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, withSelfCheck, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { formulaLooksLikeCode, symbolTex } from '../lib/formulaDisplay';
 import { InlineMd, Markdown } from '../ui/Markdown';
-import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
+import { Button, Card, Spinner, cx, useToast } from '../ui/kit';
 import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
@@ -28,6 +29,9 @@ import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
 import { clearResume, loadResume, saveResume } from '../lib/lessonResume';
 import { VideoLessonButton } from '../ui/VideoLessons';
+import { Bubble } from '../ui/questions';
+import { PeekScene } from '../ui/PeekCat';
+import { useCatBreed } from '../ui/CatBreedPicker';
 import { t, tk, tn } from '../lib/i18n';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
@@ -69,7 +73,7 @@ export function LessonPage() {
       const pool = reliableQuestions(
         lesson.kind === 'boss'
           ? (await repo.getQuestionsForUnits([unit.id])).filter((x) => x.type !== 'essay')
-          : await repo.getQuestionsForLesson(lesson.id),
+          : withSelfCheck(await repo.getQuestionsForLesson(lesson.id)),
       );
       return { lesson, unit, view, pool, status: view.statuses.get(lesson.id) ?? ('locked' as const) };
     },
@@ -166,11 +170,11 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       <Shell onExit={exit} title={lesson.title} subtitle={`${view.tree.track.title} · ${unit.title}`}>
         <div className="mx-auto max-w-xl px-6 py-16 text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-boss-500/12 text-boss-400"><Swords className="size-8" /></span>
-          <h1 className="mt-6 text-[32px] font-bold tracking-tight">{t('Desafio da unidade')}</h1>
+          <h1 className="mt-6 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Desafio da unidade')}</h1>
           <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">
             {t('Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {pct}% para vencer e liberar a próxima unidade.', { pct: Math.round(BOSS_PASS_SCORE * 100) })}
           </p>
-          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">{t('Esta unidade ainda não tem questões. Gere exercícios com IA ou estude as lições.')}</p>}
+          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">{t('Esta unidade ainda não tem questões. Estude as lições primeiro.')}</p>}
           {pool.length > 0 && <Button size="lg" variant="boss" className="mt-8" onClick={() => setPhase('quiz')}>{t('Enfrentar o desafio')}</Button>}
         </div>
       </Shell>
@@ -193,7 +197,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
 
 function Shell({ children, onExit, title, subtitle }: { children: React.ReactNode; onExit: () => void; title: string; subtitle?: string }) {
   return (
-    <div className="min-h-full">
+    <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-6 py-3 backdrop-blur-xl">
         <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
         <div className="min-w-0">
@@ -295,6 +299,10 @@ function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPr
           </div>
         )}
         {steps.length === 0 && !toPrepare && <p className="text-ink-400">{t('Esta lição ainda não tem conteúdo.')}</p>}
+        {/* Aviso de IA: uma vez, no começo da lição (as questões não levam mais etiqueta). */}
+        {!plain && lesson.origin === 'ai' && steps.length > 0 && (all || i === 0) && (
+          <p className="mb-6 border-l-4 border-ink-600 pl-3 text-[14px] leading-snug text-ink-400">{t('Esta lição foi escrita por IA. Se algo parecer errado, confira no livro ou com o professor.')}</p>
+        )}
         {toPrepare ? null : all ? (
           <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} onReplaceCheck={(c) => replaceCheck(k, c)} />)}</div>
         ) : step ? (
@@ -373,7 +381,7 @@ function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c
   const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
     <section className="sq-lesson">
-      <div className={cx('flex items-center gap-2 text-[13px] font-semibold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
+      <div className={cx('flex items-center gap-2 font-titulo text-[16px] font-bold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
         {KIND_LABEL[s.kind] ? t(KIND_LABEL[s.kind]) : t('Explicação')}
         {s.external && <span className="font-normal text-ink-400">{t('· complemento, não está no material')}</span>}
       </div>
@@ -386,7 +394,7 @@ function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c
         </>
       ) : (
         <>
-          <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ? <MathText>{title}</MathText> : t(KIND_LABEL[s.kind])}</h2>
+          <h2 className="mt-1 text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-balance sm:text-[42px]">{title ? <MathText>{title}</MathText> : t(KIND_LABEL[s.kind])}</h2>
           {s.kind === 'formula' && s.formula && <FormulaCard formula={s.formula} variables={s.variables ?? []} />}
           {s.body && <Markdown className="sq-lesson-text mt-4 text-[17px] leading-8">{s.body}</Markdown>}
           {s.kind === 'worked_example' && s.steps && <WorkedSteps steps={s.steps} />}
@@ -406,15 +414,15 @@ function FormulaCard({ formula, variables }: { formula: string; variables: { sym
   const [on, setOn] = useState<number | null>(null);
   const code = formulaLooksLikeCode(formula);
   return (
-    <div className="mt-5 overflow-hidden rounded-2xl bg-ink-850" data-testid="formula-card">
+    <div className="mt-5 overflow-hidden rounded-[6px] border border-ink-700" data-testid="formula-card">
       {code ? (
         // Comando ou código: letra de máquina, quebra a linha em vez de passar da tela.
-        <pre className="px-5 py-7 text-center font-mono text-[17px] leading-relaxed whitespace-pre-wrap text-ink-100 [overflow-wrap:anywhere] sm:px-6 sm:py-9 sm:text-[22px]"><code>{formula}</code></pre>
+        <pre className="sq-lousa px-5 py-7 text-center font-mono text-[17px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:px-6 sm:py-9 sm:text-[22px]"><code>{formula}</code></pre>
       ) : (
         <FitFormula formula={formula} />
       )}
       {variables.length > 0 && (
-        <ul className="divide-y divide-ink-700 border-t border-ink-700">
+        <ul className="divide-y divide-ink-700">
           {variables.map((v, k) => (
             <li key={k}>
               <button type="button" onMouseEnter={() => setOn(k)} onMouseLeave={() => setOn(null)} onFocus={() => setOn(k)} onBlur={() => setOn(null)}
@@ -438,13 +446,13 @@ function FormulaCard({ formula, variables }: { formula: string; variables: { sym
 function FitFormula({ formula }: { formula: string }) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(30);
+  const [size, setSize] = useState(34);
   const html = useMemo(() => tex(formula, true), [formula]);
   useLayoutEffect(() => {
     const fit = () => {
       const b = box.current, i = inner.current;
       if (!b || !i) return;
-      let px = 30;
+      let px = 34;
       i.style.fontSize = `${px}px`;
       const cs = getComputedStyle(b);
       const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -460,7 +468,7 @@ function FitFormula({ formula }: { formula: string }) {
     return () => ro.disconnect();
   }, [html]);
   return (
-    <div ref={box} data-formula-box className="overflow-x-auto overflow-y-hidden px-5 py-7 text-ink-100 sm:px-6 sm:py-9">
+    <div ref={box} data-formula-box className="sq-lousa overflow-x-auto overflow-y-hidden px-5 py-8 sm:px-6 sm:py-11">
       <div ref={inner} style={{ fontSize: size }} className="mx-auto w-max min-w-full text-center [&_.katex-display]:my-0 [&_.katex-display]:overflow-visible" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
@@ -473,9 +481,9 @@ function WorkedSteps({ steps }: { steps: string[] }) {
       {shown === 0 && <p className="mb-3 text-[15px] text-ink-400">{t('Tente resolver antes de ver a resolução.')}</p>}
       <ol className="space-y-3">
         {steps.slice(0, shown).map((st, k) => (
-          <li key={k} className="animate-fade-up flex items-start gap-4 rounded-2xl bg-ink-850 px-5 py-4">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500/12 text-[13px] font-semibold text-brand-400">{k + 1}</span>
-            <div className="min-w-0 flex-1 pt-0.5 text-[16px] leading-6 text-ink-100"><InlineMd inherit>{st}</InlineMd></div>
+          <li key={k} className="animate-fade-up flex items-start gap-4 border-t border-ink-700 pt-4">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-campo font-titulo text-[17px] font-bold text-white">{k + 1}</span>
+            <div className="min-w-0 flex-1 pt-0.5 text-[17px] leading-7 text-ink-100"><InlineMd inherit>{st}</InlineMd></div>
           </li>
         ))}
       </ol>
@@ -491,34 +499,30 @@ function WorkedSteps({ steps }: { steps: string[] }) {
 
 function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const right = picked === check.correct;
+  // Opção de mesmo valor escrita de outro jeito também vale (lições antigas ainda têm perguntas assim).
+  const right = picked !== null && (picked === check.correct || alsoCorrect(check.prompt, check.options, [check.correct], picked));
   return (
     <NoCopy>
-      <div className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-100"><InlineMd inherit>{check.prompt}</InlineMd></div>
-      <div className="mt-6 space-y-2.5" role="radiogroup" aria-label={t('Opções')}>
+      <div className="mt-1 font-titulo text-[28px] font-extrabold leading-[1.12] tracking-[-0.015em] text-ink-100 sm:text-[32px]"><InlineMd inherit>{check.prompt}</InlineMd></div>
+      <div className="mt-6" role="radiogroup" aria-label={t('Opções')}>
         {check.options.map((o, k) => {
-          const state = picked === null ? 'idle' : k === check.correct ? 'right' : k === picked ? 'wrong' : 'dim';
+          const state = picked === null ? 'idle' : k === check.correct || (right && k === picked) ? 'right' : k === picked ? 'wrong' : 'dim';
           return (
             <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => setPicked(k)}
-              className={cx('flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] leading-6 text-ink-100 transition-colors',
-                state === 'idle' && 'border-ink-700 hover:border-ink-500 hover:bg-ink-850',
-                state === 'right' && 'border-brand-500 bg-brand-500/10',
-                state === 'right' && picked === k && 'sq-correct',
-                state === 'wrong' && 'animate-shake border-danger-500 bg-danger-500/10',
-                state === 'dim' && 'border-ink-700 opacity-50')}>
-              <span className={cx('grid size-7 shrink-0 place-items-center rounded-full border text-[13px] font-semibold',
-                state === 'right' ? 'border-brand-500 bg-brand-500 text-on-brand' : state === 'wrong' ? 'border-danger-500 bg-danger-500 text-white' : 'border-ink-600 text-ink-300')}>
-                {state === 'right' ? <Check className="sq-check-pop size-4" /> : String.fromCharCode(65 + k)}
-              </span>
+              data-marcada={picked === k || state === 'right'} data-marca={state === 'right' ? 'certa' : state === 'wrong' ? 'errada' : undefined} data-apagada={state === 'dim'}
+              className={cx('sq-op text-[17px] leading-6 text-ink-100', state === 'right' && picked === k && 'sq-correct', state === 'wrong' && 'animate-shake')}>
+              <Bubble>{String.fromCharCode(65 + k)}</Bubble>
               <span className="min-w-0 flex-1"><InlineMd inherit>{o}</InlineMd></span>
+              {state === 'right' && <Check aria-hidden className="sq-check-pop size-6 shrink-0 text-brand-400" strokeWidth={2.6} />}
+              {state === 'wrong' && <X aria-hidden className="size-6 shrink-0 text-danger-400" strokeWidth={2.6} />}
             </button>
           );
         })}
       </div>
       {picked !== null && (
-        <div className="animate-fade-up mt-5 rounded-2xl bg-ink-850 px-5 py-4">
-          <div className={cx('font-semibold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? t('Isso mesmo!') : t('Não exatamente.')}</div>
-          {check.explanation && <div className="mt-1 text-[15px] leading-6 text-ink-300"><InlineMd inherit>{check.explanation}</InlineMd></div>}
+        <div className="animate-fade-up mt-5">
+          <div className={cx('font-titulo text-[22px] font-extrabold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? t('Isso mesmo!') : t('Não exatamente.')}</div>
+          {check.explanation && <div className="mt-1 text-[17px] leading-7 text-ink-200"><InlineMd inherit>{check.explanation}</InlineMd></div>}
           {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => setPicked(null)}>{t('Tentar de novo')}</button>}
         </div>
       )}
@@ -528,24 +532,27 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
 
 function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; result: QuizResult & { passed: boolean; bonus: number }; onContinue: () => void; onRetry: () => void }) {
   const pct = Math.round(result.score * 100);
+  const { study } = useApp();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count }).data ?? 0;
   return (
-    <div className="mx-auto max-w-lg px-6 py-14 text-center">
-      <div className={cx('mx-auto mb-5 grid size-24 animate-pop place-items-center rounded-full', result.passed ? (boss ? 'bg-boss-500/20 text-boss-400' : 'bg-xp-500/20 text-xp-400') : 'bg-ink-700 text-ink-300')}>
-        {result.passed ? (boss ? <Swords className="size-12" /> : <Award className="size-12" />) : <TrendingUp className="size-12" />}
-      </div>
-      <h1 className="text-2xl font-bold">{result.passed ? (boss ? t('Desafio vencido!') : t('Etapa concluída!')) : t('Quase lá')}</h1>
-      <p className="mt-2 text-ink-300">
-        {result.answered ? t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct, correct: result.correct, answered: result.answered }) : t('Leitura concluída.')}
-        {!result.passed && <> {t('É preciso {pct}% para avançar. Revise os pontos em que errou e tente de novo — as questões podem vir diferentes.', { pct: Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100) })}</>}
-      </p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-        {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</Badge>}
-      </div>
-      <div className="mt-8 flex justify-center gap-3">
-        {!result.passed && <Button variant="secondary" onClick={onRetry}>{t('Tentar novamente')}</Button>}
-        <Button onClick={onContinue}>{t('Continuar')}</Button>
-      </div>
+    <div className="sq-campo flex flex-1 flex-col justify-center px-4 py-10">
+      <PeekScene streak={streak} breed={breed} mood={result.passed ? 'feliz' : 'calmo'} className="mx-auto max-w-[480px]"
+        phrase={result.passed ? t('Você terminou! Eu nunca duvidei. Quase nunca.') : t('Respira. A questão não morde. Eu talvez.')}>
+        <h1 className="text-[36px] font-extrabold leading-none tracking-[-0.025em] sm:text-[42px]">{result.passed ? (boss ? t('Desafio vencido!') : t('Etapa concluída!')) : t('Quase lá')}</h1>
+        <p className="mt-3 text-[16px] leading-relaxed text-ink-300">
+          {result.answered ? t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct, correct: result.correct, answered: result.answered }) : t('Leitura concluída.')}
+          {!result.passed && <> {t('É preciso {pct}% para avançar. Revise os pontos em que errou e tente de novo — as questões podem vir diferentes.', { pct: Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100) })}</>}
+        </p>
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 font-titulo">
+          <span className="animate-pop text-[34px] font-extrabold leading-none tracking-[-0.02em] text-xp-400">+{result.xp + result.bonus} XP</span>
+          {result.newlyProficient > 0 && <span className="text-[17px] font-bold text-brand-400">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</span>}
+        </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <Button size="lg" className="sm:flex-1" onClick={onContinue}>{t('Continuar')}</Button>
+          {!result.passed && <Button size="lg" variant="secondary" className="sm:flex-1" onClick={onRetry}>{t('Tentar novamente')}</Button>}
+        </div>
+      </PeekScene>
     </div>
   );
 }

@@ -66,7 +66,7 @@ function Big({ value, label }: { value: React.ReactNode; label: string }) {
 function Rows({ rows, fmt, empty }: { rows: DetailRow[]; fmt: (n: number) => string; empty: string }) {
   if (!rows.length) return <p className="rounded-2xl bg-ink-850 px-4 py-3 text-[14px] text-ink-400">{empty}</p>;
   return (
-    <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+    <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
       {rows.map((r) => (
         <li key={r.key} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
           <span className="min-w-0 flex-1 truncate">{r.label}</span>
@@ -284,7 +284,7 @@ function WeekDetail({ stats, premium }: { stats: HomeDetailStats; premium: boole
         <Big value={diff === 0 ? '=' : `${diff > 0 ? '+' : '−'}${fmtMin(Math.abs(diff))}`} label={t('que na semana passada')} />
       </div>
       {chart}
-      <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+      <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
         {[...w.days].reverse().map((d) => {
           const x = xpOf.get(d.date);
           return (
