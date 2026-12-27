@@ -145,6 +145,12 @@ const ESSENTIALS: { track: RegExp; lesson: RegExp; must: string[]; fact: string 
   },
   {
     track: /era vargas|getulio|vargas|estado novo/,
+    lesson: /governo provisorio|consolida|1932|1934|constitucionalista/,
+    must: ['Governo Provisório', 'Revolução Constitucionalista|1932', 'Código Eleitoral|voto feminino|voto secreto', 'Constituição de 1934', 'Ministério do Trabalho'],
+    fact: 'No Governo Provisório (1930 a 1934), Vargas fechou o Congresso, nomeou interventores para os estados e criou o Ministério do Trabalho, em 1930. O Código Eleitoral de 1932 trouxe o voto secreto e o voto feminino. São Paulo fez a Revolução Constitucionalista em julho de 1932. A Constituição de julho de 1934 previu a Justiça do Trabalho, que só começou a funcionar em 1941. A CLT é de 1943: não é desse período.',
+  },
+  {
+    track: /era vargas|getulio|vargas|estado novo/,
     lesson: /1930|revolu|causa|origem|crise|chegada|antecedente/,
     must: ['café com leite|café-com-leite', 'crise de 1929|quebra da bolsa', 'Júlio Prestes', 'João Pessoa', 'Aliança Liberal'],
     fact: 'O café com leite era o revezamento de São Paulo e Minas Gerais na presidência da República. Washington Luís indicou o paulista Júlio Prestes e quebrou o acordo. A Aliança Liberal juntou Minas Gerais, Rio Grande do Sul e Paraíba, com Getúlio Vargas para presidente e João Pessoa para vice. Júlio Prestes venceu a eleição de março de 1930. João Pessoa foi assassinado em julho, e a revolução começou em outubro de 1930.',
@@ -198,7 +204,7 @@ const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
   },
   {
     when: /clima|koppen|geografia/,
-    fact: 'Na classificação de Köppen, Af é o equatorial úmido, sem estação seca; Am é o de monção; Aw é o tropical com inverno seco; Cfa é o subtropical úmido; BSh é o semiárido quente.',
+    fact: 'Na classificação de Köppen, Af é o equatorial úmido, sem estação seca; Am é o de monção; Aw é o tropical com inverno seco; Cfa é o subtropical úmido; BSh é o semiárido quente. Para distinguir Af, Am e Aw, o enunciado tem que dizer como a chuva se divide no ano.',
   },
   {
     when: /concordancia|gramatica|portugues|linguagens/,
@@ -217,6 +223,11 @@ const WRONG_FACTS: { when: RegExp; bad: RegExp; /** Com isto na frase, ela pode 
     when: /alianca liberal/,
     bad: /(?:sao paulo|pernambuco|bahia|rio de janeiro)[^.;]{0,40}(?:formaram|formou|criaram|criou|fundaram|integraram|compunham|uniram|uniu|juntaram)|(?:formada|composta|criada|integrada|fundada|unir|uniu|uniram|aliou|aliaram|juntou)[^.;]{0,60}(?:sao paulo|pernambuco|bahia)/,
     right: 'a Aliança Liberal foi formada por Minas Gerais, Rio Grande do Sul e Paraíba',
+  },
+  {
+    when: /alianca dos fazendeiros/,
+    bad: /alianca dos fazendeiros/,
+    right: 'não houve uma "Aliança dos Fazendeiros" no governo Vargas',
   },
   {
     when: /clorofila a\b/,

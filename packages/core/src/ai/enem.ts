@@ -214,6 +214,7 @@ export function buildEnemCheckRequest(questions: EnemQuestion[], rng: () => numb
     'Olhe as cinco alternativas uma por uma e liste em "fits" a letra de TODAS que um professor poderia aceitar, inclusive a mesma resposta escrita de outro jeito. Se a pergunta pede uma coisa e as alternativas são de outro tipo, responda "X".',
     COUNT_STEPS,
     'Casos que já passaram errado: classificação de clima (Af equatorial, Am de monção, Aw tropical), concordância que aceita duas formas ("a maioria dos alunos chegou" ou "chegaram") e outros casos em que dois professores marcariam letras diferentes. Neles, responda "X".',
+    'Use só o que o enunciado diz. Se a resposta depender de um dado que ele não traz (como a estação seca, para escolher o clima), falta dado. Constante de uso comum, como g = 10 m/s², pode ser usada.',
     'Se o enunciado tiver erro de conteúdo, faltar dado para resolver ou citar obra, autor ou estatística que você não reconhece com certeza, responda "X" e diga em "problem".',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');

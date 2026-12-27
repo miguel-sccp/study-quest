@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alsoCorrect, buildEnemQuestionsRequest, buildEssayRequest, buildLessonRequest, buildPlacementRequest, buildQuestion, enemProblems, essayLines, factsFor, grade, hasTwoAnswers, matchAnswer,
-  parseEssayGrade, parsePlacementTest, sameExpression, sharedAnswer, subjectFacts, twoAcceptedForms, wrongFacts, type EnemQuestion, type Lesson, type Question,
+  essentialsFor, parseEssayGrade, parsePlacementTest, tidyMath, sameExpression, sharedAnswer, subjectFacts, twoAcceptedForms, wrongFacts, type EnemQuestion, type Lesson, type Question,
 } from '../src';
 
 /** Os 7 graves do segundo teste do conselho (27/12/2026): N1 a N4 e os itens 1, 2 e 4. N4 fica em apps/desktop/src/lib/enem.test.ts. */
@@ -170,5 +170,28 @@ describe('4. conteúdo errado na lição de Biologia', () => {
     expect(() => buildQuestion(mc, base)).toThrow(/fato errado/);
     expect(() => buildQuestion({ type: 'true_false', prompt: 'A clorofila a possui o grupo aldeído', answer: true }, base)).toThrow(/fato errado/);
     expect(buildQuestion({ type: 'true_false', prompt: 'A clorofila a possui o grupo aldeído', answer: false, explanation: 'Quem tem é a clorofila b.' }, base).type).toBe('true_false');
+  });
+});
+
+describe('o que a segunda leva ainda errou com a IA de verdade (27/12/2026, 5h42)', () => {
+  it('a questão da maioria dos estudantes não entra mais', () => {
+    const q = enem({
+      area: 'linguagens', topic: 'Gramática – concordância verbal', options: ['precisam', 'precisariam', 'precisa', 'precisará', 'precisavam'], correct: 2, explanation: "O sujeito 'a maioria' é coletivo e exige verbo na 3ª pessoa do singular.",
+      text: 'Complete a frase a seguir, observando a concordância correta: "A maioria dos estudantes ___ (precisar) de reforço nas aulas de matemática." Qual alternativa apresenta a forma verbal correta?',
+    });
+    expect(enemProblems(q)).toEqual(['a gramática aceita mais de uma forma']);
+  });
+  it('lição de 1930 a 1934: pede a revolta de 1932 e avisa que a CLT é de 1943', () => {
+    const args = ['Era Vargas: da Revolução ao Estado Novo Ascensão e consolidação', 'Consolidação do poder (1930‑1934) Analisar como Vargas consolidou o poder até a Constituição de 1934'] as const;
+    expect(essentialsFor(...args).join()).toContain('Revolução Constitucionalista');
+    expect(factsFor(...args).join()).toContain('A CLT é de 1943');
+    expect(wrongFacts('O governo criou a Aliança dos Fazendeiros para ter apoio rural.')).toHaveLength(1);
+    // As causas de 1930 continuam com a lista delas.
+    expect(essentialsFor('Era Vargas', 'Causas da Revolução de 1930').join()).toContain('Júlio Prestes');
+  });
+  it('preço em dólar não vira fórmula', () => {
+    expect(tidyMath('caiu de cerca de US$0,30 para US$0,12 por libra')).toBe('caiu de cerca de US\\$0,30 para US\\$0,12 por libra');
+    expect(tidyMath('custa R$ 10 e US$ 2')).toBe('custa R\\$ 10 e US\\$ 2');
+    expect(tidyMath('$x + 2$ vale 5')).toBe('$x + 2$ vale 5');
   });
 });
