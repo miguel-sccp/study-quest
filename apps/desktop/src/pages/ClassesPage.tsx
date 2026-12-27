@@ -80,7 +80,7 @@ export function AuthForm() {
     <Card className="max-w-md">
       <div className="mb-4 flex gap-1 rounded-full bg-ink-800 p-1 text-sm font-semibold">
         {(['in', 'up'] as const).map((m) => (
-          <button key={m} type="button" onClick={() => setMode(m)} className={`h-8 flex-1 rounded-full ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-400'}`}>
+          <button key={m} type="button" onClick={() => setMode(m)} className={`h-8 flex-1 rounded-full ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-300'}`}>
             {m === 'in' ? t('Entrar') : t('Criar conta')}
           </button>
         ))}
