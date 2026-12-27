@@ -70,7 +70,7 @@ test('planos: desconto certo, preço no formato do idioma e lista sem espaço es
   await page.locator('#lang').selectOption('en');
   await expect(page.locator('#pa')).toContainText('R$12.42');
   await expect(page.locator('footer')).toContainText('Privacy (in Portuguese)');
-  await expect(page.locator('#planos')).not.toContainText(/AI practice/);
+  await expect(page.locator('#planos')).toContainText(/unlimited AI practice tests/);
 });
 
 test('página 404 própria, com o caminho de volta', async ({ page }) => {
