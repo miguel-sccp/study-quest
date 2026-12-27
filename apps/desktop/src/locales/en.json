@@ -2008,5 +2008,6 @@
  "O simulado foi criado, mas sem o tempo limite. Tente de novo na lista abaixo.": "The practice test was created, but without the time limit. Try again in the list below.",
  "O tempo acabou. Suas respostas foram entregues.": "Time's up. Your answers were turned in.",
  "O relógio não para se você fechar o app. No fim do tempo, suas respostas são entregues.": "The clock keeps going if you close the app. When time runs out, your answers are turned in.",
- "Tempo limite": "Time limit"
+ "Tempo limite": "Time limit",
+ "{n} questão": "{n} question"
 }

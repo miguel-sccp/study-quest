@@ -2008,5 +2008,6 @@
  "O simulado foi criado, mas sem o tempo limite. Tente de novo na lista abaixo.": "El simulacro se creó, pero sin el tiempo límite. Inténtalo de nuevo en la lista de abajo.",
  "O tempo acabou. Suas respostas foram entregues.": "Se acabó el tiempo. Tus respuestas fueron entregadas.",
  "O relógio não para se você fechar o app. No fim do tempo, suas respostas são entregues.": "El reloj no se detiene si cierras la app. Al terminar el tiempo, tus respuestas se entregan.",
- "Tempo limite": "Tiempo límite"
+ "Tempo limite": "Tiempo límite",
+ "{n} questão": "{n} pregunta"
 }
