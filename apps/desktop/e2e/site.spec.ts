@@ -19,7 +19,7 @@ test('celular: o botão ☰ abre o menu completo, em 3 idiomas', async ({ page }
     await btn.click();
     await expect(page.locator('#menu-list')).toContainText(label);
     await expect(page.locator('#menu-list a')).toHaveCount(7);
-    await page.screenshot({ path: `${SHOTS}site-menu-${lang}.png` });
+    await page.screenshot({ path: `${SHOTS}site-menu-${lang}.jpg`, type: 'jpeg', quality: 60 });
     await page.keyboard.press('Escape');
     await expect(page.locator('#menu-list')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -55,7 +55,7 @@ test('planos: desconto certo, preço no formato do idioma e lista sem espaço es
   await page.locator('#planos').scrollIntoViewIfNeeded();
   const gaps = await page.locator('#lf li').evaluateAll((els) => els.slice(1).map((e, i) => e.getBoundingClientRect().top - els[i]!.getBoundingClientRect().bottom));
   for (const g of gaps) expect(g).toBeLessThan(12);
-  await page.screenshot({ path: `${SHOTS}site-planos-pt.png` });
+  await page.screenshot({ path: `${SHOTS}site-planos-pt.jpg`, type: 'jpeg', quality: 60 });
   await page.locator('#lang').selectOption('en');
   await expect(page.locator('#pa')).toContainText('R$12.42');
   await expect(page.locator('footer')).toContainText('Privacy (in Portuguese)');
@@ -67,5 +67,5 @@ test('página 404 própria, com o caminho de volta', async ({ page }) => {
   await page.goto(`${SITE}404.html`);
   await expect(page.getByRole('heading')).toHaveText('Essa página não existe');
   await expect(page.getByRole('link', { name: 'Voltar ao site' })).toHaveAttribute('href', '/');
-  await page.screenshot({ path: `${SHOTS}site-404.png` });
+  await page.screenshot({ path: `${SHOTS}site-404.jpg`, type: 'jpeg', quality: 60 });
 });
