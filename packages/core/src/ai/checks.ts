@@ -1,4 +1,5 @@
 import { pureNumber, unifySymbols } from '../engine/answerText';
+import { hasTwoAnswers } from '../engine/options';
 import { normalizeText } from '../engine/text';
 
 /**
@@ -186,15 +187,58 @@ export function factsFor(track: string, lesson: string): string[] {
   const t = normalizeText(track);
   const l = normalizeText(lesson);
   const e = ESSENTIALS.find((x) => x.track.test(t) && x.lesson.test(l));
-  return e ? [e.fact] : [];
+  return [...(e ? [e.fact] : []), ...subjectFacts(`${t} ${l}`)];
+}
+
+/** Trocas que a IA já fez fora de História. Valem pelo assunto, na lição, no teste de nível e no simulado. */
+const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
+  {
+    when: /fotossintese|clorofila|cloroplasto|pigmento/,
+    fact: 'A clorofila b tem o grupo aldeído (CHO); no mesmo lugar, a clorofila a tem metila (CH3). As clorofilas a e b absorvem luz azul-violeta e vermelha e refletem a verde. Os carotenoides absorvem azul e violeta e refletem amarelo, laranja ou vermelho. Luz, gás carbônico e temperatura podem limitar a fotossíntese: só pergunte qual limita se o enunciado mostrar por dados que os outros sobram.',
+  },
+  {
+    when: /clima|koppen|geografia/,
+    fact: 'Na classificação de Köppen, Af é o equatorial úmido, sem estação seca; Am é o de monção; Aw é o tropical com inverno seco; Cfa é o subtropical úmido; BSh é o semiárido quente.',
+  },
+  {
+    when: /concordancia|gramatica|portugues|linguagens/,
+    fact: 'Com "a maioria de", "grande parte de", "metade de" e parecidos seguidos de nome no plural, o verbo pode ficar no singular ou no plural: não pergunte qual é a forma certa.',
+  },
+];
+
+export function subjectFacts(subject: string): string[] {
+  const s = normalizeText(subject);
+  return SUBJECT_FACTS.filter((f) => f.when.test(s)).map((f) => f.fact);
 }
 
 /** Trocas conhecidas de quem participou do quê: a lição com uma delas é refeita. */
-const WRONG_FACTS: { when: RegExp; bad: RegExp; right: string }[] = [
+const WRONG_FACTS: { when: RegExp; bad: RegExp; /** Com isto na frase, ela pode estar comparando ou negando: não acusa. */ unless?: RegExp; right: string }[] = [
   {
     when: /alianca liberal/,
     bad: /(?:sao paulo|pernambuco|bahia|rio de janeiro)[^.;]{0,40}(?:formaram|formou|criaram|criou|fundaram|integraram|compunham|uniram|uniu|juntaram)|(?:formada|composta|criada|integrada|fundada|unir|uniu|uniram|aliou|aliaram|juntou)[^.;]{0,60}(?:sao paulo|pernambuco|bahia)/,
     right: 'a Aliança Liberal foi formada por Minas Gerais, Rio Grande do Sul e Paraíba',
+  },
+  {
+    when: /clorofila a\b/,
+    bad: /clorofila a (?:tem|possui|apresenta|contem|carrega|traz|com)\b[^.;,]{0,40}(?:aldeido|\bcho\b)/,
+    unless: /\bnao\b|metil|ch3/,
+    right: 'quem tem o grupo aldeído é a clorofila b; a clorofila a tem metila',
+  },
+  {
+    when: /clorofila b\b/,
+    bad: /clorofila b nao absorve[^.;,]{0,30}vermelh/,
+    right: 'a clorofila b também absorve luz vermelha',
+  },
+  {
+    when: /carotenoide/,
+    bad: /carotenoides? nao absorvem?[^.;,]{0,30}azul/,
+    right: 'os carotenoides absorvem luz azul',
+  },
+  {
+    when: /\baf\b/,
+    bad: /\baf\b[^.;]{0,40}moncao|moncao[^.;]{0,20}\baf\b/,
+    unless: /\bam\b|\bnao\b/,
+    right: 'o clima de monção é o Am; Af é o equatorial úmido',
   },
 ];
 
@@ -202,7 +246,7 @@ export function wrongFacts(text: string): string[] {
   const out = new Set<string>();
   for (const s of text.split(/(?<=[.!?;])\s+|\n+/)) {
     const n = normalizeText(s);
-    for (const f of WRONG_FACTS) if (f.when.test(n) && f.bad.test(n)) out.add(f.right);
+    for (const f of WRONG_FACTS) if (f.when.test(n) && f.bad.test(n) && !f.unless?.test(n)) out.add(f.right);
   }
   return [...out];
 }
@@ -296,4 +340,15 @@ export function sameValueOptions(options: string[]): [number, number] | null {
       if (Math.abs(a.value - b.value) <= slack) return [i, j];
     }
   return null;
+}
+
+/** "A maioria dos alunos chegou/chegaram": a gramática aceita as duas formas, então a pergunta não tem resposta única. */
+export function twoAcceptedForms(text: string): boolean {
+  return /concord[âa]ncia|forma verbal|verbo/i.test(text) && /(?<!\p{L})(?:a maioria|a maior parte|grande parte|boa parte|metade|uma por[çc][ãa]o) d[oae]s?(?!\p{L})/iu.test(text);
+}
+
+/** Alternativas que dão a mesma resposta: valor igual ("25π" e "78,5"), conta equivalente ou mais de uma PA. */
+export function sharedAnswer(prompt: string, options: string[], correct: number[]): boolean {
+  const same = sameValueOptions(options);
+  return hasTwoAnswers(prompt, options, correct) || (!!same && same.some((i) => correct.includes(i)) && !same.every((i) => correct.includes(i)) && !/algarismo|significativ|casas? decima|arredond|fra[çc][ãa]o|decimal|nota[çc][ãa]o/i.test(prompt));
 }

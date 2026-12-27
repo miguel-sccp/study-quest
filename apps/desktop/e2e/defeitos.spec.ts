@@ -293,3 +293,36 @@ test('40: texto com títulos numerados vira unidades com nome, no singular certo
   expect(await page.locator('main').innerText()).not.toMatch(/\((s|ões)\)|0\.\d h/);
   await shot(page, `defeitos-importar`);
 });
+
+test('N1 e N4: alternativa de mesmo valor é aceita, e o simulado da IA que veio menor avisa antes de começar', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await start(page);
+  await seed(page, 'n1', [{
+    type: 'multiple_choice', prompt: 'Na PA com a1 = 7 e r = -1, qual conta dá o 3º termo?', explanation: 'O 3º termo é 5.', correctOptionIds: ['b'],
+    options: [{ id: 'a', text: '7 + 2·(-1)', feedback: 'falta o parêntese' }, { id: 'b', text: '7 + (3-1)·(-1)' }, { id: 'c', text: '7 + 3·(-1)' }],
+  }]);
+  await practice(page, 'n1');
+  await page.locator('[data-choice]').filter({ hasText: '2·(-1)' }).click();
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.locator('.sq-bar-right')).toContainText('também está certa');
+  await expect(page.locator('main')).not.toContainText('falta o parêntese');
+  await shot(page, 'conselho-alternativa-igual');
+
+  await page.evaluate(async () => {
+    const { repo } = (window as unknown as { __sq: { repo: { setSetting(k: string, v: unknown): Promise<void> } } }).__sq;
+    const q = (area: string, n: number) => ({ area, topic: 'Assunto', text: `Texto-base da questão ${area} ${n}.`, options: ['um', 'dois', 'três', 'quatro', 'cinco'], correct: 0, explanation: '' });
+    const questions = ['linguagens', 'humanas'].flatMap((a) => [1, 2, 3, 4, 5].map((n) => q(a, n)));
+    await repo.setSetting('enemMocks', [{ id: 'enem_curto', createdAt: new Date().toISOString(), areas: ['linguagens', 'humanas', 'natureza', 'matematica'], perArea: 5, questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0 }]);
+  });
+  await page.goto('#/enem');
+  await page.getByRole('button', { name: /Continuar/ }).click();
+  await expect(page.getByRole('heading', { name: 'O simulado veio com 10 de 20 questões' })).toBeVisible();
+  await expect(page.getByText('faltam 5 questões')).toHaveCount(2);
+  for (const th of ['light', 'dark'] as const) {
+    await theme(page, th);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await shot(page, `conselho-simulado-curto-${th}`);
+  }
+  await page.getByRole('button', { name: 'Começar com 10 questões' }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Alternativas' })).toBeVisible();
+});

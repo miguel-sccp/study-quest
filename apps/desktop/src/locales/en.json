@@ -1975,5 +1975,18 @@
  "Volta por cima": "Comeback",
  "Questões inéditas no estilo do ENEM.": "Brand-new ENEM-style questions.",
  "Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.": "Practice with questions from real exams, with the source and official answer key, or with brand-new AI-made questions.",
- "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Brand-new ENEM-style questions, up to {n} per area, with answer keys checked twice by the AI and explained answers."
+ "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Brand-new ENEM-style questions, up to {n} per area, with answer keys checked twice by the AI and explained answers.",
+ "Sua alternativa também está certa: vale o mesmo que a esperada.": "Your option is also right: it is worth the same as the expected one.",
+ "A correção não ficou confiável desta vez. Tente de novo: ela não foi descontada.": "The grading wasn't reliable this time. Try again: it wasn't counted.",
+ "O simulado veio com {n} de {total} questões": "The practice exam came with {n} of {total} questions",
+ "As que não passaram na conferência do gabarito ficaram de fora.": "The ones that didn't pass the answer key check were left out.",
+ "falta {n} questão": "{n} question missing",
+ "faltam {n} questões": "{n} questions missing",
+ "Criar as que faltam": "Create the missing ones",
+ "Começar com {n} questão": "Start with {n} question",
+ "Começar com {n} questões": "Start with {n} questions",
+ "Criar as que faltam usa mais pedidos de IA do dia, mas não conta como outro simulado da semana.": "Creating the missing ones uses more of today's AI requests, but doesn't count as another weekly practice exam.",
+ "Nenhuma questão nova passou na conferência. Você pode tentar de novo ou começar assim.": "No new question passed the check. You can try again or start as is.",
+ "sem questões": "no questions",
+ "mais de uma opção está certa": "more than one option is right"
 }

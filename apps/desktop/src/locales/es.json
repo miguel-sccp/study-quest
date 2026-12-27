@@ -1975,5 +1975,18 @@
  "Volta por cima": "Remontada",
  "Questões inéditas no estilo do ENEM.": "Preguntas inéditas al estilo del ENEM.",
  "Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.": "Practica con preguntas de exámenes reales, con la fuente y la clave oficial, o con preguntas inéditas creadas por la IA.",
- "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Preguntas inéditas al estilo del ENEM, hasta {n} por área, con respuestas revisadas dos veces por la IA y corrección comentada."
+ "Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.": "Preguntas inéditas al estilo del ENEM, hasta {n} por área, con respuestas revisadas dos veces por la IA y corrección comentada.",
+ "Sua alternativa também está certa: vale o mesmo que a esperada.": "Tu opción también es correcta: vale lo mismo que la esperada.",
+ "A correção não ficou confiável desta vez. Tente de novo: ela não foi descontada.": "La corrección no fue confiable esta vez. Inténtalo de nuevo: no se descontó.",
+ "O simulado veio com {n} de {total} questões": "El simulacro llegó con {n} de {total} preguntas",
+ "As que não passaram na conferência do gabarito ficaram de fora.": "Las que no pasaron la revisión de respuestas quedaron fuera.",
+ "falta {n} questão": "falta {n} pregunta",
+ "faltam {n} questões": "faltan {n} preguntas",
+ "Criar as que faltam": "Crear las que faltan",
+ "Começar com {n} questão": "Empezar con {n} pregunta",
+ "Começar com {n} questões": "Empezar con {n} preguntas",
+ "Criar as que faltam usa mais pedidos de IA do dia, mas não conta como outro simulado da semana.": "Crear las que faltan usa más solicitudes de IA del día, pero no cuenta como otro simulacro de la semana.",
+ "Nenhuma questão nova passou na conferência. Você pode tentar de novo ou começar assim.": "Ninguna pregunta nueva pasó la revisión. Puedes intentarlo de nuevo o empezar así.",
+ "sem questões": "sin preguntas",
+ "mais de uma opção está certa": "más de una opción es correcta"
 }

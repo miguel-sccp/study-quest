@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, 
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
-import { createEnemMock, enemScore, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
+import { completeEnemMock, createEnemMock, enemScore, missingInMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
 import { blockedToolExams, submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
@@ -35,6 +35,8 @@ export function EnemPage() {
   const { repo } = useApp();
   const mocks = useEnemMocks(repo);
   const [current, setCurrent] = useState<EnemMockRecord | null>(null);
+  /** Simulado que veio menor e o aluno quis começar assim mesmo. */
+  const [startShort, setStartShort] = useState<string | null>(null);
   // Simulado da turma: a tela de Turmas abre direto o simulado pelo id.
   const openId = (useLocation().state as { openMockId?: string } | null)?.openMockId;
   useEffect(() => {
@@ -42,6 +44,8 @@ export function EnemPage() {
     if (m) setCurrent(m);
   }, [openId, mocks.data]);
   if (mocks.isLoading) return <div className="p-8"><Spinner /></div>;
+  if (current && !current.finishedAt && startShort !== current.id && missingInMock(current).length > 0 && current.answers.every((a) => a == null))
+    return <EnemShort mock={current} onChange={setCurrent} onStart={() => setStartShort(current.id)} onBack={() => setCurrent(null)} />;
   if (current && !current.finishedAt) return <EnemRunner mock={current} onDone={setCurrent} />;
   if (current) return <EnemResult mock={current} onBack={() => setCurrent(null)} />;
   return <EnemHome mocks={mocks.data ?? []} onOpen={setCurrent} />;
@@ -161,6 +165,44 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Vieram menos questões que o pedido: avisa antes de começar e deixa completar. */
+function EnemShort({ mock, onChange, onStart, onBack }: { mock: EnemMockRecord; onChange: (m: EnemMockRecord) => void; onStart: () => void; onBack: () => void }) {
+  const { repo } = useApp();
+  const router = useAi();
+  const toast = useToast();
+  const refresh = useRefreshEnem();
+  const missing = missingInMock(mock);
+  const have = mock.questions.length;
+  const complete = useMutation({
+    mutationFn: () => completeEnemMock(repo, router, mock, () => {}),
+    onSuccess: async (m) => {
+      await refresh();
+      if (m.questions.length === have) toast(t('Nenhuma questão nova passou na conferência. Você pode tentar de novo ou começar assim.'), 'danger');
+      onChange(m);
+    },
+    onError: (e) => toast(aiErrorText(e), 'danger'),
+  });
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <Button variant="secondary" size="sm" disabled={complete.isPending} onClick={onBack}><ArrowLeft className="size-4" /> {t('Simulados')}</Button>
+      <Card className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">{t('O simulado veio com {n} de {total} questões', { n: have, total: mock.areas.length * mock.perArea! })}</h1>
+        <p className="text-sm text-ink-300">{t('As que não passaram na conferência do gabarito ficaram de fora.')}</p>
+        <ul className="space-y-1 text-sm">
+          {missing.map(({ area, missing: n }) => (
+            <li key={area} className="flex justify-between gap-3"><span>{label(area)}</span><span className="tabular-nums text-ink-400">{tn(n, 'falta {n} questão', 'faltam {n} questões')}</span></li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <Button loading={complete.isPending} disabled={!aiSupported} onClick={() => complete.mutate()}><ClipboardList className="size-4" /> {t('Criar as que faltam')}</Button>
+          <Button variant="secondary" disabled={complete.isPending} onClick={onStart}>{tn(have, 'Começar com {n} questão', 'Começar com {n} questões')}</Button>
+        </div>
+        <p className="text-xs text-ink-400">{t('Criar as que faltam usa mais pedidos de IA do dia, mas não conta como outro simulado da semana.')}</p>
+      </Card>
     </div>
   );
 }
@@ -291,7 +333,7 @@ function EnemResult({ mock, onBack }: { mock: EnemMockRecord; onBack: () => void
             const c = idx.filter((i) => ok[i]).length;
             return (
               <div key={a}>
-                <div className="flex justify-between text-sm"><span>{label(a)}</span><span className="tabular-nums text-ink-300">{t('{atual} de {total}', { atual: c, total: idx.length })}</span></div>
+                <div className="flex justify-between text-sm"><span>{label(a)}</span><span className="tabular-nums text-ink-300">{idx.length ? t('{atual} de {total}', { atual: c, total: idx.length }) : t('sem questões')}</span></div>
                 <Progress value={idx.length ? c / idx.length : 0} className="mt-1" color={c / Math.max(1, idx.length) < 0.6 ? 'danger' : 'brand'} />
               </div>
             );

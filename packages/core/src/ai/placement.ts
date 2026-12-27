@@ -1,4 +1,5 @@
 import { cleanMd } from './generate';
+import { sharedAnswer, subjectFacts, wrongFacts } from './checks';
 import { tidyMath } from './mathText';
 import type { AiRequest } from './types';
 import { TOPIC_MAX_CHARS, type TopicLevel } from './topic';
@@ -30,6 +31,8 @@ export function buildPlacementRequest(input: PlacementInput): AiRequest {
     `Crie exatamente ${PLACEMENT_QUESTIONS} questões curtas de múltipla escolha sobre o tema, com "difficulty" 1, 2, 3, 4 e 5, nesta ordem: 1 = definição básica; 2 = aplicação direta; 3 = juntar duas ideias ou fazer uma conta com mais de um passo; 4 = questão de ENEM; 5 = vestibular concorrido, com uma pegadinha de verdade.`,
     'As de nível 3 a 5 não podem ser resolvidas só por decorar a definição.',
     'Cada questão tem 4 alternativas curtas e só uma correta. Confira cada conta e cada resposta antes de responder. Varie a posição da alternativa correta.',
+    'Nenhuma outra alternativa pode ser aceita por um professor: nem a mesma resposta escrita de outro jeito, nem uma que valha em certas condições que o enunciado não diz.',
+    ...subjectFacts(`${input.subject} ${input.topic}`).map((f) => `FATOS CERTOS (não contradiga): ${f}`),
     'Escreva em português do Brasil. Prefira contas em texto simples (ex.: x² + 2x = 0); se precisar de fórmula, use $...$. Sem HTML, sem links, sem imagens.',
     'Se o tema for só letras aleatórias, figurinhas ou algo que não dá para estudar, responda apenas {"valid": false}. Erro de digitação ou tema incomum, mas que faz sentido, é válido.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
@@ -91,6 +94,7 @@ export function parsePlacementTest(raw: unknown, opts: { rng?: () => number } = 
     if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) continue;
     const correctIndex = correctIndexOf(q['correct'] ?? q['answer'], options, rawOptions);
     if (correctIndex < 0 || correctIndex >= options.length) continue;
+    if (sharedAnswer(prompt, options, [correctIndex]) || wrongFacts(options[correctIndex]!).length) continue;
     const d = Number(q['difficulty']);
     out.push({ prompt, options, correctIndex, difficulty: Number.isFinite(d) ? Math.min(5, Math.max(1, Math.round(d))) : out.length + 1 });
   }

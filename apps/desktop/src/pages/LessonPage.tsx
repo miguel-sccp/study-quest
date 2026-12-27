@@ -4,7 +4,7 @@ import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -491,13 +491,14 @@ function WorkedSteps({ steps }: { steps: string[] }) {
 
 function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const right = picked === check.correct;
+  // Opção de mesmo valor escrita de outro jeito também vale (lições antigas ainda têm perguntas assim).
+  const right = picked !== null && (picked === check.correct || alsoCorrect(check.prompt, check.options, [check.correct], picked));
   return (
     <NoCopy>
       <div className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-100"><InlineMd inherit>{check.prompt}</InlineMd></div>
       <div className="mt-6 space-y-2.5" role="radiogroup" aria-label={t('Opções')}>
         {check.options.map((o, k) => {
-          const state = picked === null ? 'idle' : k === check.correct ? 'right' : k === picked ? 'wrong' : 'dim';
+          const state = picked === null ? 'idle' : k === check.correct || (right && k === picked) ? 'right' : k === picked ? 'wrong' : 'dim';
           return (
             <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => setPicked(k)}
               className={cx('flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] leading-6 text-ink-100 transition-colors',

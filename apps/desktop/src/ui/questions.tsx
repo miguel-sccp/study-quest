@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useLayoutEffect } from 'react';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
-import { blankPrompt, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
+import { blankPrompt, grade, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
 import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea, dialogOpen } from './kit';
@@ -179,7 +179,7 @@ function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Que
     <div className="space-y-2.5">
       {multi && <div className="text-xs font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
       {opts.map((o, i) => (
-        <Choice key={o.id} kbd={String.fromCharCode(65 + i)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
+        <Choice key={o.id} kbd={String.fromCharCode(65 + i)} selected={sel.includes(o.id)} locked={locked} onClick={() => toggle(o.id)} mark={locked ? (q.correctOptionIds.includes(o.id) || (!multi && sel.includes(o.id) && grade(q, { type: 'multiple_choice', optionIds: [o.id] }).correct) ? 'right' : sel.includes(o.id) ? 'wrong' : undefined) : undefined}>
           <InlineMd>{o.text}</InlineMd>
         </Choice>
       ))}
