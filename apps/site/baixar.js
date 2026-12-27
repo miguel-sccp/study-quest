@@ -36,11 +36,11 @@ window.SQBaixar = (() => {
 .sqb{width:min(420px,calc(100vw - 32px));margin:auto;padding:26px 24px 22px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);font:inherit;text-align:center;box-shadow:0 30px 60px -24px rgba(6,30,18,.45)}
 .sqb::backdrop{background:rgba(6,20,13,.5)}
 .sqb svg{width:52px;height:52px;display:block;margin:0 auto 12px}
-.sqb h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;font-weight:800;margin:0 0 8px;text-wrap:balance}
+.sqb h2{font-family:var(--titulo,inherit);font-size:23px;line-height:1.2;letter-spacing:-.01em;font-weight:800;margin:0 0 8px;text-wrap:balance}
 .sqb p{margin:0;color:var(--mute);font-size:15px;line-height:1.5;max-width:none;text-wrap:balance}
 .sqb .d{color:var(--ink);font-weight:600;margin-bottom:4px}
 .sqb .b{display:flex;gap:10px;margin-top:20px}
-.sqb .b>*{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
+.sqb .b>*{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:var(--btn-r,999px);font-family:var(--titulo,inherit);font-size:17px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
 .sqb .ok{background:#157a4c;border:1px solid #157a4c;color:#fff}
 .sqb .ok:hover{background:#11633e}
 .sqb .no{background:none;border:1px solid var(--line);color:var(--ink)}

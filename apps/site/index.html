@@ -17,63 +17,37 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Study Quest: estude com metas, ganhe XP e aprenda qualquer tema com IA">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Site de venda do Study Quest, um app de estudos com metas, gamificação e lições geradas por inteligência artificial. Mostra como o app funciona, um botão Torne-se Premium, os planos Grátis, Premium e Professor com botões de assinatura, como ativar o Premium e links de download para Windows, macOS, Linux e Android, além das seções Quem somos (com o gatinho e a logo) e Entre em contato. Visual limpo em branco e verde-maçã, com um celular desenhado mostrando uma lição.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday product page for students: clear, friendly, confident
-   IDEA the app's own lesson card and progress ring, like an App Store product page
-   PICTURE a phone drawn in HTML showing a real lesson with streak, XP and a quiz
-   COLOUR white ground, apple green #1fa463 field, deep leaf #157a4c, warm gold for XP
-   TYPE Inter 800 for titles, Inter for text
-   LAYOUT laptop: title and CTA left over a green field, phone right; phone: title, phone, buttons */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1410);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6560,#a6b2ab);--line:light-dark(#e3e8e5,#24302a);--soft:light-dark(#f3f7f4,#141d18);--g:#1fa463;--gd:light-dark(#157a4c,#5fd394);--gold:#f2a516;--card:light-dark(#ffffff,#18221d)}
+/* Cores e letra do site. O verde do campo e a letra Gabarito (feita no Brasil, licença livre) são a cara do Study Quest.
+   A letra de texto corrido continua Inter. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1410);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6560,#a6b2ab);--line:light-dark(#e3e8e5,#24302a);--soft:light-dark(#f3f7f4,#141d18);--g:#1fa463;--gd:light-dark(#157a4c,#5fd394);--gold:#f2a516;--card:light-dark(#ffffff,#18221d);--campo:light-dark(#0f6b41,#0b4a2e);--folha:light-dark(#ffffff,#16201b);--tinta:light-dark(#16211c,#eef3f0);--titulo:Gabarito,Inter,system-ui,sans-serif;--btn-r:10px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:calc(1180px + 2*max(5vw,16px));margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:10px 20px;min-height:60px;padding-top:8px;padding-bottom:8px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:17px}
+.brand{display:flex;align-items:center;gap:9px;font:800 20px/1 var(--titulo);letter-spacing:-.01em;text-decoration:none}
 .brand svg{width:30px;height:30px}
 nav .links{display:flex;gap:18px;margin-left:auto;font-size:15px;flex-wrap:wrap}
 nav .links{align-items:center}
 nav .links a{text-decoration:none;color:var(--mute)}
-nav .links a.nav-cta{color:#fff;min-height:40px;padding:0 16px;font-size:15px}
+nav .links a.nav-cta{color:var(--ink);background:none;border:2px solid var(--ink);min-height:40px;padding:0 16px;font-size:15px}
 nav .links a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;font:700 17px/1.2 var(--titulo);text-decoration:none;border:1px solid transparent;cursor:pointer}
 .btn.pri{background:var(--g);color:#fff}
 .btn.pri:hover{background:#178a52}
 .btn.sec{border-color:var(--line);background:var(--card);color:var(--ink)}
 .btn.sec:hover{border-color:var(--g)}
 .btn[aria-disabled=true]{background:var(--soft);color:var(--mute);border-color:var(--line);cursor:not-allowed}
 .btn:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent);outline-offset:2px}
-.hero{background:linear-gradient(180deg,var(--soft),var(--bg))}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-top:clamp(36px,6vw,80px);padding-bottom:clamp(36px,6vw,80px)}
-h1{font-size:clamp(36px,5vw,54px);line-height:1.05;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance;font-weight:800}
-h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:800}
-h3{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
-.lead{font-size:18px;color:var(--mute);max-width:34em;margin:0 0 26px}
-.ctas{display:flex;gap:12px;flex-wrap:wrap}
-.facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;color:var(--mute);font-size:15px}
-.facts b{color:var(--ink)}
-.phone{justify-self:center;width:min(320px,100%);aspect-ratio:9/18.5;border-radius:44px;background:#0c0f0e;padding:12px;box-shadow:0 30px 60px -30px rgba(10,60,35,.45),0 0 0 1px #2a2f2d}
-.screen{height:100%;border-radius:33px;background:#f6f8f7;color:#111614;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
-.sbar{display:flex;justify-content:space-between;padding:12px 22px 6px;font-weight:600;font-size:12px}
-.top{display:flex;align-items:center;gap:10px;padding:8px 16px}
-.chip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #e3e8e5;border-radius:99px;padding:3px 9px;font-weight:600;font-size:12px;white-space:nowrap}
-.xpbar{height:8px;border-radius:9px;background:#e3e8e5;margin:4px 16px 12px;overflow:hidden}
-.xpbar i{display:block;height:100%;width:0;background:var(--g);border-radius:9px;transition:width 1.4s ease}
-.lesson{margin:0 12px;background:#fff;border-radius:18px;padding:14px;border:1px solid #e3e8e5;flex:1;display:flex;flex-direction:column;gap:10px}
-.lesson small{color:#5b6560;font-size:13px}
-.lesson .t{font-weight:700;font-size:16px;line-height:1.25}
-.formula{background:#f0f8f3;border-radius:12px;padding:10px;text-align:center;font:600 16px/1.3 "Cambria Math",Georgia,serif;color:#157a4c}
-.opt{border:1.5px solid #e3e8e5;border-radius:12px;padding:9px 11px;font-weight:500}
-.opt.ok{border-color:var(--g);background:#eaf7ef}
-.tabs{display:flex;justify-content:space-around;padding:10px 0 14px;color:#8a948f;font-size:12px;font-weight:600}
-.tabs span:first-child{color:var(--g)}
+h1,h2,h3{font-family:var(--titulo)}
+h2{font-size:clamp(32px,3.8vw,46px);line-height:1.02;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:800}
+h3{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
 section.band{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
 .sub{color:var(--mute);font-size:17px;max-width:40em;margin:0 0 32px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -84,7 +58,7 @@ section.band{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px
 .plan{display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;border:1px solid var(--line);background:var(--card)}
 .plan.hot{border:2px solid var(--g);box-shadow:0 18px 40px -28px rgba(31,164,99,.7)}
 .tag{align-self:flex-start;background:var(--g);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px}
-.price{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.price{font-family:var(--titulo);font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
 .price small{font-size:16px;font-weight:500;color:var(--mute)}
 .alt{color:var(--mute);font-size:15px;margin-top:-6px}
 .plan ul{list-style:none;padding:0;margin:0;display:grid;gap:9px;flex:1;align-content:start}
@@ -124,8 +98,8 @@ details p{color:var(--mute);margin:10px 0 0;max-width:46em}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:14px}
 footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 @media(max-width:860px){.plans{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.activate .wrap{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.phone{width:min(270px,80%)}nav .links a:not(.btn){display:none}.dl{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.xpbar i{transition:none}}
+@media(max-width:700px){nav .links a:not(.btn){display:none}.dl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* Quem somos e Contato */
 [hidden]{display:none!important}
 .about .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
@@ -155,7 +129,7 @@ footer .flinks a{text-decoration:none}
 footer .flinks a:hover{color:var(--ink)}
 nav .links a{white-space:nowrap}
 /* Menu de cima numa linha só: o .wrap tem padding de 5vw e largura máxima, então em tela larga sobra MENOS espaço
-   (1920 px: ~990 px úteis). Letra 14 e espaço 14 cabem entre 1080 e 2300 px; abaixo disso some
+   (no máximo 1180 px úteis). Letra 14 e espaço 14 cabem entre 1080 e 2300 px; abaixo disso some
    um link por vez (o mesmo destino está na página). Se ainda faltar espaço, quebra em 2 linhas sem cortar. */
 nav .links{justify-content:flex-end;gap:6px 14px;font-size:14px}
 nav .links a.nav-cta{font-size:15px}
@@ -182,8 +156,87 @@ nav .links a.fit-hide{display:none}
 .lang:hover{color:var(--ink);border-color:var(--g)}
 .lang:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent);outline-offset:2px}
 .langnote{font-size:14px;color:var(--mute)}
-.hero .langnote{margin:18px 0 0;padding:8px 12px;border-radius:12px;max-width:34em;background:color-mix(in srgb,var(--g) 9%,transparent);border:1px solid color-mix(in srgb,var(--g) 28%,transparent)}
 .note.langnote{margin-top:8px}
+/* Tela de entrada: o gato espia por cima de um cartão-resposta com uma questão de verdade. */
+.hero{background:var(--campo);color:#fff;overflow-x:clip}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) min(46%,500px);gap:clamp(28px,3vw,48px);align-items:start;padding-top:clamp(20px,2.6vw,36px)}
+.hero .wrap>:first-child{padding:clamp(20px,4.6vw,68px) 0 48px}
+.hero h1{font-size:clamp(49px,6.9vw,100px);line-height:.95;letter-spacing:-.028em;font-weight:850;margin:0}
+.hero h1 span{display:block;text-wrap:balance}
+.hero .lead{font:500 clamp(19px,1.7vw,23px)/1.35 var(--titulo);max-width:27em;margin:clamp(16px,2vw,26px) 0 0}
+.hero .ctas{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:clamp(20px,2.4vw,34px)}
+.hero .btn.pri{min-height:58px;padding:0 28px;font-size:20px;background:#fff;color:#0b4a2e}
+.hero .btn.pri:hover{background:#dff2e6}
+.hero .btn.pri:active{transform:scale(.98)}
+.hero .baixar{font:600 18px/1.2 var(--titulo);padding:12px 0;text-underline-offset:5px;text-decoration-thickness:2px}
+.hero .baixar:hover{text-decoration-thickness:3px}
+.hero a:focus-visible,.hero button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+.hero .langnote{color:#d5eadd;margin:18px 0 0;max-width:34em}
+.cena{position:relative;width:100%;max-width:500px;justify-self:end;margin-bottom:-56px;isolation:isolate}
+.cena .topo{display:grid;grid-template-columns:minmax(0,1fr) 72%;align-items:end}
+.balao{position:relative;align-self:center;justify-self:end;background:#fff;color:#16211c;border-radius:14px;padding:12px 15px;font:600 18px/1.25 var(--titulo);width:max-content;max-width:190px;margin:0 6px 10px 0;transform-origin:100% 70%;animation:balao .22s ease-out .55s both}
+.balao::after{content:"";position:absolute;right:-13px;bottom:18px;border:solid transparent;border-width:7px 0 9px 15px;border-left-color:#fff}
+.balao.fala{animation:balao .22s ease-out both}
+.gato{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;clip-path:inset(-60px -60px 0);border-radius:20px;-webkit-tap-highlight-color:transparent}
+.gato svg{display:block;width:100%;height:auto;margin-bottom:-7%;overflow:visible;animation:espia .45s cubic-bezier(.2,.9,.3,1.12) .1s both}
+.gato .rabo{transform-origin:300px 250px;animation:rabo 2.6s ease-in-out infinite}
+.gato .olhos{transform-origin:160px 128px;animation:pisca 4.8s 1.5s infinite}
+.gato .pupila{transition:transform .12s ease-out}
+.gato .palpebra{transition:transform .2s ease-out}
+.gato .cabeca{transform-origin:160px 220px;transition:transform .25s ease-out}
+.gato.feliz .palpebra{transform:translateY(-22px)}
+.gato.feliz .cabeca{animation:pulo .42s cubic-bezier(.3,.7,.3,1)}
+.gato.calmo .palpebra{transform:translateY(-22px)}
+.gato.calmo .cabeca{transform:rotate(-5deg)}
+.patas{position:absolute;z-index:3;right:0;width:72%;pointer-events:none;transform:translateY(-52%);animation:patas .2s ease-out .4s both}
+.patas svg{display:block;width:100%;height:auto;overflow:visible}
+.folha{position:relative;z-index:2;background:var(--folha);color:var(--tinta);border-radius:6px;padding:34px 28px 24px 50px;box-shadow:0 22px 44px -26px rgba(3,26,15,.75)}
+.folha h2{font-size:32px;line-height:1.05;margin:0 0 6px}
+.folha>p{font-size:18px;line-height:1.4;margin:0 0 14px;max-width:24em}
+.ops{display:grid}
+.op{position:relative;display:flex;align-items:center;gap:14px;min-height:54px;width:100%;padding:6px 10px 6px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:600 20px/1.2 var(--titulo);text-align:left;cursor:pointer}
+/* A marquinha preta de cada linha, igual à do cartão-resposta de prova. */
+.op::before{content:"";position:absolute;left:-50px;top:50%;width:20px;height:9px;margin-top:-4.5px;background:var(--tinta)}
+.op .bola{position:relative;flex:none;width:34px;height:34px;border:2px solid var(--gd);border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:700;color:var(--gd)}
+.op .bola svg{position:absolute;inset:-3px;width:36px;height:36px;overflow:visible}
+.op .bola path{fill:none;stroke:var(--tinta);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;visibility:hidden}
+.op:hover:not([aria-disabled=true]) .bola{background:color-mix(in srgb,var(--g) 18%,transparent)}
+.op.marcada .bola path{visibility:visible;stroke-dashoffset:0;transition:stroke-dashoffset .38s ease-in-out}
+.op.errada{color:var(--mute);text-decoration:line-through;text-decoration-thickness:2px}
+.op.errada .bola{opacity:.55}
+.op.certa .bola path{stroke:var(--g)}
+.op.certa .bola{border-color:var(--g)}
+.op[aria-disabled=true]{cursor:default}
+.resp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease-out}
+.resp.aberta{grid-template-rows:1fr}
+.resp>div{overflow:hidden}
+.resp p{margin:0;padding:14px 0 2px;border-top:1px solid var(--line);font:600 19px/1.3 var(--titulo)}
+.resp .btn{margin:10px 0 4px;background:var(--gd);color:light-dark(#fff,#0d1410)}
+.resp .btn:hover{background:var(--g)}
+.resp .btn:focus-visible{outline-offset:-4px}
+.hero+section.band{padding-top:calc(56px + clamp(48px,7vw,88px))}
+@keyframes espia{from{transform:translateY(100%)}to{transform:none}}
+@keyframes patas{from{opacity:0;transform:translateY(0)}to{opacity:1;transform:translateY(-52%)}}
+@keyframes balao{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes rabo{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-4deg)}}
+@keyframes pisca{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes pulo{0%,100%{transform:none}40%{transform:translateY(-16px) scale(1.03)}}
+@media(min-width:861px) and (max-width:1120px){.balao{max-width:138px;font-size:16px}}
+@media(max-width:860px){
+.hero .wrap{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:26px}
+.hero .wrap>:first-child{padding:0}
+.hero h1{font-size:clamp(46px,14vw,84px)}
+.cena{justify-self:start;max-width:560px}.cena .topo{grid-template-columns:minmax(0,1fr) 64%}.patas{width:64%}
+}
+@media(max-width:480px){
+.cena .topo{grid-template-columns:minmax(0,1fr) 66%}.patas{width:66%}
+.balao{font-size:16px;padding:9px 11px;max-width:none;width:auto;margin:0 2px 14px 0}.balao::after{right:-11px}
+.hero .ctas{gap:8px 16px}.hero .btn.pri{padding:0 20px;font-size:19px;min-height:56px}.hero .baixar{font-size:17px}
+.folha{padding:30px 18px 20px 40px}.op::before{left:-40px;width:16px}
+.folha h2{font-size:29px}
+}
+@media(prefers-reduced-motion:reduce){.hero *,.hero *::before,.hero *::after{animation:none!important;transition:none!important}}
+@media(max-width:480px){.brand{font-size:17.5px;gap:6px}.brand svg{width:27px;height:27px}nav .wrap{gap:6px}nav .links{gap:6px}nav .links a.nav-cta{padding:0 11px}.lang{padding:0 21px 0 9px}}
 </style>
 </head>
 <body>
@@ -197,27 +250,49 @@ nav .links a.fit-hide{display:none}
 
 <header class="hero" id="topo"><div class="wrap">
   <div>
-    <h1 data-i18n="hero.h1">Estude com metas, ganhe XP e aprenda qualquer tema com IA</h1>
-    <p class="lead" data-i18n="hero.lead">O Study Quest transforma seu material ou qualquer assunto em lições curtas, com fórmulas, exemplos resolvidos e exercícios. Você acompanha a sequência de dias, sobe de nível e sabe exatamente o que estudar hoje.</p>
-    <div class="ctas"><a class="btn pri" href="app/" data-i18n="hero.ctaWeb">Usar agora no navegador</a><a class="btn sec" href="#baixar" data-i18n="hero.ctaDl">Baixar grátis</a></div>
-    <div class="facts"><span data-i18n-html="hero.f1">No <b>navegador</b>, <b>Windows</b>, <b>Mac</b>, <b>Linux</b> e <b>Android</b></span><span data-i18n="hero.f2">Funciona sem internet depois de gerar</span><span data-i18n="hero.f3">Turmas com código</span></div>
+    <h1 data-i18n-html="hero.h1"><span>Estude um pouco por dia.</span> <span>O gato cobra.</span></h1>
+    <p class="lead" data-i18n="hero.lead">Lições curtas, questões do ENEM e correção de redação.</p>
+    <div class="ctas"><a class="btn pri" href="app/" data-i18n="hero.ctaWeb">Começar de graça</a><a class="baixar" href="#baixar" data-i18n="hero.ctaDl">ou baixar o app</a></div>
     <p class="langnote" data-i18n="lang.note" hidden></p>
   </div>
-  <div class="phone" aria-label="Tela do app mostrando uma lição de física" data-i18n-attr="aria-label:phone.aria">
-    <div class="screen">
-      <div class="sbar"><span>9:41</span><span>●●● 87%</span></div>
-      <div class="top"><span class="chip" data-i18n="phone.streak">12 dias</span><span class="chip" style="color:#b57800" data-i18n="phone.xp">1.240 XP</span><span class="chip" style="margin-left:auto" data-i18n="phone.level">Nível 7</span></div>
-      <div class="xpbar"><i id="xp"></i></div>
-      <div class="lesson">
-        <small data-i18n="phone.meta">Física · Lição 3 de 8</small>
-        <div class="t" data-i18n="phone.title">Velocidade média</div>
-        <div class="formula">v<sub>m</sub> = Δs ÷ Δt</div>
-        <small data-i18n="phone.q">Um ônibus anda 120 km em 2 h. Qual a velocidade média?</small>
-        <div class="opt">40 km/h</div>
-        <div class="opt ok" data-i18n="phone.ok">60 km/h · certo</div>
-        <div class="opt">240 km/h</div>
+  <div class="cena">
+    <div class="topo">
+      <div class="balao" id="balao" role="status">Fecha esse outro app. Eu tô vendo.</div>
+      <button type="button" class="gato" id="gato" aria-label="Gatinho do Study Quest espiando por cima da questão. Toque pra ele falar." data-i18n-attr="aria-label:gato.aria">
+        <svg viewBox="0 0 360 236" aria-hidden="true">
+          <defs>
+            <clipPath id="olho-e"><ellipse cx="113" cy="128" rx="22" ry="26"/></clipPath>
+            <clipPath id="olho-d"><ellipse cx="207" cy="128" rx="22" ry="26"/></clipPath>
+          </defs>
+          <path class="rabo" d="M296 262 C318 232 332 196 326 160 C321 132 304 116 318 96 C326 86 338 90 340 100" fill="none" stroke="#a04910" stroke-width="32" stroke-linecap="round"/>
+          <path class="rabo" d="M296 262 C318 232 332 196 326 160 C321 132 304 116 318 96 C326 86 338 90 340 100" fill="none" stroke="#f0863a" stroke-width="20" stroke-linecap="round"/>
+          <g class="cabeca">
+            <path d="M42 146 C38 118 42 96 51 78 L45 22 Q45 7 58 15 L106 46 C123 41 141 39 160 39 C179 39 197 41 214 46 L262 15 Q275 7 275 22 L269 78 C278 96 282 118 278 146 C276 202 218 232 160 232 C102 232 44 202 42 146 Z" fill="#f0863a" stroke="#a04910" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M62 64 L59 33 L87 51 C77 54 69 58 62 64 Z M258 64 L261 33 L233 51 C243 54 251 58 258 64 Z" fill="#fcaa82"/>
+            <path d="M160 156 C188 150 212 166 208 190 C204 212 182 222 160 222 C138 222 116 212 112 190 C108 166 132 150 160 156 Z" fill="#fac183"/>
+            <g class="olhos">
+              <g clip-path="url(#olho-e)"><rect x="88" y="100" width="50" height="56" fill="#2b9348"/><g class="pupila"><ellipse cx="113" cy="130" rx="8" ry="19" fill="#141414"/><circle cx="118" cy="125" r="5" fill="#fff"/></g><path class="palpebra" d="M84 88 H142 V119 L84 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="5"/></g>
+              <g clip-path="url(#olho-d)"><rect x="182" y="100" width="50" height="56" fill="#2b9348"/><g class="pupila"><ellipse cx="207" cy="130" rx="8" ry="19" fill="#141414"/><circle cx="212" cy="125" r="5" fill="#fff"/></g><path class="palpebra" d="M236 88 H178 V119 L236 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="5"/></g>
+              <ellipse cx="113" cy="128" rx="22" ry="26" fill="none" stroke="#a04910" stroke-width="5"/><ellipse cx="207" cy="128" rx="22" ry="26" fill="none" stroke="#a04910" stroke-width="5"/>
+            </g>
+            <path d="M172 190 L178 202 L183 187 Z" fill="#fff" stroke="#a04910" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M150 166 H170 Q172 170 160 179 Q148 170 150 166 Z" fill="#f28482" stroke="#a04910" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M160 179 V184 M160 184 Q150 196 136 189 M160 184 Q172 198 192 182" fill="none" stroke="#a04910" stroke-width="5" stroke-linecap="round"/>
+            <path d="M88 170 L22 160 M88 184 L26 192 M232 170 L298 160 M232 184 L294 192" stroke="#a04910" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+    <div class="patas" aria-hidden="true"><svg viewBox="0 0 360 52"><g fill="#f0863a" stroke="#a04910" stroke-width="6" stroke-linecap="round"><rect x="50" y="4" width="70" height="44" rx="22"/><rect x="200" y="4" width="70" height="44" rx="22"/><path d="M75 30 V44 M95 30 V44 M225 30 V44 M245 30 V44" stroke-width="4.5"/></g></svg></div>
+    <div class="folha">
+      <h2 data-i18n="q.h">Acerta essa?</h2>
+      <p id="q-p" data-i18n="q.p">Um ônibus anda 120 km em 2 h. Qual a velocidade média?</p>
+      <div class="ops" id="ops" role="group" aria-labelledby="q-p">
+        <button type="button" class="op" aria-pressed="false"><span class="bola">A<svg viewBox="0 0 36 36" aria-hidden="true"><path pathLength="1" d="M9 13 L24 7 L8 20 L29 12 L10 27 L30 19 L16 30 L28 26"/></svg></span>40 km/h</button>
+        <button type="button" class="op" data-certa aria-pressed="false"><span class="bola">B<svg viewBox="0 0 36 36" aria-hidden="true"><path pathLength="1" d="M9 13 L24 7 L8 20 L29 12 L10 27 L30 19 L16 30 L28 26"/></svg></span>60 km/h</button>
+        <button type="button" class="op" aria-pressed="false"><span class="bola">C<svg viewBox="0 0 36 36" aria-hidden="true"><path pathLength="1" d="M9 13 L24 7 L8 20 L29 12 L10 27 L30 19 L16 30 L28 26"/></svg></span>240 km/h</button>
       </div>
-      <div class="tabs"><span data-i18n="phone.tab1">Início</span><span data-i18n="phone.tab2">Biblioteca</span><span data-i18n="phone.tab3">Turmas</span><span data-i18n="phone.tab4">Social</span><span data-i18n="phone.tab5">Perfil</span></div>
+      <div class="resp" id="resp"><div><p id="resp-t" role="status"></p><a class="btn" id="resp-mais" href="app/" data-i18n="q.mais" hidden>Fazer mais no app</a></div></div>
     </div>
   </div>
 </div></header>
@@ -379,12 +454,9 @@ nav .links a.fit-hide{display:none}
     pt: {
       'meta.title': 'Study Quest: app de estudos com IA, grátis pra começar', 'meta.desc': 'Estude com metas, ganhe XP e aprenda qualquer tema com IA: lições curtas, exercícios, simulados do ENEM e correção de redação. No navegador, Windows, Mac, Linux e Android.',
       'nav.home': 'Study Quest, início', 'nav.como': 'Como funciona', 'nav.planos': 'Planos', 'nav.web': 'Usar no navegador', 'nav.baixar': 'Baixar', 'nav.duvidas': 'Dúvidas', 'nav.sobre': 'Quem somos', 'nav.contato': 'Contato', 'nav.cta': 'Torne-se Premium', 'nav.lang': 'Idioma',
-      'hero.h1': 'Estude com metas, ganhe XP e aprenda qualquer tema com IA',
-      'hero.lead': 'O Study Quest transforma seu material ou qualquer assunto em lições curtas, com fórmulas, exemplos resolvidos e exercícios. Você acompanha a sequência de dias, sobe de nível e sabe exatamente o que estudar hoje.',
-      'hero.ctaWeb': 'Usar agora no navegador', 'hero.ctaDl': 'Baixar grátis',
-      'hero.f1': 'No <b>navegador</b>, <b>Windows</b>, <b>Mac</b>, <b>Linux</b> e <b>Android</b>', 'hero.f2': 'Funciona sem internet depois de gerar', 'hero.f3': 'Turmas com código',
+      'hero.h1': '<span>Estude um pouco por dia.</span> <span>O gato cobra.</span>', 'hero.lead': 'Lições curtas, questões do ENEM e correção de redação.', 'hero.ctaWeb': 'Começar de graça', 'hero.ctaDl': 'ou baixar o app', 'q.h': 'Acerta essa?', 'q.p': 'Um ônibus anda 120 km em 2 h. Qual a velocidade média?', 'q.certo': 'Isso! 120 km ÷ 2 h = 60 km/h.', 'q.mais': 'Fazer mais no app', 'q.erro': 'Quase. Divida a distância pelo tempo e tente de novo.', 'gato.aria': 'Gatinho do Study Quest espiando por cima da questão. Toque pra ele falar.', 'gato.oi': 'Fecha esse outro app. Eu tô vendo.', 'gato.volta': 'Você ia estudar hoje de qualquer jeito. Eu só adiantei.', 'gato.certo': 'Cada acerto me deixa mais poderoso. Digo, orgulhoso.', 'gato.erro': 'Respira. A questão não morde. Eu talvez.',
+      'gato.toque': ['Eu sou fofo. Isso é parte do plano.', 'Eu sei a resposta. Mas é mais divertido ver você descobrir.', 'O ENEM não sabe com quem está mexendo.', 'Estudar comigo é inevitável. Melhor aproveitar.'],
       'lang.note': '',
-      'phone.aria': 'Tela do app mostrando uma lição de física', 'phone.streak': '12 dias', 'phone.xp': '1.240 XP', 'phone.level': 'Nível 7', 'phone.meta': 'Física · Lição 3 de 8', 'phone.title': 'Velocidade média', 'phone.q': 'Um ônibus anda 120 km em 2 h. Qual a velocidade média?', 'phone.ok': '60 km/h · certo', 'phone.tab1': 'Início', 'phone.tab2': 'Biblioteca', 'phone.tab3': 'Turmas', 'phone.tab4': 'Social', 'phone.tab5': 'Perfil',
       'como.h2': 'Três jeitos de começar', 'como.sub': 'Você escolhe de onde vem o conteúdo. O app monta a trilha, divide em lições e cobra revisão nos dias certos.',
       'como.s1t': 'Importe seu material', 'como.s1p': 'PDF, texto ou anotações viram lições com explicação, exemplo e perguntas.',
       'como.s2t': 'Estude um tema', 'como.s2p': 'Digite o assunto, escolha o nível e a IA monta o sumário e cada lição quando você abrir.',
@@ -431,12 +503,9 @@ nav .links a.fit-hide{display:none}
     en: {
       'meta.title': 'Study Quest: AI study app, free to start', 'meta.desc': 'Study with goals, earn XP and learn any topic with AI: short lessons, exercises, ENEM practice exams and essay grading. In the browser, Windows, Mac, Linux and Android.',
       'nav.home': 'Study Quest, home', 'nav.como': 'How it works', 'nav.planos': 'Plans', 'nav.web': 'Use in browser', 'nav.baixar': 'Download', 'nav.duvidas': 'FAQ', 'nav.sobre': 'About us', 'nav.contato': 'Contact', 'nav.cta': 'Go Premium', 'nav.lang': 'Language',
-      'hero.h1': 'Study with goals, earn XP and learn any topic with AI',
-      'hero.lead': 'Study Quest turns your own material or any subject into short lessons with formulas, worked examples and exercises. You keep your daily streak going, level up and know exactly what to study today.',
-      'hero.ctaWeb': 'Use it now in your browser', 'hero.ctaDl': 'Download for free',
-      'hero.f1': 'In your <b>browser</b>, on <b>Windows</b>, <b>Mac</b>, <b>Linux</b> and <b>Android</b>', 'hero.f2': 'Works offline once lessons are generated', 'hero.f3': 'Classes with a join code',
+      'hero.h1': '<span>Study a little every day.</span> <span>The cat keeps track.</span>', 'hero.lead': 'Short lessons, exam questions and essay feedback.', 'hero.ctaWeb': 'Start for free', 'hero.ctaDl': 'or download the app', 'q.h': 'Can you get this one?', 'q.p': 'A bus travels 120 km in 2 h. What is its average speed?', 'q.certo': 'Yes! 120 km ÷ 2 h = 60 km/h.', 'q.mais': 'Do more in the app', 'q.erro': 'Close. Divide the distance by the time and try again.', 'gato.aria': 'The Study Quest cat peeking over the question. Tap to hear from it.', 'gato.oi': 'Close that other app. I can see you.', 'gato.volta': 'You were going to study today anyway. I just sped things up.', 'gato.certo': 'Every right answer makes me more powerful. I mean, proud.', 'gato.erro': 'Breathe. The question doesn\'t bite. I might.',
+      'gato.toque': ['I\'m cute. That\'s part of the plan.', 'I know the answer. But watching you figure it out is more fun.', 'The ENEM has no idea who it\'s dealing with.', 'Studying with me is inevitable. Might as well enjoy it.'],
       'lang.note': 'AI lessons come in your language. Real exams and the ENEM essay are in Brazilian Portuguese.',
-      'phone.aria': 'App screen showing a physics lesson', 'phone.streak': '12 days', 'phone.xp': '1,240 XP', 'phone.level': 'Level 7', 'phone.meta': 'Physics · Lesson 3 of 8', 'phone.title': 'Average speed', 'phone.q': 'A bus travels 120 km in 2 h. What is its average speed?', 'phone.ok': '60 km/h · correct', 'phone.tab1': 'Home', 'phone.tab2': 'Library', 'phone.tab3': 'Classes', 'phone.tab4': 'Social', 'phone.tab5': 'Profile',
       'como.h2': 'Three ways to start', 'como.sub': 'You choose where the content comes from. The app builds the path, splits it into lessons and brings reviews back on the right days.',
       'como.s1t': 'Import your material', 'como.s1p': 'PDFs, text or notes become lessons with an explanation, an example and questions.',
       'como.s2t': 'Study a topic', 'como.s2p': 'Type the subject, pick your level and the AI builds the outline and each lesson as you open it.',
@@ -483,12 +552,9 @@ nav .links a.fit-hide{display:none}
     es: {
       'meta.title': 'Study Quest: app de estudio con IA, gratis para empezar', 'meta.desc': 'Estudia con metas, gana XP y aprende cualquier tema con IA: lecciones cortas, ejercicios, simulacros del ENEM y corrección de redacción. En el navegador, Windows, Mac, Linux y Android.',
       'nav.home': 'Study Quest, inicio', 'nav.como': 'Cómo funciona', 'nav.planos': 'Planes', 'nav.web': 'Usar en el navegador', 'nav.baixar': 'Descargar', 'nav.duvidas': 'Preguntas', 'nav.sobre': 'Quiénes somos', 'nav.contato': 'Contacto', 'nav.cta': 'Hazte Premium', 'nav.lang': 'Idioma',
-      'hero.h1': 'Estudia con metas, gana XP y aprende cualquier tema con IA',
-      'hero.lead': 'Study Quest convierte tu material o cualquier tema en lecciones cortas, con fórmulas, ejemplos resueltos y ejercicios. Sigues tu racha de días, subes de nivel y sabes exactamente qué estudiar hoy.',
-      'hero.ctaWeb': 'Usar ahora en el navegador', 'hero.ctaDl': 'Descargar gratis',
-      'hero.f1': 'En el <b>navegador</b>, <b>Windows</b>, <b>Mac</b>, <b>Linux</b> y <b>Android</b>', 'hero.f2': 'Funciona sin internet después de generar', 'hero.f3': 'Clases con código',
+      'hero.h1': '<span>Estudia un poco cada día.</span> <span>El gato lleva la cuenta.</span>', 'hero.lead': 'Lecciones cortas, preguntas de examen y corrección de redacción.', 'hero.ctaWeb': 'Empezar gratis', 'hero.ctaDl': 'o descargar la app', 'q.h': '¿Aciertas esta?', 'q.p': 'Un autobús recorre 120 km en 2 h. ¿Cuál es su velocidad media?', 'q.certo': '¡Eso! 120 km ÷ 2 h = 60 km/h.', 'q.mais': 'Hacer más en la app', 'q.erro': 'Casi. Divide la distancia entre el tiempo e inténtalo de nuevo.', 'gato.aria': 'El gatito de Study Quest asomado sobre la pregunta. Tócalo para que hable.', 'gato.oi': 'Cierra esa otra app. Te estoy viendo.', 'gato.volta': 'Ibas a estudiar hoy de todos modos. Yo solo me adelanté.', 'gato.certo': 'Cada acierto me hace más poderoso. Digo, orgulloso.', 'gato.erro': 'Respira. La pregunta no muerde. Yo quizás.',
+      'gato.toque': ['Soy tierno. Eso es parte del plan.', 'Sé la respuesta. Pero es más divertido verte descubrirla.', 'El ENEM no sabe con quién se está metiendo.', 'Estudiar conmigo es inevitable. Mejor disfrutarlo.'],
       'lang.note': 'Las lecciones de la IA salen en tu idioma. Los exámenes reales y la redacción del ENEM están en portugués de Brasil.',
-      'phone.aria': 'Pantalla de la app con una lección de física', 'phone.streak': '12 días', 'phone.xp': '1.240 XP', 'phone.level': 'Nivel 7', 'phone.meta': 'Física · Lección 3 de 8', 'phone.title': 'Velocidad media', 'phone.q': 'Un autobús recorre 120 km en 2 h. ¿Cuál es su velocidad media?', 'phone.ok': '60 km/h · correcto', 'phone.tab1': 'Inicio', 'phone.tab2': 'Biblioteca', 'phone.tab3': 'Clases', 'phone.tab4': 'Social', 'phone.tab5': 'Perfil',
       'como.h2': 'Tres formas de empezar', 'como.sub': 'Tú eliges de dónde viene el contenido. La app arma la ruta, la divide en lecciones y te pide repasar en los días indicados.',
       'como.s1t': 'Importa tu material', 'como.s1p': 'PDF, texto o apuntes se convierten en lecciones con explicación, ejemplo y preguntas.',
       'como.s2t': 'Estudia un tema', 'como.s2p': 'Escribe el tema, elige el nivel y la IA arma el índice y cada lección cuando la abras.',
@@ -651,11 +717,13 @@ nav .links a.fit-hide{display:none}
   const openMenu = (on) => { menuList.hidden = !on; menuBtn.setAttribute('aria-expanded', String(on)); };
   function shrink() {
     for (const a of optional) { if (!wrapped()) return; a.classList.add('fit-hide'); }
+    if (wrapped()) links.querySelector('.nav-cta').textContent = 'Premium'; // celular: botão curto, pra caber o nome
     if (wrapped()) nav.classList.add('tight');
   }
   function fitNav() {
     nav.classList.remove('tight');
     menuBtn.hidden = true;
+    links.querySelector('.nav-cta').textContent = t('nav.cta');
     optional.forEach((a) => a.classList.remove('fit-hide'));
     shrink();
     // Sumiu algum link: mostra o ☰ (que também ocupa espaço, então confere de novo).
@@ -697,7 +765,59 @@ nav .links a.fit-hide{display:none}
   });
   applyLang(lang);
 
-  requestAnimationFrame(() => { $('xp').style.width = '68%'; });
+  // Tela de entrada: o gato fala, olha pra onde o mouse (ou o dedo) está e reage à resposta.
+  // As falas são só as que o Miguel aprovou, as mesmas do app (lib/catPhrases.ts).
+  const gato = $('gato');
+  const balao = $('balao');
+  let fala = 'gato.oi';
+  const textoDaFala = () => (fala.startsWith('toque:') ? t('gato.toque')[Number(fala.slice(6))] : t(fala));
+  const falar = (chave) => {
+    fala = chave;
+    balao.textContent = textoDaFala();
+    balao.classList.remove('fala');
+    void balao.offsetWidth; // recomeça a animação
+    balao.classList.add('fala');
+  };
+  const humor = (h) => { gato.classList.remove('feliz', 'calmo'); void gato.offsetWidth; if (h) gato.classList.add(h); };
+  let toques = 0;
+  gato.addEventListener('click', () => { falar('toque:' + (toques++ % t('gato.toque').length)); humor('feliz'); setTimeout(() => { if (!certou) humor(); }, 900); });
+
+  let certou = false;
+  let ultima = '';
+  const ops = Array.from($('ops').children);
+  const responder = (op) => {
+    if (certou || op.getAttribute('aria-disabled') === 'true') return;
+    certou = op.hasAttribute('data-certa');
+    op.classList.add('marcada', certou ? 'certa' : 'errada');
+    op.setAttribute('aria-pressed', 'true');
+    op.setAttribute('aria-disabled', 'true');
+    if (certou) ops.forEach((o) => o.setAttribute('aria-disabled', 'true'));
+    ultima = certou ? 'q.certo' : 'q.erro';
+    $('resp-t').textContent = t(ultima);
+    $('resp-mais').hidden = !certou;
+    $('resp').classList.add('aberta');
+    falar(certou ? 'gato.certo' : 'gato.erro');
+    humor(certou ? 'feliz' : 'calmo');
+  };
+  ops.forEach((op) => op.addEventListener('click', () => responder(op)));
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pupilas = gato.querySelectorAll('.pupila');
+    window.addEventListener('pointermove', (e) => {
+      const r = gato.getBoundingClientRect();
+      if (r.bottom < 0) return;
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height * 0.55);
+      const d = Math.hypot(dx, dy) || 1;
+      const f = Math.min(1, d / 160);
+      pupilas.forEach((p) => { p.style.transform = `translate(${((dx / d) * 9 * f).toFixed(1)}px,${((dy / d) * 7 * f).toFixed(1)}px)`; });
+    }, { passive: true });
+  }
+  // Saiu pra outra aba e voltou: ele percebe.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && fala === 'gato.oi') falar('gato.volta'); });
+  $('lang').addEventListener('change', () => { balao.textContent = textoDaFala(); if (ultima) $('resp-t').textContent = t(ultima); });
+  balao.textContent = textoDaFala();
+
   // Downloads (baixar.js): o clique abre a telinha de confirmar, e o arquivo vem do próprio site.
   // Quando a lista de versões chega, o botão mostra também o número da versão e o tamanho.
   if (window.SQBaixar) {
