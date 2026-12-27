@@ -63,9 +63,8 @@ for (const [name, viewport, mode] of [
     };
     await shot('0-inicio-vazio');
     await seed(page);
-    await page.goto('#/biblioteca');
-    await page.goto('#/');
-    await expect(page.getByText('Continue daqui')).toBeVisible();
+    await page.reload(); // o Início guarda a consulta por um tempo
+    await expect(page.getByText('Continue daqui')).toBeVisible({ timeout: 15_000 });
     await shot('1-inicio');
     await shot('1-inicio-inteiro', true);
 

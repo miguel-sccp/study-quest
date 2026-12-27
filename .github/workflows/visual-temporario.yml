@@ -28,9 +28,8 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test e2e/visual.spec.ts --project=computador --trace off --workers 4 --fully-parallel
-      - uses: actions/upload-artifact@v4
+      - name: Fotos no log
         if: always()
-        with:
-          name: visual
-          path: apps/desktop/test-results
-          retention-days: 7
+        working-directory: apps/desktop/test-results/previas-iphone
+        run: |
+          for f in visual-*.jpg; do echo "FOTO $f"; base64 -w 4000 "$f"; echo "FIM"; done
