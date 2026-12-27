@@ -1,8 +1,9 @@
 name: Links de download
 
 # Copia os arquivos da versão mais nova com nomes fixos (StudyQuest.apk, StudyQuest-Windows.exe,
-# StudyQuest-Linux.AppImage, StudyQuest-Mac.dmg). Assim o site aponta para
-# .../releases/latest/download/<nome fixo> e o botão baixa o arquivo direto, sem passar pela página do GitHub.
+# StudyQuest-Linux.AppImage, StudyQuest-Mac.dmg), em .../releases/latest/download/<nome fixo>.
+# O site não usa mais esses links (ele entrega os arquivos em .../baixar/, veja instaladores.yml); ficam para quem
+# já tem o link antigo guardado.
 # Roda sozinho no fim do Release; também dá para rodar à mão (Actions → Links de download → Run workflow).
 on:
   workflow_dispatch:
