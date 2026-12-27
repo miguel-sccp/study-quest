@@ -175,8 +175,6 @@ function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Que
     onChange(next.length ? { type: 'multiple_choice', optionIds: next } : null);
   };
   useChoiceKeys(!locked, opts.length, (n) => toggle(opts[n]!.id));
-  return () => removeEventListener('keydown', h);
-  });
   return (
     <div className="space-y-2.5">
       {multi && <div className="text-xs font-medium text-ink-400">{t('Selecione todas as corretas.')}</div>}
