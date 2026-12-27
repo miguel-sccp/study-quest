@@ -364,7 +364,7 @@ export function latexToReadable(tex: string): string {
   s = s.replace(/\\[dt]?frac\s*/g, '');
   s = s.replace(/\}\s*\{/g, '/');
   s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)(?![a-zA-Z])\s*/g, '');
-  s = s.replace(/\\(?:text|textbf|textit|textrm|mathrm|mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname|vec|hat|bar|overline|underline|displaystyle|limits)(?![a-zA-Z])\s*/g, '');
+  s = s.replace(/\\(?:ce|text|textbf|textit|textrm|mathrm|mathbf|mathit|mathcal|mathsf|mathtt|boldsymbol|operatorname|vec|hat|bar|overline|underline|displaystyle|limits)(?![a-zA-Z])\s*/g, '');
   s = s.replace(/\\\\/g, ' ');
   s = s.replace(/\\[,;:! ]|\\q?quad(?![a-zA-Z])/g, ' ');
   s = s.replace(/\\([a-zA-Z]+)/g, (_, name: string) => READABLE_SYMBOLS[name] ?? name);

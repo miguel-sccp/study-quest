@@ -1,4 +1,5 @@
 import { unifySymbols } from './answerText';
+import { sameReaction } from './reactions';
 
 /**
  * Alternativas que valem a mesma coisa escritas de outro jeito: "7 + 2·(-1)" e "7 + (3-1)·(-1)",
@@ -155,6 +156,8 @@ function progressionOptions(prompt: string, options: string[]): number[] {
 export function alsoCorrect(prompt: string, options: string[], correct: number[], i: number): boolean {
   if (correct.includes(i)) return false;
   if (progressionOptions(prompt, options).includes(i)) return true;
+  // Equação com todos os coeficientes dobrados também está balanceada, a não ser que peçam os menores.
+  if (!/menor(?:es)?\b|m[íi]nim/i.test(prompt) && correct.some((c) => sameReaction(options[c]!, options[i]!))) return true;
   return !ASKS_FORM.test(prompt) && correct.some((c) => sameExpression(options[c]!, options[i]!));
 }
 

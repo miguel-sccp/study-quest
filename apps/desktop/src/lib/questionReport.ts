@@ -243,6 +243,7 @@ export function parseReportVerdict(raw: unknown, target: ReportTarget, replace =
   const old = target.q;
   // Mesmo tipo: a tela, a correção e o simulado continuam fazendo sentido.
   const built = buildQuestion({ ...rep, type: old.type }, { lessonId: old.lessonId, unitId: old.unitId, conceptIds: old.conceptIds, sourceRefs: old.sourceRefs });
+  if (built.type !== old.type) throw new Error(t('a IA confirmou o problema mas não mandou a questão nova'));
   const q = { ...built, id: old.id, variantGroup: old.variantGroup } as Question;
   return { problem, message, replacement: { kind: 'question', q } };
 }

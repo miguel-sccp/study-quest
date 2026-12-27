@@ -2,9 +2,11 @@ import { blankTemplateToMarkdown, healLatexControls, latexToReadable, normalizeB
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
 import { hasKeyword } from '../engine/answerText';
+import { asSelfCheck, isUnfairShortAnswer } from '../engine/openQuestion';
+import { perMoleculeSlip } from '../engine/reactions';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
-import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -61,6 +63,8 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
     'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
     'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
+    'Pergunta que pede explicação ("como", "por que", "qual é a relação", "qual é o papel") nunca é "short_answer": use "multiple_choice" ou "essay". "short_answer" é só para nome, termo ou número que tem um jeito só de responder.',
+    'Equação química: escreva balanceada, com \\ce{...}. Em pergunta "por molécula", divida pelo coeficiente da equação (2 H2O liberam 4 elétrons: cada uma libera 2).',
     'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
@@ -100,7 +104,7 @@ Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
 - fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito", "outro sinônimo"]], com todas as palavras que um professor aceitaria. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
-- short_answer: "accepted": ["resposta curta (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
+- short_answer: "accepted": ["nome, termo ou número (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
 - numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
 - ordering: "orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
@@ -288,7 +292,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     // Segunda tentativa: tira só os pedaços errados, para o aluno não ficar sem a lição.
     const wrong = (s: LessonSection) => {
       const text = `${s.body}\n${s.check?.explanation ?? ''}`;
-      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0 || wrongFacts(text).length > 0));
+      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0 || wrongFacts(`${text}\n${s.formula ?? ''}`).length > 0 || unbalancedFormula(s.formula ?? '')));
     };
     sections.splice(0, sections.length, ...sections.filter((s) => !wrong(s)));
   }
@@ -319,12 +323,13 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   const questions: Question[] = [];
   const rejected: { index: number; reason: string }[] = [];
   const rawQs = Array.isArray(raw['questions']) ? raw['questions'] : [];
+  const lessonText = sections.map((s) => `${s.body}\n${s.formula ?? ''}`).join('\n');
   rawQs.forEach((q, index) => {
     try {
       const conceptName = isObj(q) ? str(q['concept'], 80) : '';
       const concept = conceptName ? byName.get(normalizeText(conceptName)) : undefined;
       const ids = concept ? [concept.id] : [...conceptIds].slice(0, 1);
-      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [] });
+      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [], lessonText });
       questions.push(built);
     } catch (e) {
       rejected.push({ index, reason: (e as Error).message });
@@ -332,7 +337,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
   const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
-  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
+  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
     const missing = missingTopics(full, must.fixed, must.planned);
@@ -343,6 +348,8 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     if (money.length) problems.push(`usou R$ numa época em que o real não existia ("${money[0]}")`);
     const facts = wrongFacts(full);
     if (facts.length) problems.push(`fato errado: ${facts.join('; ')}`);
+    const bad = sections.find((s) => unbalancedFormula(s.formula ?? ''));
+    if (bad) problems.push(`equação química que não fecha (${bad.formula})`);
     const loss = wrongInflationLoss(full);
     if (loss.length) problems.push(`a perda do poder de compra não bate com a inflação ("${loss[0]}")`);
   }
@@ -381,9 +388,10 @@ export function blankPrompt(prompt: string, template: string): string {
 
 /**
  * Questão que ainda vale mostrar. As de ordenar criadas pela IA antes de 27/12/2026 não provam que a
- * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino.
+ * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino. Pergunta de explicação
+ * corrigida por uma palavra também sai de onde o aluno não pode se corrigir (prova e revisão).
  */
-export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy);
+export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy) && !isUnfairShortAnswer(q);
 
 /** Tira as questões não confiáveis, sem nunca deixar a lista vazia. */
 export function reliableQuestions(qs: Question[]): Question[] {
@@ -401,7 +409,7 @@ export function withoutVerdict(feedback: string): string {
   return s ? s[0]!.toUpperCase() + s.slice(1) : feedback;
 }
 
-export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: ID; conceptIds: ID[]; sourceRefs: SourceRef[] }): Question {
+export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: ID; conceptIds: ID[]; sourceRefs: SourceRef[]; /** Texto da lição, para conferir números tirados das equações dela. */ lessonText?: string }): Question {
   if (!isObj(q)) throw new Error('questão não é um objeto');
   const type = q['type'] as Question['type'];
   if (!QUESTION_TYPES.includes(type as (typeof QUESTION_TYPES)[number])) throw new Error(`tipo desconhecido: ${String(type)}`);
@@ -472,6 +480,8 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       const tol = typeof q['tolerance'] === 'number' && q['tolerance'] >= 0 ? q['tolerance'] : undefined;
       const rel = typeof q['relTolerance'] === 'number' && q['relTolerance'] >= 0 && q['relTolerance'] < 0.5 ? q['relTolerance'] : undefined;
       out = { ...common, type, answer, ...(tol != null ? { tolerance: tol } : {}), ...(rel != null ? { relTolerance: rel } : {}), ...(str(q['unit'], 30) ? { unit: str(q['unit'], 30) } : {}), ...(str(q['solution']) ? { solution: str(q['solution']) } : {}) };
+      const each = perMoleculeSlip(prompt, answer, `${common.context ?? ''}\n${common.explanation}\n${out.solution ?? ''}\n${base.lessonText ?? ''}`);
+      if (each != null) throw new Error(`por molécula são ${String(each).replace('.', ',')}, e não ${answer}`);
       ideal = { type, text: String(answer).replace('.', ',') };
       break;
     }
@@ -529,6 +539,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
     if (facts.length) throw new Error(`fato errado: ${facts[0]}`);
   }
   if (ideal && !grade(out, ideal).correct) throw new Error('a resposta declarada não é aceita pela correção');
+  // "Como a ATP sintase gera ATP?" não se corrige procurando a palavra "rotor": o aluno compara com a resposta.
+  if (isUnfairShortAnswer(out)) {
+    const self = asSelfCheck(out);
+    if (!self) throw new Error('pergunta aberta sem resposta para comparar');
+    return self;
+  }
   return out;
 }
 

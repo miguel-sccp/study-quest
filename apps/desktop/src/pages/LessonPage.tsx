@@ -4,13 +4,14 @@ import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, withSelfCheck, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { formulaLooksLikeCode, symbolTex } from '../lib/formulaDisplay';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
@@ -69,7 +70,7 @@ export function LessonPage() {
       const pool = reliableQuestions(
         lesson.kind === 'boss'
           ? (await repo.getQuestionsForUnits([unit.id])).filter((x) => x.type !== 'essay')
-          : await repo.getQuestionsForLesson(lesson.id),
+          : withSelfCheck(await repo.getQuestionsForLesson(lesson.id)),
       );
       return { lesson, unit, view, pool, status: view.statuses.get(lesson.id) ?? ('locked' as const) };
     },
