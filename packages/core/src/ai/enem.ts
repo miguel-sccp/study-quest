@@ -1,6 +1,6 @@
 import type { AiRequest } from './types';
 import { cleanMd } from './generate';
-import { optionNumber, unverifiableSource, wrongSums } from './checks';
+import { optionNumber, sameValueOptions, unverifiableSource, wrongSums } from './checks';
 
 // ── Correção de redação no estilo ENEM ───────────────────────────────────────
 // As 5 competências oficiais, cada uma de 0 a 200 em degraus de 40. A nota é uma estimativa da IA,
@@ -94,6 +94,9 @@ export const ENEM_AREAS: { id: EnemArea; label: string; subjects: string }[] = [
 
 export interface EnemQuestion { area: EnemArea; topic: string; text: string; options: string[]; correct: number; explanation: string }
 
+/** Erro que as duas IAs já cometeram juntas: parar um nível antes na cadeia alimentar. */
+const COUNT_STEPS = 'Em conta com etapas (níveis tróficos, juros, meias-vidas, porcentagens seguidas), escreva cada etapa e confira quantas são. Na cadeia alimentar: produtor → consumidor primário (1ª transferência) → consumidor secundário (2ª transferência) → terciário (3ª).';
+
 export function buildEnemQuestionsRequest(area: EnemArea, count: number, seed: string): AiRequest {
   const a = ENEM_AREAS.find((x) => x.id === area)!;
   const system = [
@@ -102,6 +105,9 @@ export function buildEnemQuestionsRequest(area: EnemArea, count: number, seed: s
     'Antes de escrever as alternativas, resolva a questão passo a passo e confira cada conta. A resposta que você achou tem que ser uma das alternativas; se não for, corrija as alternativas.',
     'Escreva você mesmo o texto-base, com pessoas e lugares fictícios. NUNCA cite dados, pesquisas ou relatórios de instituições de verdade, nem trechos, poemas ou frases de autores de verdade: você não tem como consultar a fonte.',
     'Pergunte só fatos consolidados dos livros didáticos. Em gramática, não use construções em que mais de uma forma é aceita.',
+    'As alternativas respondem exatamente ao que o comando pergunta (se pergunta qual corrente literária, todas são correntes literárias). Nunca duas com o mesmo valor escrito de outro jeito (25π e 78,5). Em dados com unidade, ponha a unidade nas alternativas.',
+    'Evite pergunta de opinião ("qual foi o mais importante", "qual princípio deveria"), a não ser que o texto-base decida a resposta sozinho.',
+    COUNT_STEPS,
     'Escreva em português do Brasil. Toda conta ou fórmula em LaTeX entre $...$.',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
@@ -148,6 +154,7 @@ export function enemProblems(q: EnemQuestion): string[] {
     const last = said.at(-1);
     if (last != null && !said.some((v) => Math.abs(v - values[q.correct]!) < 1e-9) && values.some((v, i) => i !== q.correct && Math.abs(v! - last) < 1e-9)) p.push('a explicação chega em outra alternativa');
   }
+  if (sameValueOptions(q.options)) p.push('duas alternativas têm o mesmo valor');
   const source = unverifiableSource(q.text);
   if (source) p.push(`cita uma fonte que a IA não consultou: ${source}`);
   return p;
@@ -178,6 +185,8 @@ export function buildEnemCheckRequest(questions: EnemQuestion[], rng: () => numb
   const system = [
     'Você confere provas. Resolva cada questão do zero, com calma: faça as contas passo a passo e confira cada fato antes de escolher.',
     'Não suponha que as questões estão certas. Se nenhuma alternativa for exatamente a resposta, ou se mais de uma puder ser aceita, responda "X".',
+    'Olhe as cinco alternativas uma por uma e liste em "fits" a letra de TODAS que um professor poderia aceitar, inclusive a mesma resposta escrita de outro jeito. Se a pergunta pede uma coisa e as alternativas são de outro tipo, responda "X".',
+    COUNT_STEPS,
     'Se o enunciado tiver erro de conteúdo, faltar dado para resolver ou citar obra, autor ou estatística que você não reconhece com certeza, responda "X" e diga em "problem".',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
@@ -187,7 +196,7 @@ export function buildEnemCheckRequest(questions: EnemQuestion[], rng: () => numb
   const user = `${list}
 
 Responda neste formato, com um item por questão, na ordem:
-{ "answers": [ { "n": 1, "work": "resolução em uma ou duas linhas, com a conta", "answer": "A|B|C|D|E|X", "problem": null } ] }`;
+{ "answers": [ { "n": 1, "work": "resolução em uma ou duas linhas, com a conta", "fits": ["B"], "answer": "A|B|C|D|E|X", "problem": null } ] }`;
   return {
     orders,
     request: { system, messages: [{ role: 'user', content: user }], maxTokens: Math.min(8000, 1500 + 550 * questions.length), temperature: 0.1, json: true },
@@ -206,7 +215,9 @@ export function parseEnemCheck(raw: unknown, questions: EnemQuestion[], orders: 
     if (!Number.isInteger(n) || n < 1 || n > questions.length) continue;
     const pos = letter.length === 1 ? 'ABCDE'.indexOf(letter) : -1;
     // Duas respostas para a mesma questão que não batem: não confia em nenhuma.
-    const value = pos < 0 || problem ? null : (orders[n - 1]![pos] ?? null);
+    // Mais de uma alternativa aceitável: a questão tem duas respostas.
+    const several = Array.isArray(a.fits) && new Set(a.fits.map((x) => String(x).trim().toUpperCase()[0]).filter((x) => x && 'ABCDE'.includes(x))).size > 1;
+    const value = pos < 0 || problem || several ? null : (orders[n - 1]![pos] ?? null);
     found.set(n, found.has(n) && found.get(n) !== value ? null : value);
   }
   return questions.filter((q, i) => found.get(i + 1) === q.correct);

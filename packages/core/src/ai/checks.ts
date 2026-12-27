@@ -123,46 +123,54 @@ export function unverifiableSource(text: string): string | null {
  * Assuntos em que a IA já deixou de fora o principal. `when` olha o nome da trilha e da lição.
  * Cada item vale se aparecer qualquer uma das formas separadas por "|".
  */
-const ESSENTIALS: { track: RegExp; lesson: RegExp; must: string[] }[] = [
+const ESSENTIALS: { track: RegExp; lesson: RegExp; must: string[]; fact: string }[] = [
   {
     track: /ditadura|regime militar|golpe de (?:19)?64|governo militar/,
     lesson: /1964|golpe|antecedente|causa|crise|origem|origens|contexto|caminho|jango|goulart/,
     must: ['João Goulart|Jango|Goulart', 'renúncia de Jânio Quadros|Jânio', 'reformas de base', 'parlamentarismo|parlamentarista', 'Guerra Fria'],
+    fact: 'João Goulart assumiu em 1961 com o parlamentarismo, e o plebiscito de janeiro de 1963 trouxe de volta o presidencialismo. O golpe foi entre 31 de março e 1º de abril de 1964.',
   },
   {
     track: /ditadura|regime militar|governo militar/,
     lesson: /repress|censura|ai-?5|ato institucional|anos de chumbo|autoritar|endurec/,
     must: ['AI-5|Ato Institucional nº 5|Ato Institucional n. 5|Ato Institucional número 5', 'censura', 'tortura', 'Médici'],
+    fact: 'O AI-5 é de 13 de dezembro de 1968, no governo Costa e Silva. Médici governou de 1969 a 1974.',
   },
   {
     track: /ditadura|regime militar|governo militar/,
     lesson: /abertura|redemocrat|diretas|fim d|transi[cç]|anistia/,
     must: ['Geisel', 'Figueiredo', 'Lei da Anistia|anistia', 'Diretas Já', 'Tancredo Neves|Tancredo'],
+    fact: 'Geisel governou de 1974 a 1979. A Lei da Anistia é de 1979, no governo Figueiredo. A emenda das Diretas foi rejeitada em 1984. Tancredo Neves venceu a eleição indireta em 1985 e morreu sem tomar posse; assumiu José Sarney.',
   },
   {
     track: /era vargas|getulio|vargas|estado novo/,
     lesson: /1930|revolu|causa|origem|crise|chegada|antecedente/,
     must: ['café com leite|café-com-leite', 'crise de 1929|quebra da bolsa', 'Júlio Prestes', 'João Pessoa', 'Aliança Liberal'],
+    fact: 'O café com leite era o revezamento de São Paulo e Minas Gerais na presidência da República. Washington Luís indicou o paulista Júlio Prestes e quebrou o acordo. A Aliança Liberal juntou Minas Gerais, Rio Grande do Sul e Paraíba, com Getúlio Vargas para presidente e João Pessoa para vice. Júlio Prestes venceu a eleição de março de 1930. João Pessoa foi assassinado em julho, e a revolução começou em outubro de 1930.',
   },
   {
     track: /era vargas|getulio|vargas|estado novo/,
     lesson: /estado novo|1937|ditadura|golpe/,
     must: ['Plano Cohen', 'Constituição de 1937|Polaca', 'DIP|Departamento de Imprensa e Propaganda', 'CLT|Consolidação das Leis do Trabalho'],
+    fact: 'O Plano Cohen (1937) era falso e serviu de pretexto para o golpe de novembro de 1937. O DIP é de 1939 e a CLT é de 1943.',
   },
   {
     track: /revolucao francesa/,
     lesson: /causa|origem|antecedente|crise|contexto|antigo regime|inicio/,
     must: ['Terceiro Estado|3º Estado', 'Luís XVI', 'Estados Gerais|Assembleia dos Estados', 'Iluminismo|iluminista', 'crise financeira|crise econômica|dívida'],
+    fact: 'Os Estados Gerais se reuniram em maio de 1789, a Bastilha caiu em 14 de julho e a Declaração dos Direitos do Homem e do Cidadão é de agosto de 1789.',
   },
   {
     track: /guerra fria/,
     lesson: /origem|causa|inicio|contexto|bipolar|que foi|introdu/,
     must: ['Estados Unidos|EUA', 'União Soviética|URSS', 'capitalismo|capitalista', 'socialismo|socialista|comunismo', 'Doutrina Truman|Plano Marshall'],
+    fact: 'A Doutrina Truman é de 1947, a OTAN é de 1949 e o Pacto de Varsóvia é de 1955.',
   },
   {
     track: /independencia do brasil/,
     lesson: /causa|processo|caminho|antecedente|origem|contexto|1822|1808/,
     must: ['1808|vinda da família real|chegada da corte', 'Revolução do Porto|Revolução Liberal do Porto', 'Dom Pedro|D. Pedro', 'José Bonifácio'],
+    fact: 'A corte chegou em 1808, a Revolução do Porto é de 1820, o Dia do Fico é 9 de janeiro de 1822 e a independência é 7 de setembro de 1822.',
   },
 ];
 
@@ -171,6 +179,32 @@ export function essentialsFor(track: string, lesson: string): string[] {
   const t = normalizeText(track);
   const l = normalizeText(lesson);
   return ESSENTIALS.find((e) => e.track.test(t) && e.lesson.test(l))?.must ?? [];
+}
+
+/** Fatos de livro didático em que a IA já trocou nome, lugar ou data: vão no pedido da lição. */
+export function factsFor(track: string, lesson: string): string[] {
+  const t = normalizeText(track);
+  const l = normalizeText(lesson);
+  const e = ESSENTIALS.find((x) => x.track.test(t) && x.lesson.test(l));
+  return e ? [e.fact] : [];
+}
+
+/** Trocas conhecidas de quem participou do quê: a lição com uma delas é refeita. */
+const WRONG_FACTS: { when: RegExp; bad: RegExp; right: string }[] = [
+  {
+    when: /alianca liberal/,
+    bad: /(?:sao paulo|pernambuco|bahia|rio de janeiro)[^.;]{0,40}(?:formaram|formou|criaram|criou|fundaram|integraram|compunham|uniram|uniu|juntaram)|(?:formada|composta|criada|integrada|fundada|unir|uniu|uniram|aliou|aliaram|juntou)[^.;]{0,60}(?:sao paulo|pernambuco|bahia)/,
+    right: 'a Aliança Liberal foi formada por Minas Gerais, Rio Grande do Sul e Paraíba',
+  },
+];
+
+export function wrongFacts(text: string): string[] {
+  const out = new Set<string>();
+  for (const s of text.split(/(?<=[.!?;])\s+|\n+/)) {
+    const n = normalizeText(s);
+    for (const f of WRONG_FACTS) if (f.when.test(n) && f.bad.test(n)) out.add(f.right);
+  }
+  return [...out];
 }
 
 const SMALL = new Set(['para', 'com', 'dos', 'das', 'uma', 'que', 'como', 'entre', 'sobre', 'pela', 'pelo']);
@@ -234,4 +268,32 @@ export function optionNumber(option: string): number | null {
   const m = /^(-?\d+(?:[.,]\d+)?)(?!\d)/.exec(s);
   const v = m ? pureNumber(m[1]!) : null;
   return v?.length === 1 ? v[0]! : null;
+}
+
+/**
+ * Valor de uma alternativa com π ou fração, para achar duas que são a mesma resposta: "25π" e "78,5", "1/2" e "0,5".
+ * Só olha quando a alternativa é o número (com unidade ou não); texto não entra.
+ */
+export function optionValue(option: string): { value: number; unit: string; exact: boolean } | null {
+  const s = plainMath(option).replace(/\\pi(?![a-zA-Z])/g, 'π').replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, ' $1 ').replace(/R\\?\s?(?=\d)/g, '').trim();
+  const m = /^(-?\d+(?:[.,]\d+)?)(?:\s*\/\s*(\d+))?\s*[*·]?\s*(π)?\s*([^\d]*[²³]?\d?)$/.exec(s);
+  if (!m || /\d\.\d{3}$/.test(m[1]!)) return null;
+  const n = toNumber(m[1]!) / (m[2] ? Number(m[2]) : 1);
+  const value = m[3] ? n * Math.PI : n;
+  return Number.isFinite(value) ? { value, unit: m[4]!.trim().toLowerCase(), exact: !m[3] && !m[2] } : null;
+}
+
+/** Duas alternativas com o mesmo valor escrito de outro jeito: a questão teria duas respostas certas. */
+export function sameValueOptions(options: string[]): [number, number] | null {
+  const v = options.map(optionValue);
+  for (let i = 0; i < v.length; i++)
+    for (let j = i + 1; j < v.length; j++) {
+      const a = v[i];
+      const b = v[j];
+      // Dois números comuns só empatam se forem iguais; π e fração aceitam o arredondamento (78,5 ≈ 25π).
+      if (!a || !b || (a.unit && b.unit && a.unit !== b.unit)) continue;
+      const slack = a.exact && b.exact ? 0 : Math.abs(a.value) * 0.004;
+      if (Math.abs(a.value - b.value) <= slack) return [i, j];
+    }
+  return null;
 }

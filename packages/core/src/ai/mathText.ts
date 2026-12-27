@@ -81,7 +81,11 @@ const TAB_COMMANDS = /\t(?=(?:ext(?:bf|it|rm)?|imes|heta|au|anh?|frac|riangle|il
 const CR_COMMANDS = /\r(?=(?:ightarrow|ight|ho|angle|ceil|floor)(?![a-zA-Z]))/g;
 const LF_COMMANDS = /\n(?=(?:eq|leq|geq|abla|otin|ewline)(?![a-zA-Z]))/g;
 
-function healString(s: string): string {
+/** Espaço estreito que a IA põe no meio de nomes ("São Paulo" sai "SãoPaulo" na tela): vira espaço comum. Entre número e unidade fica. */
+const THIN_BETWEEN_WORDS = /(?<=\p{L}[.,;:!?)"”’*_]*)[\u2009\u200a\u202f](?=["“‘(*_]*[\p{L}\d])/gu;
+
+function healString(raw: string): string {
+  const s = raw.replace(THIN_BETWEEN_WORDS, ' ');
   if (!/[\u0008\f\t\r\n]/.test(s)) return s;
   return s
     .replace(/\f(?=[a-zA-Z])/g, '\\f')

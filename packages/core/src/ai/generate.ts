@@ -4,7 +4,7 @@ import { grade, expectedAnswerText } from '../engine/grading';
 import { hasKeyword } from '../engine/answerText';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
-import { essentialsFor, missingTopics, moneyBeforeReal, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -48,6 +48,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
           'Toda fórmula importante do tema vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
           'Não há material do estudante: ensine com conteúdo correto e consolidado, como nos bons livros didáticos (BNCC, ENEM e vestibulares quando fizer sentido). Fique no objetivo da lição.',
           'Nunca invente dados, datas, nomes ou números de que não tenha certeza. Confira cada conta antes de escrever. Não use "external" nem "page".',
+          'Antes de responder, releia cada frase que diz quem participou, onde, quando ou quem apoiou quem. Se não tiver certeza de um nome, estado, país ou data, tire esse detalhe: uma frase mais simples é melhor que uma errada.',
           'Em História, Geografia, Filosofia, Sociologia e Atualidades: cite os personagens, fatos e conceitos centrais que todo livro didático traz sobre o assunto, em ordem, ligando causa e consequência. Só escreva porcentagem, quantidade ou data exata se for um dado muito conhecido; na dúvida, explique sem o número. Use a moeda da época (o real só existe desde julho de 1994). Perda de poder de compra não é igual à inflação: com inflação de 50%, perde-se um terço.',
         ]
       : [
@@ -69,7 +70,7 @@ UNIDADE: ${ctx.unitTitle}
 LIÇÃO: ${ctx.lesson.title}
 ${ctx.topic
     ? `MATÉRIA: ${ctx.topic.subject}
-OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}${mustCover(ctx).all.length ? `\nNÃO PODE FALTAR (explique cada um): ${mustCover(ctx).all.join('; ')}` : ''}
+OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}${mustCover(ctx).all.length ? `\nNÃO PODE FALTAR (explique cada um): ${mustCover(ctx).all.join('; ')}` : ''}${factsFor(ctx.trackTitle + ' ' + ctx.unitTitle, `${ctx.lesson.title} ${ctx.topic.goal}`).map((f) => `\nFATOS CERTOS (não contradiga): ${f}`).join('')}
 (Sem material do estudante: explique o tema do zero.)`
     : `
 MATERIAL (marcadores [p. N] indicam a página):
@@ -284,7 +285,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     // Segunda tentativa: tira só os pedaços errados, para o aluno não ficar sem a lição.
     const wrong = (s: LessonSection) => {
       const text = `${s.body}\n${s.check?.explanation ?? ''}`;
-      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0));
+      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0 || wrongFacts(text).length > 0));
     };
     sections.splice(0, sections.length, ...sections.filter((s) => !wrong(s)));
   }
@@ -337,6 +338,8 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   if (ctx.topic && !opts.lenient) {
     const money = moneyBeforeReal(full);
     if (money.length) problems.push(`usou R$ numa época em que o real não existia ("${money[0]}")`);
+    const facts = wrongFacts(full);
+    if (facts.length) problems.push(`fato errado: ${facts.join('; ')}`);
     const loss = wrongInflationLoss(full);
     if (loss.length) problems.push(`a perda do poder de compra não bate com a inflação ("${loss[0]}")`);
   }
@@ -389,6 +392,12 @@ export function reliableQuestions(qs: Question[]): Question[] {
  * Builds a domain question from generated JSON and checks it is self-consistent: the
  * declared correct answer must be graded as correct by the same engine students use.
  */
+/** "Correto: São Paulo fazia parte" embaixo da opção errada confunde: a tela já diz se acertou. */
+export function withoutVerdict(feedback: string): string {
+  const s = feedback.replace(/^\s*(?:(?:in)?corret[oa]|errad[oa]|cert[oa]|verdadeir[oa]|fals[oa])\s*[:.!,–—-]+\s*/i, '');
+  return s ? s[0]!.toUpperCase() + s.slice(1) : feedback;
+}
+
 export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: ID; conceptIds: ID[]; sourceRefs: SourceRef[] }): Question {
   if (!isObj(q)) throw new Error('questão não é um objeto');
   const type = q['type'] as Question['type'];
@@ -417,7 +426,7 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   switch (type) {
     case 'multiple_choice': {
       const options = proses(q['options']);
-      const fb = proses(q['optionFeedback']);
+      const fb = proses(q['optionFeedback']).map(withoutVerdict);
       const correct = (Array.isArray(q['correct']) ? q['correct'] : [q['correct']]).map(int).filter((x): x is number => x != null);
       if (options.length < 2 || options.length > 6) throw new Error('múltipla escolha precisa de 2 a 6 opções');
       if (new Set(options.map((o) => normalizeText(o))).size !== options.length) throw new Error('opções repetidas');
@@ -540,14 +549,14 @@ export function buildTutorRequest(opts: { q: Question; given: string; feedback: 
   const statement = q.type === 'fill_blank' ? `${q.prompt}\n${blankTemplateToMarkdown(q.template, q.blanks.length, '____')}` : q.prompt;
   const content = `QUESTÃO:
 ${q.context ? q.context + '\n\n' : ''}${statement}
-${q.type === 'multiple_choice' ? q.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o.text}`).join('\n') : ''}
+${q.type === 'multiple_choice' ? 'OPÇÕES (na tela elas aparecem em outra ordem):\n' + q.options.map((o) => `- ${o.text}`).join('\n') : ''}
 
 RESPOSTA DO ESTUDANTE: ${opts.given || '(em branco)'}
 RESPOSTA ESPERADA: ${expectedAnswerText(q)}
 ${q.explanation ? 'EXPLICAÇÃO CADASTRADA: ' + q.explanation : ''}
 ${opts.feedback.length ? 'OBSERVAÇÕES DA CORREÇÃO: ' + opts.feedback.join(' ') : ''}
 ${opts.sourceExcerpt ? `\nTRECHO DO MATERIAL:\n"""\n${opts.sourceExcerpt.slice(0, 3000)}\n"""` : ''}`.trim();
-  const style = 'Escreva em português do Brasil. Markdown simples, sem HTML; toda conta entre $...$ (nunca use \\[ \\] nem \\( \\)).';
+  const style = 'Escreva em português do Brasil. Fale das opções pelo texto delas, nunca por letra ou número (A, B, 1ª...). Markdown simples, sem HTML; toda conta entre $...$ (nunca use \\[ \\] nem \\( \\)).';
   const followUp = opts.followUp?.trim().slice(0, 600);
   if (!followUp) {
     return {
