@@ -1,7 +1,36 @@
 import type { Answer, GradeResult, Question } from '../domain/types';
 import { hasKeyword, matchAnswer, nameFits, pureNumber, splitAssignment, unifySymbols } from './answerText';
-import { alsoCorrect } from './options';
+import { alsoCorrect, sameList } from './options';
 import { parseNumber } from './text';
+
+/** Lacunas seguidas que são parcelas soltas da mesma soma: "NADP⁺ + {{0}} + {{1}} → NADPH" → [[0, 1]]. */
+function sumGroups(template: string): number[][] {
+  const out: number[][] = [];
+  for (const m of template.matchAll(/\{\{\d+\}\}(?:\s*\+\s*\{\{\d+\}\})+/g)) {
+    const before = template.slice(0, m.index);
+    const after = template.slice(m.index + m[0].length);
+    // Com número, letra ou sinal de vezes colado, cada lacuna tem o seu lugar.
+    if (!/(?:^|[+=→⇌(:;.$]|->|\\(?:long)?rightarrow|\\to)\s*$/.test(before)) continue;
+    if (!/^\s*(?:$|[+=→⇌);.$]|->|\\(?:long)?rightarrow|\\to)/.test(after)) continue;
+    const ids = [...m[0].matchAll(/\{\{(\d+)\}\}/g)].map((x) => Number(x[1]));
+    if (ids.length <= 4) out.push(ids);
+  }
+  return out;
+}
+
+const permutations = <T>(xs: T[]): T[][] => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+
+/** As respostas na ordem do gabarito, quando o aluno só trocou a ordem das parcelas de uma soma. */
+function inSumOrder(q: Extract<Question, { type: 'fill_blank' }>, given: string[], context: string): string[] {
+  if (/respectiv|\bordem\b|primeir/i.test(context)) return given;
+  const values = [...given];
+  for (const ids of sumGroups(q.template)) {
+    const fits = (order: number[]) => ids.every((id, k) => matchAnswer(given[order[k]!] ?? '', q.blanks[id]?.accepted ?? [], { caseSensitive: q.caseSensitive, context }).match !== 'none');
+    const order = permutations(ids).find(fits);
+    if (order) ids.forEach((id, k) => (values[id] = given[order[k]!] ?? ''));
+  }
+  return values;
+}
 
 /**
  * Deterministic, offline grading of every objective question type.
@@ -42,8 +71,9 @@ export function grade(q: Question, a: Answer): GradeResult {
       const retryFeedback: string[] = [];
       const context = `${q.prompt} ${q.template}`;
       let points = 0;
+      const values = inSumOrder(q, ans.values, context);
       q.blanks.forEach((b, i) => {
-        const r = matchAnswer(ans.values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
+        const r = matchAnswer(values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
         if (r.match === 'none') {
           feedback.push(`Lacuna ${i + 1}: esperado "${b.accepted[0]}".`);
           if (q.blanks.length > 1) retryFeedback.push(`Confira a lacuna ${i + 1}.`);
@@ -119,7 +149,8 @@ export function grade(q: Question, a: Answer): GradeResult {
       let hits = 0;
       const feedback: string[] = [];
       q.pairs.forEach((p, i) => {
-        if ((ans.rightForLeft[i] ?? '') === p.right) hits++;
+        const given = ans.rightForLeft[i] ?? '';
+        if (given === p.right || (given && sameList(given, p.right))) hits++;
         else feedback.push(`"${p.left}" corresponde a "${p.right}".`);
       });
       const score = q.pairs.length ? hits / q.pairs.length : 0;

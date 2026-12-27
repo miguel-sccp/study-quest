@@ -4,6 +4,7 @@ import { grade, expectedAnswerText } from '../engine/grading';
 import { hasKeyword } from '../engine/answerText';
 import { asSelfCheck, isUnfairShortAnswer } from '../engine/openQuestion';
 import { perMoleculeSlip } from '../engine/reactions';
+import { sameList } from '../engine/options';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
 import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
@@ -503,7 +504,7 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
         .map((p) => (Array.isArray(p) ? { left: str(p[0], 200), right: str(p[1], 200) } : isObj(p) ? { left: str(p['left'], 200), right: str(p['right'], 200) } : null))
         .filter((p): p is { left: string; right: string } => !!p && !!p.left && !!p.right);
       if (pairs.length < 2 || pairs.length > 8) throw new Error('associação precisa de 2 a 8 pares');
-      if (new Set(pairs.map((p) => normalizeText(p.right))).size !== pairs.length) throw new Error('correspondências repetidas');
+      if (pairs.some((p, i) => pairs.some((o, k) => k < i && (normalizeText(o.right) === normalizeText(p.right) || sameList(o.right, p.right))))) throw new Error('correspondências repetidas');
       out = { ...common, type, pairs };
       ideal = { type, rightForLeft: pairs.map((p) => p.right) };
       break;
