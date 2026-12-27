@@ -27,7 +27,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm exec playwright test --project computador e2e/visual.spec.ts --trace off --workers 4 --fully-parallel
+          pnpm exec playwright test e2e/visual.spec.ts --project=computador --trace off --workers 4 --fully-parallel
       - uses: actions/upload-artifact@v4
         if: always()
         with:
