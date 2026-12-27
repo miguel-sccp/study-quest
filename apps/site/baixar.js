@@ -40,7 +40,7 @@ window.SQBaixar = (() => {
 .sqb p{margin:0;color:var(--mute);font-size:15px;line-height:1.5;max-width:none}
 .sqb .d{color:var(--ink);font-weight:600;margin-bottom:4px}
 .sqb .b{display:flex;gap:10px;margin-top:20px}
-.sqb .b>*{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:999px;font:600 16px/1.2 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.sqb .b>*{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:999px;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
 .sqb .ok{background:#157a4c;border:1px solid #157a4c;color:#fff}
 .sqb .ok:hover{background:#11633e}
 .sqb .no{background:none;border:1px solid var(--line);color:var(--ink)}
