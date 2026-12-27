@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { fmtMin } from '@sq/core';
 import { useProfile } from '../lib/settings';
 import { nameProblem } from '../lib/names';
-import { Button, Field, Input, Logo, cx } from '../ui/kit';
+import { Button, Field, Input, cx } from '../ui/kit';
+import { PeekScene } from '../ui/PeekCat';
 import { t, tk } from '../lib/i18n';
 
 /** Rótulos curtos dos dias (domingo = 0). Marcados com tk(): na tela, use t(d). */
@@ -14,13 +15,13 @@ export function Onboarding() {
   const [goal, setGoal] = useState(30);
   const [rest, setRest] = useState<number[]>([]);
   return (
-    <div className="grid min-h-full place-items-center p-6">
-      <div className="animate-fade-up w-full max-w-md">
-        <div className="mb-8">
-          <Logo size={44} />
-          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Bem-vindo ao Study Quest')}</h1>
-          <p className="mt-1 text-[17px] text-ink-400">{t('Transforme suas apostilas em trilhas de estudo.')}</p>
+    <div className="sq-campo min-h-full px-4 py-8 sm:px-10 sm:py-14">
+      <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-14">
+        <div>
+          <h1 className="text-[42px] font-extrabold leading-[0.98] tracking-[-0.025em] text-balance sm:text-[64px]">{t('Bem-vindo ao Study Quest')}</h1>
+          <p className="mt-4 font-titulo text-[20px] font-medium leading-snug text-white/90">{t('Estude um pouco por dia. O gato cobra.')}</p>
         </div>
+        <PeekScene streak={1} className="mx-auto max-w-[480px]" phrase={t('Estudar comigo é inevitável. Melhor aproveitar.')}>
         <div className="space-y-5">
           <Field label={t('Como você quer ser chamado?')}>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Seu nome ou apelido')} autoFocus maxLength={40} />
@@ -51,6 +52,7 @@ export function Onboarding() {
             {t('Começar')}
           </Button>
         </div>
+        </PeekScene>
       </div>
     </div>
   );

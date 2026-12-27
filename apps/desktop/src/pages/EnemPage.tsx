@@ -88,7 +88,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
       </header>
       <Card className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>
-          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Criadas pela IA'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
+          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Questões inéditas'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
               className={cx('rounded-xl border px-4 py-3 text-left', mode === id ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{title}</span><span className="block text-xs text-ink-400">{desc}</span>
@@ -151,11 +151,11 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
       {mocks.length > 0 && (
         <section>
           <SectionTitle>{t('Seus simulados')}</SectionTitle>
-          <div className="space-y-2">
+          <div className="border-t border-ink-700">
             {mocks.map((m) => {
               const ok = enemScore(m).right;
               return (
-                <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 rounded-xl border border-ink-700 bg-ink-850 px-4 py-3 text-left hover:border-ink-600">
+                <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 border-b border-ink-700 px-1 py-3.5 text-left hover:bg-ink-850">
                   <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : t('Continuar')}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? t('Turma · {titulo}', { titulo: m.title ?? t('Simulado') }) : m.kind === 'real' ? (m.title ? t('Provas reais ({titulo}) · {areas}', { titulo: m.title.toLowerCase(), areas: m.areas.map(label).join(', ') }) : t('Provas reais · {areas}', { areas: m.areas.map(label).join(', ') })) : m.areas.map(label).join(', ')}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>

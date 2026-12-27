@@ -200,7 +200,7 @@ test('1, 12, 13 e 34: simulado de provas reais, teclado, em branco pede confirma
   await start(page);
   await page.goto('#/enem');
   // O criado pela IA continua à vista, com as 4 áreas; nas provas reais, área sem questão não dá para marcar.
-  await expect(page.getByRole('radio', { name: /Criadas pela IA/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Questões inéditas/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Gerar simulado · 20 questões/ })).toBeVisible();
   await shot(page, `defeitos-enem-ia`);
   await page.getByRole('radio', { name: /Provas reais/ }).click();

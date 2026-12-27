@@ -17,9 +17,10 @@ const QUESTIONS = [
   { type: 'multiple_choice', prompt: 'A 50 km/h, quanto tempo leva para andar 100 km?', options: [{ id: 'a', text: '30 minutos' }, { id: 'b', text: '1 hora' }, { id: 'c', text: '2 horas' }, { id: 'd', text: '5 horas' }], correctOptionIds: ['c'], explanation: 'O tempo é a distância dividida pela velocidade: 100 ÷ 50 = 2 horas.' },
 ];
 
-async function start(page: Page) {
+async function start(page: Page, first?: { name: string; mode: string }) {
   mkdirSync(SHOTS, { recursive: true });
   await page.goto('/');
+  if (first) { await setTheme(page, first.mode); await page.waitForTimeout(900); await page.screenshot({ path: `${SHOTS}visual-${first.name}-00-boas-vindas.jpg`, type: 'jpeg', quality: 70 }); }
   await page.locator('input').first().fill('Ana');
   await page.getByRole('button', { name: /^Começar$/ }).click();
   await expect(page.locator('aside')).toBeAttached();
@@ -54,7 +55,7 @@ for (const [name, viewport, mode] of [
 ] as const) {
   test(`visual novo: ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await start(page);
+    await start(page, { name, mode });
     const shot = async (id: string, fullPage = false) => {
       await setTheme(page, mode);
       await page.waitForTimeout(900);

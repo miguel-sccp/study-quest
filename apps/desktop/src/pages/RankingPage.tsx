@@ -2,7 +2,6 @@ import { nameProblem } from '../lib/names';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Medal } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useSession } from '../lib/cloud';
 import { useProfile } from '../lib/settings';
@@ -50,7 +49,7 @@ export function RankingPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="flex items-center gap-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]"><Medal className="size-6 text-xp-500" /> {t('Ranking')}</h1>
+      <h1 className="flex items-center gap-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Ranking')}</h1>
 
       {me.isLoading ? <Spinner /> : !me.data ? (
         <JoinCard xp={xp.data ?? 0} avatar={avatar} frame={frame} />
@@ -77,19 +76,19 @@ export function RankingPage() {
       {top.isLoading && <Spinner />}
       {top.error && <ErrorBox error={top.error} />}
       {top.data?.length === 0 && <Empty title={t('Ninguém aqui ainda')}>{t('Entre no ranking e seja o primeiro.')}</Empty>}
-      <ol className="space-y-1.5">
+      <ol className="divide-y divide-ink-700 border-y border-ink-700">
         {top.data?.map((r) => {
           const a = AVATARS.find((x) => x.id === r.avatar) ?? AVATARS[0]!;
           return (
-            <li key={r.userId} className={cx('flex items-center gap-3 rounded-xl px-3 py-2', r.isMe ? 'bg-brand-500/10' : 'bg-ink-850')}>
-              <span className={cx('w-8 text-right font-bold tabular-nums', r.pos <= 3 ? 'text-xp-500' : 'text-ink-400')}>{r.pos}º</span>
+            <li key={r.userId} className={cx('flex items-center gap-3 px-2 py-3 sm:px-3', r.isMe && 'bg-brand-500/10')}>
+              <span className={cx('w-9 text-right font-titulo text-[20px] font-extrabold tabular-nums', r.pos <= 3 ? 'text-xp-500' : 'text-ink-400')}>{r.pos}º</span>
               <AvatarView size={36} frame={r.frame} label={t('Avatar de {nome}', { nome: r.nickname })} emoji={a.emoji} photoUrl={r.photoUrl} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{r.nickname}{r.isMe && <> {t('(você)')}</>}</div>
                 <div className="text-xs text-ink-400">{r.state} · {categoryLabel(r.category)}</div>
               </div>
               {r.photoUrl && !r.isMe && <ReportPhotoButton userId={r.userId} name={r.nickname} />}
-              <span className="font-semibold tabular-nums">{t('{xp} XP', { xp: fmtNum(r.xp) })}</span>
+              <span className="font-titulo text-[17px] font-bold tabular-nums">{t('{xp} XP', { xp: fmtNum(r.xp) })}</span>
             </li>
           );
         })}

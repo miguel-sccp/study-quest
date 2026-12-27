@@ -1675,7 +1675,6 @@
  "Traduzir": "Translate",
  "Traduzir de": "Translate from",
  "Traduzir para": "Translate to",
- "Transforme suas apostilas em trilhas de estudo.": "Turn your handouts into study tracks.",
  "Trazendo seu progresso da conta…": "Loading your progress from your account…",
  "Trechos do material só são enviados a um serviço de IA quando você pede uma geração ou explicação e configurou um provedor. O app sempre avisa antes.": "Parts of your material are only sent to an AI service when you ask for a generation or explanation and have set up a provider. The app always tells you first.",
  "Tricolor": "Calico",
@@ -2001,5 +2000,7 @@
  "Quer uma trilha com o conteúdo de \"{prova}\" e um plano de estudo até {data}?": "Want a track with the content of \"{prova}\" and a study plan until {data}?",
  "Questão reportada. Da próxima vez, conte o motivo e ela é revisada na hora.": "Question reported. Next time, tell us why and it gets checked right away.",
  "Trilha criada! Cada lição fica pronta quando você abrir.": "Track created! Each lesson gets ready when you open it.",
- "Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.": "Questions from real exams, with the official answer key, or new ones in the same style."
+ "Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.": "Questions from real exams, with the official answer key, or new ones in the same style.",
+ "Estude um pouco por dia. O gato cobra.": "Study a little every day. The cat keeps track.",
+ "Questões inéditas": "Brand-new questions"
 }
