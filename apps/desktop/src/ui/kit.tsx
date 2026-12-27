@@ -87,6 +87,9 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', t, className)}>{children}</span>;
 }
 
+/** Tem janela aberta por cima? A de ferramentas fica montada e escondida (`hidden`), e essa não conta. */
+export const dialogOpen = () => Array.from(document.querySelectorAll<HTMLElement>('[role=dialog]')).some((d) => !d.hidden);
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     if (!open) return;

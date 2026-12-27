@@ -17,7 +17,7 @@ import { useSecureScreen } from '../lib/secureScreen';
 import type { ReportTarget } from '../lib/questionReport';
 import { useIsModerator } from '../lib/photo';
 import { choiceIndexForKey } from '../ui/questions';
-import { Badge, Button, Card, Modal, Progress, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
+import { Badge, Button, Card, Modal, Progress, SectionTitle, Spinner, cx, useToast, dialogOpen } from '../ui/kit';
 import { fmtDate, t, tk, tn } from '../lib/i18n';
 
 const PER_AREA = 5;
@@ -205,7 +205,7 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
   // Teclado: A a E (ou 1 a 5) marcam a opção, setas mudam de questão, Enter vai para a próxima.
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role=dialog]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest?.('input,textarea,select')) return;
       const k = choiceIndexForKey(e.key, q.options.length);

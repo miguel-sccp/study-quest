@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useLayoutEffect } from 'react';
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
 import { blankPrompt, latexToReadable, splitBlankTemplate, type Answer, type Question } from '@sq/core';
 import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
-import { cx, Input, Select, Textarea } from './kit';
+import { cx, Input, Select, Textarea, dialogOpen } from './kit';
 import { NoCopy } from './NoCopy';
 import { t, tk } from '../lib/i18n';
 
@@ -103,19 +103,34 @@ function TextAnswer({ locked, onText, ...rest }: { locked: boolean; onText: (t: 
 
 /** Enter verifica a resposta marcada (com o foco no botão, o Enter padrão só marcaria de novo). */
 function useEnterToSubmit(active: boolean, onSubmit?: () => void) {
-  useEffect(() => {
+  // Antes de pintar: quem marca e aperta Enter em seguida não perde a tecla.
+  useLayoutEffect(() => {
     if (!active || !onSubmit) return;
     const h = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.repeat || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       // Outro botão com foco (dica, sair, Verificar) e campos de texto cuidam do próprio Enter; janela aberta também.
-      if (el?.closest?.('input,textarea,select,a,button:not([data-choice]),[role=dialog]') || document.querySelector('[role=dialog]')) return;
+      if (el?.closest?.('input,textarea,select,a,button:not([data-choice]),[role=dialog]') || dialogOpen()) return;
       e.preventDefault();
       onSubmit();
     };
     addEventListener('keydown', h);
     return () => removeEventListener('keydown', h);
   }, [active, onSubmit]);
+}
+
+/** Letra ou número da opção marca ela (fora de campo de texto e sem janela aberta). */
+function useChoiceKeys(active: boolean, count: number, pick: (index: number) => void) {
+  useLayoutEffect(() => {
+    if (!active) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || dialogOpen() || (e.target as HTMLElement | null)?.closest?.('input,textarea,select')) return;
+      const n = choiceIndexForKey(e.key, count);
+      if (n >= 0) pick(n);
+    };
+    addEventListener('keydown', h);
+    return () => removeEventListener('keydown', h);
+  });
 }
 
 /** Tecla da opção: a letra que aparece nela (A, B, C…) ou o número da posição. -1 se não for nenhuma. */
@@ -159,15 +174,8 @@ function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Que
     setSel(next);
     onChange(next.length ? { type: 'multiple_choice', optionIds: next } : null);
   };
-  useEffect(() => {
-    if (locked) return;
-    const h = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role=dialog]')) return;
-      const n = choiceIndexForKey(e.key, opts.length);
-      if (n >= 0 && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) toggle(opts[n]!.id);
-    };
-    addEventListener('keydown', h);
-    return () => removeEventListener('keydown', h);
+  useChoiceKeys(!locked, opts.length, (n) => toggle(opts[n]!.id));
+  return () => removeEventListener('keydown', h);
   });
   return (
     <div className="space-y-2.5">
@@ -183,11 +191,13 @@ function MultipleChoice({ q, locked, was, onChange, onSubmit }: { q: Extract<Que
 
 function TrueFalse({ q, locked, was, onChange, onSubmit }: { q: Extract<Question, { type: 'true_false' }>; locked: boolean; was: boolean | null; onChange: QuestionInputProps['onChange']; onSubmit?: () => void }) {
   const [v, setV] = useState<boolean | null>(was);
+  const pick = (b: boolean) => { setV(b); onChange({ type: 'true_false', value: b }); };
+  useChoiceKeys(!locked, 2, (n) => pick(n === 0));
   useEnterToSubmit(!locked && v !== null, onSubmit);
   return (
     <div className="grid max-w-md grid-cols-2 gap-3">
       {[true, false].map((b) => (
-        <Choice key={String(b)} selected={v === b} locked={locked} onClick={() => { setV(b); onChange({ type: 'true_false', value: b }); }} mark={locked ? (q.answer === b ? 'right' : v === b ? 'wrong' : undefined) : undefined}>
+        <Choice key={String(b)} kbd={b ? '1' : '2'} selected={v === b} locked={locked} onClick={() => pick(b)} mark={locked ? (q.answer === b ? 'right' : v === b ? 'wrong' : undefined) : undefined}>
           <span className="font-semibold">{b ? t('Verdadeiro') : t('Falso')}</span>
         </Choice>
       ))}
@@ -322,12 +332,14 @@ function Matching({ q, locked, was, onChange }: { q: Extract<Question, { type: '
 
 function FindError({ q, locked, was, onChange, onSubmit }: { q: Extract<Question, { type: 'find_error' }>; locked: boolean; was: number | null; onChange: QuestionInputProps['onChange']; onSubmit?: () => void }) {
   const [sel, setSel] = useState<number | null>(was);
+  const pick = (i: number) => { setSel(i); onChange({ type: 'find_error', stepIndex: i }); };
+  useChoiceKeys(!locked, q.steps.length, pick);
   useEnterToSubmit(!locked && sel !== null, onSubmit);
   return (
     <div className="space-y-2">
       <div className="text-xs font-medium text-ink-400">{t('Clique no passo que contém o erro.')}</div>
       {q.steps.map((s, i) => (
-        <Choice key={i} kbd={String(i + 1)} selected={sel === i} locked={locked} onClick={() => { setSel(i); onChange({ type: 'find_error', stepIndex: i }); }} mark={locked ? (q.wrongStepIndex === i ? 'right' : sel === i ? 'wrong' : undefined) : undefined}>
+        <Choice key={i} kbd={String(i + 1)} selected={sel === i} locked={locked} onClick={() => pick(i)} mark={locked ? (q.wrongStepIndex === i ? 'right' : sel === i ? 'wrong' : undefined) : undefined}>
           <InlineMd>{s}</InlineMd>
         </Choice>
       ))}
