@@ -103,6 +103,9 @@ for (const [name, viewport, mode] of [
     }
     await expect(page.getByText('Etapa concluída!')).toBeVisible();
     await shot('9-fim');
+    await page.goto('#/trilha/trk-fis');
+    await expect(page.locator('.sq-etapa[data-feita=true]')).toHaveCount(1);
+    await shot('9b-trilha');
 
     // Errar: o gatinho fica calmo e a resposta certa aparece.
     await page.goto('#/licao/les-his-0');

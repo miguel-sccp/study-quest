@@ -21,7 +21,7 @@ export function MonthlyReportPage() {
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
         <header>
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Relatório do mês')}</h1>
-          <p className="text-sm text-ink-400">{t('As matérias em que você mais errou no mês, para saber o que revisar.')}</p>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('As matérias em que você mais errou no mês, para saber o que revisar.')}</p>
         </header>
         <PremiumLock title={t('O relatório do mês é do Premium')}>
           {t('Veja a matéria em que você mais errou, o acerto de cada uma e a comparação com o mês passado. Seu progresso continua guardado.')}
@@ -34,7 +34,7 @@ export function MonthlyReportPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Relatório do mês')}</h1>
-        <p className="text-sm text-ink-400">{t('{mes}: as matérias em que você mais errou, para saber o que revisar.', { mes: r.label.charAt(0).toUpperCase() + r.label.slice(1) })}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('{mes}: as matérias em que você mais errou, para saber o que revisar.', { mes: r.label.charAt(0).toUpperCase() + r.label.slice(1) })}</p>
       </header>
       {r.answered === 0 && r.enem.mocks === 0 ? (
         <Empty icon={<BarChart3 className="size-8" />} title={t('Ainda não há respostas neste mês')} action={<Link to="/"><Button>{t('Estudar agora')}</Button></Link>}>

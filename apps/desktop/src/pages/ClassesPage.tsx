@@ -39,7 +39,7 @@ function Page({ children }: { children: React.ReactNode }) {
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-6">
         <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Turmas')}</h1>
-        <p className="text-sm text-ink-400">{t('Entre na turma de um professor com o código dele, ou crie a sua e compartilhe o código.')}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Entre na turma de um professor com o código dele, ou crie a sua e compartilhe o código.')}</p>
       </header>
       {children}
     </div>

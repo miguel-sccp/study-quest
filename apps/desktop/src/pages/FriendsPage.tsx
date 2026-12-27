@@ -45,7 +45,7 @@ export function FriendsPage() {
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Amigos')}</h1>
-        <p className="text-sm text-ink-400">{t('Adicione amigos pelo nome de usuário e dispute o desafio da semana.')}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Adicione amigos pelo nome de usuário e dispute o desafio da semana.')}</p>
       </header>
 
       <section>
@@ -63,7 +63,7 @@ export function FriendsPage() {
           ) : standings.length < 2 ? (
             <p className="rounded-xl bg-ink-850 px-4 py-3 text-sm text-ink-300">{t('Adicione um amigo para começar o desafio.')} {t('Seu XP desta semana:')} <b className="text-ink-100">{fmtNum(standings[0]?.weekXp ?? 0)}</b>.</p>
           ) : (
-            <ol className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+            <ol className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
               {standings.map((r, i) => (
                 <li key={r.userId} className={cx('flex items-center gap-3 px-4 py-3', r.status === 'eu' && 'bg-brand-500/8')}>
                   <span className="w-6 text-center font-semibold text-ink-400">{i + 1}º</span>

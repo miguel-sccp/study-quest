@@ -100,7 +100,7 @@ export function StudentsCard({ classId, members, onOpen }: { classId: string; me
           </div>
         )}
         {members.length === 0 ? <p className="text-sm text-ink-400">{t('Nenhum aluno ainda.')}</p> : (
-          <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+          <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
             {members.map((m) => (
               <li key={m.userId} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
                 <button type="button" className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand-400" onClick={() => onOpen(m.userId)}>{m.name || (m.username ? `@${m.username}` : t('Aluno'))}</button>

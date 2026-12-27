@@ -33,7 +33,7 @@ export function VideoLessonButton({ lesson, trackTitle }: { lesson: Lesson; trac
   const channels = VIDEO_CHANNELS[subject];
   const topic = lesson.title;
   return (
-    <div className="mt-12 overflow-hidden rounded-2xl bg-ink-850">
+    <div className="mt-12 overflow-hidden rounded-lg border border-ink-700 bg-folha">
       <button onClick={() => setOpen((x) => !x)} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-semibold hover:bg-ink-800">
         <PlayCircle className="size-6 text-danger-400" /> <span className="flex-1">{t('Ver videoaula')}</span>
         <span className="text-[13px] font-normal text-ink-400">{t('no YouTube')}</span>

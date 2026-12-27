@@ -348,7 +348,7 @@ function ProfilePage() {
           <Progress value={s?.level.progress ?? 0} className="mt-2" />
         </div>
       </NavLink>
-      <nav className="overflow-hidden rounded-2xl bg-ink-850">
+      <nav className="overflow-hidden rounded-lg border border-ink-700 bg-folha">
         {items.map((n) => (
           <NavLink key={n.to} to={n.to} className="flex h-12 items-center gap-3 border-b border-ink-700 px-4 text-[15px] last:border-0 hover:bg-ink-800">
             <n.icon className="size-5 text-ink-300" strokeWidth={1.8} /> <span className="flex-1">{n.label}</span> <ChevronRight className="size-4 text-ink-500" />

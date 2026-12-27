@@ -14,7 +14,9 @@
   /* Campo verde do Study Quest: atrás do gato, da lousa das fórmulas e do fim da lição. */
   --color-campo: #0b4a2e;
   --color-folha: #1a221d;
-  /* Cantos mais retos no app todo: papel, não bolha. */
+  /* Cantos mais retos e letra pequena um pouco maior no app todo. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
   --radius-xl: 0.5rem;
   --radius-2xl: 0.625rem;
   --radius-3xl: 0.875rem;
@@ -364,6 +366,7 @@ body {
 /* ══ Visual novo ══════════════════════════════════════════════════════════════
    O campo de cor, a folha e o gatinho espiando por cima dela. Animações de até 0,45 s;
    só o rabo e o piscar ficam em ciclo, e tudo para com "reduzir movimento". */
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--color-brand-500); }
 h1, h2, h3 { font-family: var(--font-titulo); }
 
 .sq-campo { background: var(--color-campo); color: #fff; }
@@ -418,6 +421,9 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 .sq-op[data-marca='errada'] .sq-bola { border-color: var(--color-danger-500); }
 .sq-op[data-marca='errada'] .sq-bola path { stroke: var(--color-danger-500); }
 .sq-op[data-apagada='true'] { opacity: 0.55; }
+
+/* Etapas da trilha: a mesma bolinha, pintada quando feita. */
+.sq-etapa[data-feita='true'] path { visibility: visible; stroke-dashoffset: 0; stroke: var(--color-brand-500); }
 
 /* Lousa: a fórmula em branco no campo verde. */
 .sq-lousa { background: var(--color-campo); color: #fff; }

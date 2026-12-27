@@ -58,7 +58,7 @@ export function TeacherPanel() {
           ) : (
             <>
               <p className="text-sm text-ink-300"><b className="text-ink-100">{t('{a} de {b}', { a: studied, b: members.length })}</b> {t('alunos estudaram desde segunda.')}</p>
-              <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+              <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
                 {members.map((m) => (
                   <li key={m.userId} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">

@@ -174,7 +174,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
           <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">
             {t('Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {pct}% para vencer e liberar a próxima unidade.', { pct: Math.round(BOSS_PASS_SCORE * 100) })}
           </p>
-          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">{t('Esta unidade ainda não tem questões. Gere exercícios com IA ou estude as lições.')}</p>}
+          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">{t('Esta unidade ainda não tem questões. Estude as lições primeiro.')}</p>}
           {pool.length > 0 && <Button size="lg" variant="boss" className="mt-8" onClick={() => setPhase('quiz')}>{t('Enfrentar o desafio')}</Button>}
         </div>
       </Shell>

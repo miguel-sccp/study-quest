@@ -119,7 +119,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
             ? t('As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!')
             : kind === 'mistakes'
             ? t('As questões que você errou voltam aqui depois de alguns dias, até você acertar.')
-            : t('Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.')}
+            : t('Esta parte do material ainda não tem exercícios. Estude as lições ou crie exercícios dentro delas.')}
         </Empty>
       </div>
     );

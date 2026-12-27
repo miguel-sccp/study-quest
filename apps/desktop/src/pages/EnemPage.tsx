@@ -84,7 +84,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Simulado ENEM')}</h1>
           {mode === 'ia' && (gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} simulado por semana · já usado', { n: FREE_PER_WEEK }) : t('Grátis: {n} simulado por semana · disponível', { n: FREE_PER_WEEK })}</Badge>)}
         </div>
-        <p className="text-sm text-ink-400">{t('Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.')}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.')}</p>
       </header>
       <Card className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>

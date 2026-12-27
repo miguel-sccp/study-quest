@@ -159,7 +159,7 @@ export function TopicWizard() {
           setPreparing(false);
         }
       } else {
-        toast(t('Trilha criada! Cada lição é preparada pela IA quando você abrir.'));
+        toast(t('Trilha criada! Cada lição fica pronta quando você abrir.'));
       }
       nav(examId ? `/trilha/${tree.track.id}/plano?novo=1&prova=${examId}` : `/trilha/${tree.track.id}`);
     } catch (e) {
@@ -180,7 +180,7 @@ export function TopicWizard() {
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
         <button onClick={() => setOutline(null)} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Mudar tema')}</button>
         <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Sua trilha está pronta para começar')}</h1>
-        <p className="mt-1 text-[15px] text-ink-400">{outline.input.subject} · {t('nível {nivel}', { nivel: t(TOPIC_LEVEL_LABEL[outline.input.level]) })} · {tn(units.reduce((s, u) => s + u.lessons.length, 0), '{n} lição', '{n} lições')} · {t('cerca de {tempo}', { tempo: fmtMin(total) })}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{outline.input.subject} · {t('nível {nivel}', { nivel: t(TOPIC_LEVEL_LABEL[outline.input.level]) })} · {tn(units.reduce((s, u) => s + u.lessons.length, 0), '{n} lição', '{n} lições')} · {t('cerca de {tempo}', { tempo: fmtMin(total) })}</p>
         <Card className="mt-6">
           <Field label={t('Nome da trilha')}>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
@@ -192,7 +192,7 @@ export function TopicWizard() {
               <div className="mb-2 text-[13px] text-ink-400">{t('Unidade {n}', { n: ui + 1 })}</div>
               <h2 className="text-[18px] font-semibold tracking-tight">{u.title}</h2>
               {u.summary && <p className="mb-3 text-[14px] text-ink-400">{u.summary}</p>}
-              <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+              <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
                 {u.lessons.map((l, li) => (
                   <li key={li} className="flex items-start gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
@@ -208,7 +208,7 @@ export function TopicWizard() {
           ))}
         </div>
         {error && <p className="mt-4 whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
-        <p className="mt-6 text-[13px] text-ink-400">{t('Ao criar, a IA já prepara a primeira lição, com explicação em passos, fórmulas, exemplos resolvidos e exercícios. As outras são preparadas quando você abrir. Cada unidade termina com um desafio.')}</p>
+        <p className="mt-6 text-[13px] text-ink-400">{t('A primeira lição já vem pronta. As outras ficam prontas quando você abrir.')}</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOutline(null)}>{t('Voltar')}</Button>
           <Button size="lg" loading={saving} disabled={!units.length} onClick={create}>{preparing ? t('Preparando a primeira lição…') : t('Criar trilha')}</Button>
@@ -249,14 +249,14 @@ export function TopicWizard() {
         <button onClick={back} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Voltar')}</button>
         <div className="text-[13px] text-ink-400">{t('Você acertou {right} de {total}', { right, total })}</div>
         <h1 className="mt-1 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Seu nível:')} <span className="text-brand-400">{t(TOPIC_LEVEL_LABEL[suggested])}</span></h1>
-        <p className="mt-1 text-[15px] text-ink-400">{t('A trilha vai ser montada nesse nível. Se preferir, troque aqui:')}</p>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('A trilha vai ser montada nesse nível. Se preferir, troque aqui:')}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {TOPIC_LEVELS_OFFERED.map((l) => (
             <button key={l} type="button" onClick={() => setPlacement({ ...placement, level: l })} className={cx(chip(placement.level === l), 'capitalize')}>{t(TOPIC_LEVEL_LABEL[l])}</button>
           ))}
         </div>
         <h2 className="mt-7 text-[17px] font-semibold">{t('Suas respostas')}</h2>
-        <ol className="mt-2 divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+        <ol className="mt-2 divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
           {placement.questions.map((pq, i) => {
             const a = placement.answers[i];
             const ok = a === pq.correctIndex;
@@ -285,7 +285,7 @@ export function TopicWizard() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
       <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Estudar um tema')}</h1>
-      <p className="mt-1 text-[15px] text-ink-400">{t('Escolha a matéria e o tema. A IA monta a trilha com lições e exercícios, sem precisar de material nem de turma.')}</p>
+      <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Diga a matéria e o tema. As lições e os exercícios a gente monta.')}</p>
       {examId && <p className="mt-3 rounded-xl bg-brand-500/10 px-4 py-3 text-[14px] text-brand-300">{t('Trilha para a sua prova: confira a matéria e o tema. Depois de criar, você monta o plano até o dia da prova.')}</p>}
 
       <div className="mt-8 space-y-7">

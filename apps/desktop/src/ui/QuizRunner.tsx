@@ -236,15 +236,15 @@ export function QuizRunner({
 
       <div className={cx('sticky bottom-0 z-10 border-t px-4 py-4 sm:px-6 sm:py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 sq-bar-right' : 'border-danger-500/30 sq-bar-wrong') : 'border-ink-700 bg-ink-900')}>
         {phase === 'feedback' && result && <PeekCorner key={q.id + tries} streak={streak} breed={breed} mood={result.correct ? 'feliz' : 'calmo'} phrase={phrase} />}
-        <div className="mx-auto flex max-w-3xl items-start gap-4">
+        <div className={cx('mx-auto flex max-w-3xl gap-4', phase === 'feedback' && 'flex-col sm:flex-row sm:items-start')}>
           {phase === 'feedback' && result ? (
             <>
-              <NoCopy className="min-w-0 flex-1 animate-fade-up">
+              <NoCopy className="min-w-0 flex-1 animate-fade-up max-sm:w-full">
                 <div className={cx('flex items-center gap-2 font-titulo text-[23px] font-extrabold leading-tight tracking-[-0.01em]', result.correct ? 'text-brand-300' : 'text-danger-400')}>
                   {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
-                <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm text-ink-200">
+                <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-[16px] text-ink-200">
                   {/* No primeiro erro, só o aviso que não conta a resposta. */}
                   {(canRetry ? (result.retryFeedback ?? result.feedback) : result.feedback).map((f, i) => <InlineMd key={i} inherit>{coreText(f)}</InlineMd>)}
                   {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
@@ -256,14 +256,14 @@ export function QuizRunner({
                   {showAnswer && q.sourceRefs[0]?.page && <p className="flex items-center gap-1 text-xs text-ink-400"><FileText className="size-3.5" /> {t('Fonte: material, página {page}', { page: q.sourceRefs[0].page })}</p>}
                 </div>
               </NoCopy>
-              <div className="flex shrink-0 flex-col gap-2">
+              <div className="flex shrink-0 flex-col gap-1 sm:gap-2">
                 {canRetry ? (
                   <>
-                    <Button onClick={retry} autoFocus>{t('Tentar novamente')}</Button>
+                    <Button size="lg" onClick={retry} autoFocus>{t('Tentar novamente')}</Button>
                     <Button variant="ghost" onClick={() => setTries(2)}>{t('Ver resposta')}</Button>
                   </>
                 ) : (
-                  <Button onClick={next} autoFocus variant={result.correct ? 'primary' : 'danger'}>{t('Continuar')}</Button>
+                  <Button size="lg" onClick={next} autoFocus>{t('Continuar')}</Button>
                 )}
                 {!result.correct && !canRetry && <TutorButton question={q} answer={answer} />}
               </div>

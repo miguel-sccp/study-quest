@@ -37,7 +37,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx('rounded-2xl bg-ink-850 p-5', className)}>
+    <div {...rest} className={cx('rounded-lg border border-ink-700 bg-folha p-5', className)}>
       {children}
     </div>
   );
@@ -149,10 +149,10 @@ export function Field({ label, hint, children, className, group }: { label: Reac
 
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl bg-ink-850 px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-lg border border-dashed border-ink-600 px-6 py-12 text-center">
       {icon && <div className="mb-3 text-ink-400">{icon}</div>}
       <h3 className="text-[24px] font-bold leading-tight tracking-[-0.01em] text-ink-100">{title}</h3>
-      {children && <div className="mt-1 max-w-md text-sm text-ink-400">{children}</div>}
+      {children && <div className="mt-1.5 max-w-md text-[15px] text-ink-400">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

@@ -101,7 +101,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
           <Markdown className="text-sm text-ink-100 [&_p]:my-0">{expectedAnswerText(question)}</Markdown>
         </div>
       </div>
-      {why ? <Markdown>{why}</Markdown> : <p className="text-ink-400">{canAi ? t('Esta questão não tem explicação salva. A IA pode explicar o porquê, com o passo a passo.') : t('Esta questão não tem explicação salva.')}</p>}
+      {why ? <Markdown>{why}</Markdown> : <p className="text-ink-400">{canAi ? t('Esta questão ainda não tem explicação. Peça uma aqui embaixo, com o passo a passo.') : t('Esta questão não tem explicação salva.')}</p>}
       {chat.map((c, i) => (
         <div key={i} className="space-y-2">
           {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">{t('Você: {texto}', { texto: c.q })}</p>}

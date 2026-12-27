@@ -56,7 +56,7 @@ export function ExamsPage() {
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Provas e simulados')}</h1>
-          <p className="text-sm text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
@@ -263,7 +263,7 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
         const filtered = pool.filter(ok);
         if (filtered.length >= Math.min(count, 5)) pool = filtered;
       }
-      if (!pool.length) throw new Error(t('Não há questões nesses conteúdos ainda. Gere exercícios com IA ou estude as lições primeiro.'));
+      if (!pool.length) throw new Error(t('Ainda não há questões desses conteúdos. Estude as lições primeiro.'));
       // Balanced sample across units, one item per variant group.
       const byUnit = new Map<string, Question[]>();
       for (const q of shuffle(pool)) byUnit.set(q.unitId, [...(byUnit.get(q.unitId) ?? []), q]);
@@ -364,7 +364,7 @@ function StudyForExamModal({ exam, onClose }: { exam: Exam | null; onClose: () =
         <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><BookOpen className="size-4" /> {t('Estudar pra essa prova')}</Button>
       </>
     }>
-      <p className="text-[15px] text-ink-300">{t('Quer que a IA monte uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>
+      <p className="text-[15px] text-ink-300">{t('Quer uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>
       <p className="mt-2 text-[13px] text-ink-400">{t('Você confere o assunto antes de criar e pode mudar o que quiser.')}</p>
     </Modal>
   );
