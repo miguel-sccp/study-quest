@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Sparkles, Target, XCircle, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
 import { blankPrompt, blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, explanationOf, grade, latexToReadable, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { studyLink } from '../lib/studyLink';
@@ -194,7 +194,7 @@ function MockReport({ data }: { data: Data }) {
         {/* Depois do simulado: montar uma trilha para estudar o que ficou abaixo da meta. */}
         <Link to={studyLink({ topic: data.rec.name, focus: weak.length ? t('Reforçar: {lista}.', { lista: weak.slice(0, 4).map(([, u]) => u.title).join(', ') }) : undefined, examId: cfg.examId })}
           className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500/12 px-3 py-1.5 text-sm font-semibold text-brand-300 hover:bg-brand-500/20">
-          <Sparkles className="size-4" /> {t('Estudar pra essa prova')}
+          <BookOpen className="size-4" /> {t('Estudar pra essa prova')}
         </Link>
       </Card>
 

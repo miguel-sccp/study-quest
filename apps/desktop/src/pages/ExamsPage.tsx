@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ClipboardCheck, ClipboardList, Pencil, Plus, Sparkles, Timer, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarCheck, ClipboardCheck, ClipboardList, Pencil, Plus, Timer, Trash2 } from 'lucide-react';
 import { diffDays, ENEM_AREAS, localDayKey, newId, nowIso, reliableQuestions, type Question } from '@sq/core';
 import type { Exam, MockExamRecord } from '@sq/core';
 import { useApp } from '../lib/app';
@@ -55,7 +55,7 @@ export function ExamsPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Provas e simulados')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Provas e simulados')}</h1>
           <p className="text-sm text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -327,7 +327,7 @@ function MockModal({ open, onClose, presetTrack, planId, planItem }: { open: boo
               const exam = exams.data?.find((x) => x.id === examId);
               onClose();
               nav(studyLink({ topic: name.trim() || exam?.name || t('Revisão para a prova'), focus: exam?.notes, examId: exam?.id }));
-            }}><Sparkles className="size-3.5" /> {t('Montar uma trilha pra estudar')}</Button>
+            }}><BookOpen className="size-3.5" /> {t('Montar uma trilha pra estudar')}</Button>
           </div>
         )}
       </div>
@@ -361,7 +361,7 @@ function StudyForExamModal({ exam, onClose }: { exam: Exam | null; onClose: () =
     <Modal open onClose={onClose} title={t('Prova salva!')} footer={
       <>
         <Button variant="ghost" onClick={onClose}>{t('Agora não')}</Button>
-        <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><Sparkles className="size-4" /> {t('Estudar pra essa prova')}</Button>
+        <Button onClick={() => { onClose(); nav(studyLink({ subject, topic: exam.name, focus, examId: exam.id })); }}><BookOpen className="size-4" /> {t('Estudar pra essa prova')}</Button>
       </>
     }>
       <p className="text-[15px] text-ink-300">{t('Quer que a IA monte uma trilha com o conteúdo de "{prova}" e um plano de estudo até {data}?', { prova: exam.name, data: fmtDate(exam.date) })}</p>

@@ -46,7 +46,7 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByRole('button', { name: 'Começar' }).first().click();
   await expect(page.getByText('A célula é a menor unidade estrutural')).toBeVisible();
   // In the browser the ready-made "IA do Study Quest" is offered (own keys stay desktop-only).
-  await page.getByRole('button', { name: 'Gerar com IA' }).click();
+  await page.getByRole('button', { name: 'Gerar exercícios' }).click();
   await expect(page.getByRole('dialog').getByText('Será enviado para:')).toBeVisible();
   await expect(page.getByRole('dialog').getByText('IA do Study Quest').first()).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();

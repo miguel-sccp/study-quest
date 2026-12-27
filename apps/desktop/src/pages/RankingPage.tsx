@@ -50,7 +50,7 @@ export function RankingPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><Medal className="size-6 text-xp-500" /> {t('Ranking')}</h1>
+      <h1 className="flex items-center gap-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]"><Medal className="size-6 text-xp-500" /> {t('Ranking')}</h1>
 
       {me.isLoading ? <Spinner /> : !me.data ? (
         <JoinCard xp={xp.data ?? 0} avatar={avatar} frame={frame} />

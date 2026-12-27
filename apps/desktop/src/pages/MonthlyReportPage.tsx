@@ -20,7 +20,7 @@ export function MonthlyReportPage() {
     return (
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
         <header>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Relatório do mês')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Relatório do mês')}</h1>
           <p className="text-sm text-ink-400">{t('As matérias em que você mais errou no mês, para saber o que revisar.')}</p>
         </header>
         <PremiumLock title={t('O relatório do mês é do Premium')}>
@@ -33,7 +33,7 @@ export function MonthlyReportPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{t('Relatório do mês')}</h1>
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Relatório do mês')}</h1>
         <p className="text-sm text-ink-400">{t('{mes}: as matérias em que você mais errou, para saber o que revisar.', { mes: r.label.charAt(0).toUpperCase() + r.label.slice(1) })}</p>
       </header>
       {r.answered === 0 && r.enem.mocks === 0 ? (

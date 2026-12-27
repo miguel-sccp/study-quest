@@ -81,7 +81,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('Simulado ENEM')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Simulado ENEM')}</h1>
           {mode === 'ia' && (gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} simulado por semana · já usado', { n: FREE_PER_WEEK }) : t('Grátis: {n} simulado por semana · disponível', { n: FREE_PER_WEEK })}</Badge>)}
         </div>
         <p className="text-sm text-ink-400">{t('Treine com questões de provas reais, com a fonte e o gabarito oficial, ou com questões inéditas criadas pela IA.')}</p>
@@ -190,7 +190,7 @@ function EnemShort({ mock, onChange, onStart, onBack }: { mock: EnemMockRecord; 
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       <Button variant="secondary" size="sm" disabled={complete.isPending} onClick={onBack}><ArrowLeft className="size-4" /> {t('Simulados')}</Button>
       <Card className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('O simulado veio com {n} de {total} questões', { n: have, total: mock.areas.length * mock.perArea! })}</h1>
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('O simulado veio com {n} de {total} questões', { n: have, total: mock.areas.length * mock.perArea! })}</h1>
         <p className="text-sm text-ink-300">{t('As que não passaram na conferência do gabarito ficaram de fora.')}</p>
         <ul className="space-y-1 text-sm">
           {missing.map(({ area, missing: n }) => (

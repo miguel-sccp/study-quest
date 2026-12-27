@@ -14,6 +14,10 @@
   /* Campo verde do Study Quest: atrás do gato, da lousa das fórmulas e do fim da lição. */
   --color-campo: #0b4a2e;
   --color-folha: #1a221d;
+  /* Cantos mais retos no app todo: papel, não bolha. */
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
@@ -388,7 +392,8 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 /* O gatinho por cima da barra da correção. */
 .sq-canto { position: absolute; right: max(1rem, calc(50% - 24rem)); bottom: 100%; width: 108px; pointer-events: none; }
 .sq-canto .sq-balao { position: absolute; right: calc(100% + 6px); bottom: 18px; width: max-content; max-width: min(230px, 54vw); margin: 0; box-shadow: 0 8px 22px -12px rgba(3, 26, 15, 0.6); animation-delay: 260ms; }
-.sq-canto .sq-balao::after { bottom: 12px; }
+.sq-canto .sq-balao { background: var(--color-campo); color: #fff; }
+.sq-canto .sq-balao::after { bottom: 12px; border-left-color: var(--color-campo); }
 
 @keyframes sq-espia { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sq-patas { from { opacity: 0; transform: translateY(0); } to { opacity: 1; transform: translateY(-52%); } }

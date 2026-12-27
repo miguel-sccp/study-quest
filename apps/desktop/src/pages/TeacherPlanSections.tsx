@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { inUserLang } from '../lib/aiLang';
 import { ESSAY_LANG_NOTE } from '../lib/enem';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, Crown, Download, FileSpreadsheet, Flame, GraduationCap, Link2, Lock, PenLine, Plus, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { AlertTriangle, BookOpen, Crown, Download, FileSpreadsheet, Flame, GraduationCap, Link2, Lock, PenLine, Plus, Trash2, Trophy } from 'lucide-react';
 import { buildEssayRequest, extractJson, parseEssayGrade, type EssayGrade } from '@sq/core';
 import { useAi, aiErrorText } from '../lib/ai';
 import { isTauri } from '../platform/env';
@@ -377,9 +377,9 @@ function GradeModal({ classId, activity, onClose }: { classId: string; activity:
                 {activity.kind === 'redacao' && c.essay && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     {ai ? (
-                      <span className="text-ink-300"><Sparkles className="mr-1 inline size-3.5 text-xp-400" />{t('IA: {nota} de 1000', { nota: ai.total })}{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null && <>. {t('Sugestão de nota: {nota}', { nota: fmtPts(suggestion) })}</>}</span>
+                      <span className="text-ink-300">{t('IA: {nota} de 1000', { nota: ai.total })}{ai.competencies?.length ? ` (${ai.competencies.map((x) => x.score).join(' · ')})` : ''}{suggestion != null && <>. {t('Sugestão de nota: {nota}', { nota: fmtPts(suggestion) })}</>}</span>
                     ) : (
-                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}><Sparkles className="size-4" /> {t('Corrigir com IA')}</Button>
+                      <Button size="sm" variant="secondary" loading={correct.isPending && correct.variables?.userId === c.userId} onClick={() => correct.mutate(c)}>{t('Corrigir com IA')}</Button>
                     )}
                     {suggestion != null && activity.points != null && <Button size="sm" variant="ghost" onClick={() => setDraft({ ...draft, [c.userId]: String(suggestion).replace('.', ',') })}>{t('Usar sugestão')}</Button>}
                   </div>

@@ -106,10 +106,25 @@ for (const [name, viewport, mode] of [
 
     // Errar: o gatinho fica calmo e a resposta certa aparece.
     await page.goto('#/licao/les-his-0');
+    await page.getByRole('button', { name: 'Ver lição inteira' }).click();
     await page.getByRole('button', { name: /Praticar/ }).last().click();
     await page.locator('[data-choice]', { hasText: /40 km\/h|30 minutos/ }).first().click();
     await page.getByRole('button', { name: 'Verificar' }).click();
     await expect(page.locator('.sq-bar-wrong')).toBeVisible();
     await shot('10-questao-errada');
+  });
+
+  test(`visual novo, outras telas: ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await start(page);
+    await seed(page);
+    await page.reload();
+    for (const [route, id] of [['/biblioteca', 'biblioteca'], ['/trilha/trk-fis', 'trilha'], ['/estudar', 'estudar'], ['/premium', 'premium'], ['/enem', 'enem'], ['/redacao', 'redacao'], ['/provas', 'provas'], ['/revisar', 'revisar'], ['/turmas', 'turmas'], ['/social', 'social'], ['/perfil', 'perfil'], ['/conquistas', 'conquistas'], ['/configuracoes', 'configuracoes'], ['/importar', 'importar']] as const) {
+      await page.goto(`#${route}`);
+      await setTheme(page, mode);
+      await page.waitForTimeout(700);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra para o lado em ${id}`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `${SHOTS}visual-${name}-t-${id}.jpg`, type: 'jpeg', quality: 70 });
+    }
   });
 }

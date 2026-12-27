@@ -127,7 +127,6 @@
  "~{n} questões": "~{n} questions",
  "★ {modelo} (recomendado)": "★ {modelo} (recommended)",
  "✎ Digitar outro modelo…": "✎ Type another model…",
- "10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {preco} por mês no plano anual.": "10 times more AI, your own unlimited AI and stats that show where to focus. From {preco} per month on the yearly plan.",
  "1ª série": "1st year (high school)",
  "1º ao 5º ano": "1st to 5th grade",
  "2ª série": "2nd year (high school)",
@@ -764,7 +763,6 @@
  "Expandir": "Expand",
  "Explicação": "Explanation",
  "Explicação da resposta (opcional)": "Answer explanation (optional)",
- "Explicar meu erro com IA": "Explain my mistake with AI",
  "Explosiva de 30 dias": "30-day explosive",
  "Explosiva de testador": "Tester explosive",
  "Exportar backup": "Export backup",
@@ -837,7 +835,6 @@
  "Gato de fogo": "Fire cat",
  "Geral": "Overall",
  "Gerando… isso pode levar até um minuto.": "Generating… this can take up to a minute.",
- "Gerar com IA": "Generate with AI",
  "Gerar explicações e exercícios": "Generate explanations and exercises",
  "Gerar simulado · {n} questões": "Generate practice exam · {n} questions",
  "Gere um arquivo de backup para guardar em outro lugar ou levar para outro computador.": "Create a backup file to keep somewhere else or move to another computer.",
@@ -1992,5 +1989,11 @@
  "Esta lição foi escrita por IA. Se algo parecer errado, confira no livro ou com o professor.": "This lesson was written by AI. If something looks wrong, check your textbook or ask your teacher.",
  "Estas questões foram escritas por IA. Se uma parecer errada, toque em Reportar questão.": "These questions were written by AI. If one looks wrong, tap Report question.",
  "Personalizar o gatinho": "Customize the cat",
- "Você terminou suas trilhas. Escolha outro tema ou importe um material.": "You finished your tracks. Pick another topic or import some material."
+ "Você terminou suas trilhas. Escolha outro tema ou importe um material.": "You finished your tracks. Pick another topic or import some material.",
+ "A partir de {preco} por mês no plano anual.": "From {preco} a month on the yearly plan.",
+ "Achar o erro": "Find the bug",
+ "Explicar meu erro": "Explain my mistake",
+ "Gerar exercícios": "Create exercises",
+ "Redação corrigida sem limite, simulado do tamanho do ENEM e seus erros de volta até você acertar.": "Unlimited essay grading, a full-length ENEM practice test, and your mistakes come back until you get them right.",
+ "Ver tudo que vem no Premium": "See everything in Premium"
 }

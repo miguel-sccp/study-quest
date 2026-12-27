@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { isLocalAiKind, TOPIC_GOAL_TITLE, type Lesson } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, useAi } from '../lib/ai';
@@ -48,14 +48,14 @@ export function GenerateLessonButton({ lessonId }: { lessonId: string }) {
   const first = prep.data?.providers[0];
   return (
     <>
-      <Button size="sm" variant="boss" onClick={() => setOpen(true)}><Sparkles className="size-4" /> {t('Gerar com IA')}</Button>
+      <Button size="sm" variant="boss" onClick={() => setOpen(true)}>{t('Gerar exercícios')}</Button>
       <Modal
         open={open}
         onClose={() => !busy && setOpen(false)}
         title={t('Gerar explicações e exercícios')}
         footer={aiSupported && prep.data?.providers.length ? <>
           <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>{t('Cancelar')}</Button>
-          <Button variant="boss" loading={busy} onClick={run}><Sparkles className="size-4" /> {t('Enviar e gerar')}</Button>
+          <Button variant="boss" loading={busy} onClick={run}>{t('Enviar e gerar')}</Button>
         </> : <Button variant="ghost" onClick={() => setOpen(false)}>{t('Fechar')}</Button>}
       >
         {!aiSupported ? (
@@ -118,8 +118,7 @@ export function PrepareTopicLesson({ lesson }: { lesson: Lesson }) {
 
   return (
     <div className="animate-fade-up py-6 text-center">
-      <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-500/12 text-brand-400"><Sparkles className="size-7" /></span>
-      <h1 className="mt-5 text-[28px] font-bold leading-tight tracking-tight">{lesson.title}</h1>
+      <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{lesson.title}</h1>
       {goal && <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">{goal}</p>}
       {!aiSupported ? (
         <p className="mx-auto mt-6 max-w-md text-sm text-ink-400">{t('As lições de tema são preparadas pela IA no aplicativo instalado (Windows, Mac, Linux ou Android).')}</p>
@@ -129,7 +128,7 @@ export function PrepareTopicLesson({ lesson }: { lesson: Lesson }) {
         <p className="mx-auto mt-6 max-w-md text-sm text-ink-300">{t('Nenhuma IA ativa.')} <Link className="text-brand-400 underline" to="/configuracoes#ia">{t('Ative a IA do Study Quest')}</Link> {t('para preparar esta lição.')}</p>
       ) : (
         <>
-          <Button size="lg" className="mt-8" loading={busy} onClick={run}><Sparkles className="size-4" /> {busy ? t('Preparando a lição…') : t('Preparar lição')}</Button>
+          <Button size="lg" className="mt-8" loading={busy} onClick={run}>{busy ? t('Preparando a lição…') : t('Preparar lição')}</Button>
           <p className="mx-auto mt-4 flex max-w-md items-start justify-center gap-2 text-left text-xs text-ink-400">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-400" />
             <span>{isLocalAiKind(first.kind) ? t('A IA ({nome}, no seu computador) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: t(first.name) }) : t('A IA ({nome}) recebe só a matéria, o tema e o objetivo desta lição. Leva até um minuto.', { nome: t(first.name) })}</span>

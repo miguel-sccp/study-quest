@@ -190,7 +190,7 @@ function PremiumButton({ className, compact }: { className?: string; compact?: b
   if (compact) {
     return (
       <NavLink to="/premium" aria-label={plan ? t('Premium ativo') : t('Torne-se Premium')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 font-titulo text-[14px] font-bold', plan ? 'text-xp-500' : 'bg-brand-500 text-on-brand')}>
-        <Crown className="size-4" /> {plan ? 'Premium' : t('Seja Premium')}
+        {plan ? <><Crown className="size-4" /> Premium</> : t('Seja Premium')}
       </NavLink>
     );
   }
@@ -257,7 +257,7 @@ function MobileTopBar() {
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
       <NavLink to="/" aria-label={t('Ir para o início')} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
         <Logo size={24} />
-        <span className="truncate font-titulo text-[18px] font-extrabold tracking-[-0.01em]">Study Quest</span>
+        <span className="truncate font-titulo text-[18px] font-extrabold tracking-[-0.02em]">Study Quest</span>
       </NavLink>
       <PremiumButton compact />
       <MusicIcon />

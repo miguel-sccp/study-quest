@@ -18,7 +18,7 @@ export function Onboarding() {
       <div className="animate-fade-up w-full max-w-md">
         <div className="mb-8">
           <Logo size={44} />
-          <h1 className="mt-5 text-[32px] font-bold leading-tight tracking-tight">{t('Bem-vindo ao Study Quest')}</h1>
+          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Bem-vindo ao Study Quest')}</h1>
           <p className="mt-1 text-[17px] text-ink-400">{t('Transforme suas apostilas em trilhas de estudo.')}</p>
         </div>
         <div className="space-y-5">

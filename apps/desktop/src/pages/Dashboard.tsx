@@ -225,7 +225,7 @@ function NextUp({ todayItems, summaries }: { todayItems: (PlanItem & { done: boo
 function StatButton({ label, title, onClick, children }: { label: string; title?: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={title ?? label}
-      className="-m-2 block rounded-lg p-2 text-left transition-colors hover:bg-ink-850 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-brand-500">
+      className="-m-2 block self-start rounded-lg p-2 text-left transition-colors hover:bg-ink-850 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-brand-500">
       {children}
     </button>
   );

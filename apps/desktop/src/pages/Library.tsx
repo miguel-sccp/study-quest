@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText, FolderPlus, Pencil, Sparkles, Trash2, Upload } from 'lucide-react';
+import { BookOpen, FileText, FolderPlus, Pencil, Search, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Spinner, useToast } from '../ui/kit';
@@ -45,13 +45,13 @@ export function Library() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Biblioteca')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Biblioteca')}</h1>
           <p className="text-sm text-ink-400">{t('Disciplinas, trilhas e materiais importados.')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => setEditing({ name: '' })}><FolderPlus className="size-4" /> {t('Nova disciplina')}</Button>
           <Link to="/importar"><Button variant="secondary"><Upload className="size-4" /> {t('Importar material')}</Button></Link>
-          <Link to="/estudar"><Button><Sparkles className="size-4" /> {t('Estudar um tema')}</Button></Link>
+          <Link to="/estudar"><Button><Search className="size-4" /> {t('Estudar um tema')}</Button></Link>
         </div>
       </header>
       {list.length === 0 ? (

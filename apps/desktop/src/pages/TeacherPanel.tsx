@@ -39,7 +39,7 @@ export function TeacherPanel() {
       <header>
         <Link to="/turmas" className="mb-3 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ArrowLeft className="size-4" /> {t('Turmas')}</Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{c.name}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{c.name}</h1>
           <Badge tone="brand">{t('Código {codigo}', { codigo: c.code ?? '' })}</Badge>
           {plan === 'professor' && <Badge tone="xp"><GraduationCap className="mr-1 inline size-3.5" />{t('Plano Professor')}</Badge>}
         </div>

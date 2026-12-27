@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MessageCircleQuestion, Send, Sparkles } from 'lucide-react';
+import { MessageCircleQuestion, Send } from 'lucide-react';
 import { BUILTIN_AI_KIND, expectedAnswerText, explanationOf, grade, type Answer, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, explainMistake, useAi } from '../lib/ai';
@@ -112,7 +112,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
       {canAi ? (
         chat.length === 0 ? (
           <div className="space-y-2">
-            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> {t('Explicar meu erro com IA')}</Button>
+            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}>{t('Explicar meu erro')}</Button>
             <p className="text-xs text-ink-400">
               {hasPage ? t('Enviamos para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Enviamos para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
               {ai!.kind === BUILTIN_AI_KIND && <> {t('Usa 1 pedido de IA do seu dia.')}</>}

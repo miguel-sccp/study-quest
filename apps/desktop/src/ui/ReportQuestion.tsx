@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Flag, Sparkles } from 'lucide-react';
+import { CheckCircle2, Flag, RefreshCw } from 'lucide-react';
 import { aiErrorText, useAi } from '../lib/ai';
 import {
   HoldGesture,
@@ -219,7 +219,7 @@ export function ReportQuestionButton({ target, source, onReplaced, className }: 
         )}
         {phase.step === 'done' && (
           <div className={cx('flex items-start gap-3 whitespace-pre-line text-sm', phase.tone === 'error' ? 'text-danger-400' : 'text-ink-200')}>
-            {phase.tone === 'replaced' ? <Sparkles className="mt-0.5 size-5 shrink-0 text-brand-400" /> : phase.tone === 'error' ? <Flag className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-400" />}
+            {phase.tone === 'replaced' ? <RefreshCw className="mt-0.5 size-5 shrink-0 text-brand-400" /> : phase.tone === 'error' ? <Flag className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-400" />}
             <span>{phase.text}</span>
           </div>
         )}

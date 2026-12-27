@@ -13,7 +13,7 @@ export function LoginScreen() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <Logo size={48} />
-          <h1 className="text-2xl font-bold tracking-tight">{t('Entre no Study Quest')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Entre no Study Quest')}</h1>
           <p className="text-sm text-ink-400">{t('Entre ou crie sua conta para usar o app. Seu progresso de estudo fica neste aparelho.')}</p>
         </div>
         <AuthForm />

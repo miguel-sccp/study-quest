@@ -23,7 +23,7 @@ export function TrackPage() {
       <Link to="/biblioteca" className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Biblioteca')}</Link>
       <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.025em]">{tree.track.title}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{tree.track.title}</h1>
           <div className="mt-1 text-[15px] text-ink-400">{tn(units.length, '{n} unidade', '{n} unidades')} · {t('{done} de {total} etapas', { done, total })} · {t('{tempo} estimados', { tempo: fmtMin(tree.units.reduce((s, u) => s + u.estMinutes, 0)) })}</div>
           <div className="mt-4 flex max-w-md items-center gap-3">
             <Progress value={total ? done / total : 0} className="flex-1" />

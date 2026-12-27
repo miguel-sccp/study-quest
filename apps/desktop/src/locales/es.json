@@ -127,7 +127,6 @@
  "~{n} questões": "~{n} preguntas",
  "★ {modelo} (recomendado)": "★ {modelo} (recomendado)",
  "✎ Digitar outro modelo…": "✎ Escribir otro modelo…",
- "10 vezes mais IA, sua própria IA sem limite e estatísticas que mostram onde focar. A partir de {preco} por mês no plano anual.": "10 veces más IA, tu propia IA sin límite y estadísticas que muestran dónde enfocarte. Desde {preco} al mes en el plan anual.",
  "1ª série": "1.º año (bachillerato)",
  "1º ao 5º ano": "1.º a 5.º año",
  "2ª série": "2.º año (bachillerato)",
@@ -764,7 +763,6 @@
  "Expandir": "Expandir",
  "Explicação": "Explicación",
  "Explicação da resposta (opcional)": "Explicación de la respuesta (opcional)",
- "Explicar meu erro com IA": "Explicar mi error con IA",
  "Explosiva de 30 dias": "Explosivo de 30 días",
  "Explosiva de testador": "Explosivo de tester",
  "Exportar backup": "Exportar copia de seguridad",
@@ -837,7 +835,6 @@
  "Gato de fogo": "Gato de fuego",
  "Geral": "General",
  "Gerando… isso pode levar até um minuto.": "Generando… puede tardar hasta un minuto.",
- "Gerar com IA": "Generar con IA",
  "Gerar explicações e exercícios": "Generar explicaciones y ejercicios",
  "Gerar simulado · {n} questões": "Generar simulacro · {n} preguntas",
  "Gere um arquivo de backup para guardar em outro lugar ou levar para outro computador.": "Genera un archivo de copia de seguridad para guardarlo en otro lugar o llevarlo a otro dispositivo.",
@@ -1992,5 +1989,11 @@
  "Esta lição foi escrita por IA. Se algo parecer errado, confira no livro ou com o professor.": "Esta lección fue escrita por IA. Si algo parece incorrecto, revísalo en el libro o con el profesor.",
  "Estas questões foram escritas por IA. Se uma parecer errada, toque em Reportar questão.": "Estas preguntas fueron escritas por IA. Si una parece incorrecta, toca Reportar pregunta.",
  "Personalizar o gatinho": "Personalizar el gatito",
- "Você terminou suas trilhas. Escolha outro tema ou importe um material.": "Terminaste tus rutas. Elige otro tema o importa un material."
+ "Você terminou suas trilhas. Escolha outro tema ou importe um material.": "Terminaste tus rutas. Elige otro tema o importa un material.",
+ "A partir de {preco} por mês no plano anual.": "Desde {preco} al mes en el plan anual.",
+ "Achar o erro": "Encontrar el error",
+ "Explicar meu erro": "Explicar mi error",
+ "Gerar exercícios": "Crear ejercicios",
+ "Redação corrigida sem limite, simulado do tamanho do ENEM e seus erros de volta até você acertar.": "Redacciones corregidas sin límite, simulacro del tamaño del ENEM y tus errores vuelven hasta que aciertes.",
+ "Ver tudo que vem no Premium": "Ver todo lo que incluye Premium"
 }

@@ -44,7 +44,7 @@ export function FriendsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{t('Amigos')}</h1>
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Amigos')}</h1>
         <p className="text-sm text-ink-400">{t('Adicione amigos pelo nome de usuário e dispute o desafio da semana.')}</p>
       </header>
 

@@ -125,7 +125,7 @@ export function ImportWizard() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="text-2xl font-bold tracking-tight">{t('Importar material')}</h1>
+      <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Importar material')}</h1>
       <p className="mb-6 text-sm text-ink-400">{t('PDF, Word (.docx), PowerPoint (.pptx), texto (.txt/.md) ou fotos de páginas.')}</p>
       {error ? <div className="mb-4"><ErrorBox error={error} /></div> : null}
 

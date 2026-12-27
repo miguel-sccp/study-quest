@@ -170,7 +170,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       <Shell onExit={exit} title={lesson.title} subtitle={`${view.tree.track.title} · ${unit.title}`}>
         <div className="mx-auto max-w-xl px-6 py-16 text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-boss-500/12 text-boss-400"><Swords className="size-8" /></span>
-          <h1 className="mt-6 text-[32px] font-bold tracking-tight">{t('Desafio da unidade')}</h1>
+          <h1 className="mt-6 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Desafio da unidade')}</h1>
           <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">
             {t('Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {pct}% para vencer e liberar a próxima unidade.', { pct: Math.round(BOSS_PASS_SCORE * 100) })}
           </p>
@@ -197,7 +197,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
 
 function Shell({ children, onExit, title, subtitle }: { children: React.ReactNode; onExit: () => void; title: string; subtitle?: string }) {
   return (
-    <div className="min-h-full">
+    <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-6 py-3 backdrop-blur-xl">
         <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
         <div className="min-w-0">
@@ -536,7 +536,7 @@ function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; resu
   const breed = useCatBreed();
   const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count }).data ?? 0;
   return (
-    <div className="sq-campo flex min-h-[calc(100dvh-60px)] flex-col justify-center px-4 py-10">
+    <div className="sq-campo flex flex-1 flex-col justify-center px-4 py-10">
       <PeekScene streak={streak} breed={breed} mood={result.passed ? 'feliz' : 'calmo'} className="mx-auto max-w-[480px]"
         phrase={result.passed ? t('Você terminou! Eu nunca duvidei. Quase nunca.') : t('Respira. A questão não morde. Eu talvez.')}>
         <h1 className="text-[36px] font-extrabold leading-none tracking-[-0.025em] sm:text-[42px]">{result.passed ? (boss ? t('Desafio vencido!') : t('Etapa concluída!')) : t('Quase lá')}</h1>

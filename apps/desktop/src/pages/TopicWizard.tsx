@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2, X } from 'lucide-react';
+import { Check, ChevronLeft, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
 import { fmtMin, isLocalAiKind, normalizeText, placementResult, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, TOPIC_MAX_CHARS, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, placementTest, useAi } from '../lib/ai';
@@ -179,7 +179,7 @@ export function TopicWizard() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
         <button onClick={() => setOutline(null)} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Mudar tema')}</button>
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight">{t('Sua trilha está pronta para começar')}</h1>
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Sua trilha está pronta para começar')}</h1>
         <p className="mt-1 text-[15px] text-ink-400">{outline.input.subject} · {t('nível {nivel}', { nivel: t(TOPIC_LEVEL_LABEL[outline.input.level]) })} · {tn(units.reduce((s, u) => s + u.lessons.length, 0), '{n} lição', '{n} lições')} · {t('cerca de {tempo}', { tempo: fmtMin(total) })}</p>
         <Card className="mt-6">
           <Field label={t('Nome da trilha')}>
@@ -248,7 +248,7 @@ export function TopicWizard() {
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
         <button onClick={back} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Voltar')}</button>
         <div className="text-[13px] text-ink-400">{t('Você acertou {right} de {total}', { right, total })}</div>
-        <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight">{t('Seu nível:')} <span className="text-brand-400">{t(TOPIC_LEVEL_LABEL[suggested])}</span></h1>
+        <h1 className="mt-1 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Seu nível:')} <span className="text-brand-400">{t(TOPIC_LEVEL_LABEL[suggested])}</span></h1>
         <p className="mt-1 text-[15px] text-ink-400">{t('A trilha vai ser montada nesse nível. Se preferir, troque aqui:')}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {TOPIC_LEVELS_OFFERED.map((l) => (
@@ -274,7 +274,7 @@ export function TopicWizard() {
         {error && <p className="mt-4 whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
         <div className="mt-6 flex items-center justify-end gap-3">
           {busy && <span className="text-[13px] text-ink-400">{t('Montando a trilha… leva uns segundos.')}</span>}
-          <Button size="lg" loading={busy} onClick={() => void build(placement.level)}><Sparkles className="size-4" /> {t('Montar trilha')}</Button>
+          <Button size="lg" loading={busy} onClick={() => void build(placement.level)}>{t('Montar trilha')}</Button>
         </div>
       </div>
     );
@@ -284,7 +284,7 @@ export function TopicWizard() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight">{t('Estudar um tema')}</h1>
+      <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Estudar um tema')}</h1>
       <p className="mt-1 text-[15px] text-ink-400">{t('Escolha a matéria e o tema. A IA monta a trilha com lições e exercícios, sem precisar de material nem de turma.')}</p>
       {examId && <p className="mt-3 rounded-xl bg-brand-500/10 px-4 py-3 text-[14px] text-brand-300">{t('Trilha para a sua prova: confira a matéria e o tema. Depois de criar, você monta o plano até o dia da prova.')}</p>}
 
@@ -352,7 +352,7 @@ export function TopicWizard() {
         {error && <p className="whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
         <div className="flex items-center justify-end gap-3">
           {busy && <span className="text-[13px] text-ink-400">{level === 'ai' ? t('Preparando o teste de nível… leva uns segundos.') : t('Montando a trilha… leva uns segundos.')}</span>}
-          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={() => void go()}>{level === 'ai' ? <><Wand2 className="size-4" /> {t('Fazer teste de nível')}</> : <><Sparkles className="size-4" /> {t('Montar trilha')}</>}</Button>
+          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={() => void go()}>{level === 'ai' ? <><Wand2 className="size-4" /> {t('Fazer teste de nível')}</> : <>{t('Montar trilha')}</>}</Button>
         </div>
       </div>
     </div>

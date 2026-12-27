@@ -40,7 +40,7 @@ export function AccountSetup({ embedded, onDone }: { embedded?: boolean; onDone?
       {!embedded && (
         <div>
           <Logo size={44} />
-          <h1 className="mt-5 text-[30px] font-bold leading-tight tracking-tight">{t('Como você vai usar o Study Quest?')}</h1>
+          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Como você vai usar o Study Quest?')}</h1>
         </div>
       )}
       <div className="space-y-3" role="radiogroup" aria-label={t('Como você vai usar o Study Quest')}>

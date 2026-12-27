@@ -95,7 +95,7 @@ export function CheckoutPage() {
         </div>
       </div>
 
-      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><Crown className="size-6 text-xp-500" /> {teacher ? t('Assinar Professor') : t('Assinar Premium')}</h1>
+      <h1 className="flex items-center gap-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]"><Crown className="size-6 text-xp-500" /> {teacher ? t('Assinar Professor') : t('Assinar Premium')}</h1>
 
       {!session ? (
         <Card className="p-5 text-sm text-ink-300">

@@ -52,7 +52,7 @@ export function EssayPage() {
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <header>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('Redação ENEM')}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Redação ENEM')}</h1>
           {gate.premium ? <Badge tone="brand">{t('Premium: ilimitado')}</Badge> : <Badge>{gate.used >= FREE_PER_WEEK ? t('Grátis: {n} correção por semana · já usada', { n: FREE_PER_WEEK }) : t('Grátis: {n} correção por semana · disponível', { n: FREE_PER_WEEK })}</Badge>}
         </div>
         <p className="text-sm text-ink-400">{t('Escreva ou cole sua redação. A IA dá uma nota de 0 a 1000 nas 5 competências do ENEM e mostra o que melhorar.')}</p>
