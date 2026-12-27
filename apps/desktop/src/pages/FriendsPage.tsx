@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Swords, UserPlus, Users, X } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { getMyUsername, useSession } from '../lib/cloud';
-import { addFriend, answerFriend, challengeStandings, daysLeftInWeek, displayName, friendsOverview, lastWeekWinner, removeFriend, reportWeekXp, weekXp } from '../lib/friends';
+import { addFriend, answerFriend, challengeStandings, daysLeftInWeek, displayName, friendsOverview, lastWeekWinner, myFriendSearch, removeFriend, reportWeekXp, searchFriends, setFriendSearch, weekXp } from '../lib/friends';
 import { Badge, Button, Card, Input, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 import { fmtNum, t, tn } from '../lib/i18n';
 
@@ -26,7 +26,7 @@ export function FriendsPage() {
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['cloud', 'friends'] });
-  const add = useMutation({ mutationFn: () => addFriend(username), onSuccess: (msg) => { setUsername(''); toast(msg); void refresh(); } });
+  const add = useMutation({ mutationFn: (who: string) => addFriend(who), onSuccess: (msg) => { setUsername(''); toast(msg); void refresh(); } });
   const answer = useMutation({ mutationFn: (a: { id: string; accept: boolean }) => answerFriend(a.id, a.accept), onSuccess: () => void refresh() });
   const remove = useMutation({ mutationFn: (id: string) => removeFriend(id), onSuccess: () => { setConfirmRemove(null); void refresh(); } });
 
@@ -100,7 +100,7 @@ export function FriendsPage() {
       <section>
         <SectionTitle>{t('Adicionar amigo')}</SectionTitle>
         <Card className="space-y-3">
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (username.trim().length >= 3) add.mutate(); }}>
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (username.trim().length >= 3) add.mutate(username); }}>
             <Input value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} placeholder={t('Nome de usuário do amigo')} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={21} />
             <Button type="submit" disabled={username.trim().length < 3} loading={add.isPending}><UserPlus className="size-4" /> {t('Adicionar')}</Button>
           </form>
@@ -110,6 +110,7 @@ export function FriendsPage() {
               ? <>{t('Seu nome de usuário é')} <b className="text-ink-200">@{myUsername.data}</b>. {t('Passe ele para seus amigos te adicionarem.')}</>
               : <>{t('Para seus amigos te adicionarem,')} <Link to="/configuracoes#usuario" className="text-brand-400 underline">{t('escolha um nome de usuário')}</Link>.</>}
           </p>
+          <FindByName onAdd={(u) => add.mutate(u)} adding={add.isPending} />
           {sent.length > 0 && (
             <div className="space-y-1 border-t border-ink-700 pt-3 text-sm">
               <div className="text-ink-400">{t('Esperando aceitar')}</div>
@@ -152,6 +153,49 @@ export function FriendsPage() {
           )}
         </Card>
       </section>
+    </div>
+  );
+}
+
+/** Procurar pelo nome: só aparece quem deixou. Se o servidor ainda não tem a busca, este pedaço não aparece. */
+function FindByName({ onAdd, adding }: { onAdd: (username: string) => void; adding: boolean }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const mine = useQuery({ queryKey: ['cloud', 'friend-search'], queryFn: myFriendSearch, retry: false });
+  const find = useMutation({ mutationFn: () => searchFriends(name) });
+  const allow = useMutation({
+    mutationFn: (on: boolean) => setFriendSearch(on),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'friend-search'] }),
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  if (mine.data == null) return null;
+  return (
+    <div className="space-y-3 border-t border-ink-700 pt-4">
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 3) find.mutate(); }}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label={t('Procurar pelo nome')} placeholder={t('Procurar pelo nome')} autoComplete="off" maxLength={60} />
+        <Button type="submit" variant="secondary" disabled={name.trim().length < 3} loading={find.isPending}>{t('Procurar')}</Button>
+      </form>
+      {find.error && <p className="text-sm text-danger-400">{(find.error as Error).message}</p>}
+      {find.data && (find.data.length === 0 ? (
+        <p className="text-sm text-ink-400">{t('Ninguém com esse nome deixou ser achado. Peça o nome de usuário do seu amigo.')}</p>
+      ) : (
+        <ul className="divide-y divide-ink-700 border-y border-ink-700">
+          {find.data.map((p) => (
+            <li key={p.username} className="flex items-center gap-3 py-2.5">
+              <div className="min-w-0 flex-1"><div className="truncate font-medium">{p.name}</div><div className="text-xs text-ink-400">@{p.username}</div></div>
+              <Button size="sm" disabled={adding} onClick={() => onAdd(p.username)}>{t('Adicionar')}</Button>
+            </li>
+          ))}
+        </ul>
+      ))}
+      <label className="flex cursor-pointer items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-1" checked={mine.data} disabled={allow.isPending} onChange={(e) => allow.mutate(e.target.checked)} />
+        <span>
+          <span className="block font-medium">{t('Deixar me acharem pelo nome')}</span>
+          <span className="block text-xs text-ink-400">{t('Só ligue se você tem 12 anos ou mais. Quem procurar vê seu nome e seu nome de usuário, e você ainda escolhe se aceita.')}</span>
+        </span>
+      </label>
     </div>
   );
 }

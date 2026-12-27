@@ -159,11 +159,13 @@ export function PeekScene({ streak, breed, mood = 'normal', phrase, talk = true,
 }
 
 /** Só o gatinho, espiando por cima da barra da correção (sem balão próprio e sem toque). */
-export function PeekCorner({ streak, breed, mood, phrase }: { streak: number; breed?: CatBreed; mood: CatMood; phrase?: string }) {
+export function PeekCorner({ streak, breed, mood, phrase, onTap }: { streak: number; breed?: CatBreed; mood: CatMood; phrase?: string; onTap?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} aria-hidden={!phrase} className="sq-canto">
-      {phrase && <div className="sq-balao" role="status">{phrase}</div>}
+      {phrase && (onTap
+        ? <button type="button" className="sq-balao pointer-events-auto underline decoration-2 underline-offset-4" onClick={onTap}>{phrase}</button>
+        : <div className="sq-balao" role="status">{phrase}</div>)}
       <div className={cx('sq-peek-btn', `sq-humor-${mood}`)}><PeekHead streak={streak} breed={breed} festive={false} /></div>
     </div>
   );

@@ -41,7 +41,7 @@
     <ul>
       <li>Os materiais que você importa ficam no seu aparelho. Para usar o app é preciso ter conta: nela guardamos o seu e-mail, nome, nome de usuário, tipo de conta e série, e uma cópia do seu progresso para você não perder nada ao trocar de aparelho.</li>
       <li>Em breve, contas de quem tem <b>menos de 12 anos</b> só vão funcionar depois que um dos pais ou o responsável autorizar, por um link enviado ao e-mail dele.</li>
-      <li>Se você entrar numa <b>turma</b>, o professor vê o seu nome, o seu XP da semana, as matérias em que você mais erra, as suas notas e as redações que você entregar. Veja tudo em <a href="dados-dos-alunos.html">Dados dos alunos</a>.</li>
+      <li>Se você entrar numa <b>turma</b>, o professor vê o seu nome, o seu XP da semana, as matérias em que você mais erra, as suas notas e as redações e os arquivos que você entregar. Veja tudo em <a href="dados-dos-alunos.html">Dados dos alunos</a>.</li>
       <li>Quando você usa a IA do Study Quest, o texto (e a foto da redação, se você mandar) vai para o serviço de IA Groq, nos Estados Unidos, só para gerar a resposta. Nós não guardamos esse texto.</li>
       <li><b>Não vendemos dados, não mostramos anúncios e não usamos os seus dados para propaganda.</b></li>
       <li>Você pode excluir a sua conta no próprio app (em Turmas) e pedir qualquer coisa sobre os seus dados pelo e-mail abaixo.</li>
@@ -86,7 +86,7 @@
     <li><b>Autorização do responsável (menores de 12, em breve):</b> o e-mail do responsável que a criança informa, se ele autorizou ou não e quando. O responsável recebe uma conta no nosso sistema de login, só com o e-mail, para a autorização ficar ligada à conta da criança.</li>
     <li><b>Cópia do progresso:</b> uma cópia das suas trilhas, lições, respostas, XP, conquistas, simulados e plano de estudos, para sincronizar entre aparelhos. O texto das páginas dos seus PDFs e as chaves de IA que você cadastrou ficam de fora. As lições podem conter trechos do material que você importou.</li>
     <li><b>Foto de perfil (opcional):</b> reduzida para 256 pixels e sem dados de localização do celular, num armazenamento privado. Também guardamos se ela foi aprovada, recusada ou denunciada, e o resultado da moderação automática.</li>
-    <li><b>Turmas (se você entrar em uma):</b> as turmas de que você participa, o seu XP da semana, quantas questões você respondeu e errou por matéria em cada mês, as notas dos simulados e atividades da turma, as atividades entregues, as redações entregues com a correção da IA, a nota e o comentário do professor e uma marcação de empenho que o professor pode fazer ("empenhado", "não empenhado" ou "sem opinião").</li>
+    <li><b>Turmas (se você entrar em uma):</b> as turmas de que você participa, o seu XP da semana, quantas questões você respondeu e errou por matéria em cada mês, as notas dos simulados e atividades da turma, as atividades entregues, as redações entregues com a correção da IA, os arquivos de trabalho que você anexar (as fotos vão sem os dados de localização), a nota e o comentário do professor e uma marcação de empenho que o professor pode fazer ("empenhado", "não empenhado" ou "sem opinião").</li>
     <li><b>Amigos e desafio semanal (opcional):</b> pedidos de amizade, amizades e o XP da semana.</li>
     <li><b>Ranking (opcional):</b> o apelido que você escolher, o estado, a categoria, o XP, o avatar e a moldura.</li>
     <li><b>Questões reportadas:</b> quando você avisa que uma questão está errada, guardamos a questão, o motivo e a análise feita pela IA.</li>
@@ -133,9 +133,10 @@
   <h2 id="quem-ve">5. Quem vê os seus dados no app</h2>
   <ul>
     <li><b>Você:</b> tudo o que está na sua conta.</li>
-    <li><b>O professor da turma:</b> o seu nome e nome de usuário, o seu XP da semana e da semana passada, quando você estudou pela última vez, as matérias em que você mais erra no mês, as suas notas nos simulados e atividades da turma, as redações que você entregar e a marcação de empenho que ele mesmo faz. O app avisa isso quando você entra na turma. Detalhes em <a href="dados-dos-alunos.html">Dados dos alunos</a>.</li>
+    <li><b>O professor da turma:</b> o seu nome e nome de usuário, o seu XP da semana e da semana passada, quando você estudou pela última vez, as matérias em que você mais erra no mês, as suas notas nos simulados e atividades da turma, as redações e os arquivos que você entregar e a marcação de empenho que ele mesmo faz. O app avisa isso quando você entra na turma. Detalhes em <a href="dados-dos-alunos.html">Dados dos alunos</a>.</li>
     <li><b>Colegas de turma:</b> o seu nome e a sua foto aprovada. Se o professor ligar o ranking da turma, também o seu XP da semana. As suas notas, não.</li>
     <li><b>Amigos:</b> o seu nome de usuário e o seu XP da semana, só depois que você aceitar a amizade.</li>
+    <li><b>Busca de amigos (desligada até você ligar):</b> se você deixar te acharem pelo nome, quem tem conta e procurar o seu nome vê o seu nome e o seu nome de usuário. Dá para desligar quando quiser, em Amigos.</li>
     <li><b>Outros usuários com conta:</b> se você entrar no ranking, o apelido, o estado, a categoria, o XP, o avatar, a moldura e a foto aprovada.</li>
     <li><b>Moderadores do Study Quest:</b> fotos pendentes ou denunciadas e questões reportadas, só para moderar.</li>
     <li><b>Quem administra o Study Quest:</b> tem acesso técnico ao banco de dados e só o usa para manter o app funcionando, resolver problemas e atender pedidos.</li>
@@ -146,7 +147,7 @@
   <div class="tbl"><table>
     <thead><tr><th>Serviço</th><th>O que faz</th><th>Que dados recebe</th><th>Onde</th></tr></thead>
     <tbody>
-      <tr><td>Supabase</td><td>Banco de dados, login, armazenamento da foto e funções do servidor</td><td>Todos os dados da conta (seção 2.2)</td><td>Estados Unidos (Oregon)</td></tr>
+      <tr><td>Supabase</td><td>Banco de dados, login, armazenamento da foto e dos arquivos entregues e funções do servidor</td><td>Todos os dados da conta (seção 2.2)</td><td>Estados Unidos (Oregon)</td></tr>
       <tr><td>Groq</td><td>IA do Study Quest (lições, explicações, correção de redação, tradutor), leitura da foto da redação e moderação automática da foto de perfil</td><td>O texto ou a foto do pedido, sem o seu nome ou e-mail</td><td>Estados Unidos</td></tr>
       <tr><td>Wandbox</td><td>Rodar o código que você escreve no terminal (Python, Java, C e outras)</td><td>Só o código e a entrada do programa, sem o seu nome ou e-mail. Não é salvo.</td><td>Japão</td></tr>
       <tr><td>Hostinger</td><td>Hospedar este site, a versão no navegador e os arquivos de instalação</td><td>Dados técnicos de quem visita ou baixa, como o endereço IP</td><td>Brasil</td></tr>
@@ -166,7 +167,7 @@
   <h2 id="retencao">8. Por quanto tempo guardamos</h2>
   <ul>
     <li><b>Dados da conta, progresso, turmas, amigos, ranking, foto e questões reportadas:</b> enquanto a conta existir. Ao excluir a conta, esses dados são apagados na hora. O arquivo da foto é apagado a pedido, pelo canal da seção 1.</li>
-    <li><b>Turma apagada pelo professor:</b> as atividades, notas e redações daquela turma são apagadas junto.</li>
+    <li><b>Turma apagada pelo professor:</b> as atividades, notas, redações e arquivos entregues daquela turma são apagados junto.</li>
     <li><b>Tentativas de login erradas:</b> 1 dia.</li>
     <li><b>Registro do Premium por e-mail e códigos de presente usados:</b> 5 anos, para obrigações fiscais e de defesa do consumidor. Por isso esse registro continua depois que a conta é excluída.</li>
     <li><b>Autorização do responsável:</b> enquanto a conta da criança existir. A conta do responsável no login pode ser apagada a pedido dele, pelo canal da seção 1.</li>

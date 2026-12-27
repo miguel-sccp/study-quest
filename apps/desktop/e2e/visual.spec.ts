@@ -20,7 +20,7 @@ const QUESTIONS = [
 async function start(page: Page, first?: { name: string; mode: string }) {
   mkdirSync(SHOTS, { recursive: true });
   await page.goto('/');
-  if (first) { await setTheme(page, first.mode); await page.waitForTimeout(900); await page.screenshot({ path: `${SHOTS}visual-${first.name}-00-boas-vindas.jpg`, type: 'jpeg', quality: 70 }); }
+  if (first) { await setTheme(page, first.mode); await page.waitForTimeout(900); expect(await page.locator('.sq-folha').evaluate((e) => e.getBoundingClientRect().right - innerWidth), 'folha passa da tela').toBeLessThanOrEqual(0); await page.screenshot({ path: `${SHOTS}visual-${first.name}-00-boas-vindas.jpg`, type: 'jpeg', quality: 70 }); }
   await page.locator('input').first().fill('Ana');
   await page.getByRole('button', { name: /^Começar$/ }).click();
   await expect(page.locator('aside')).toBeAttached();

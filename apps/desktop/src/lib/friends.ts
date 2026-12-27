@@ -70,6 +70,15 @@ export async function addFriend(username: string): Promise<string> {
   const known = ADD_MESSAGES[res];
   throw new Error(known ? t(known) : t('Não foi possível mandar o pedido.'));
 }
+export interface FoundPerson { name: string; username: string }
+/** Procura pelo nome só entre quem ligou "Deixar me acharem pelo nome". */
+export async function searchFriends(name: string): Promise<FoundPerson[]> {
+  const { data, error } = await cloud().rpc('search_friends', { p_name: name.trim() });
+  if (error) throw /search_limit/.test(error.message) ? new Error(t('Você procurou muitas vezes hoje. Tente de novo amanhã.')) : cloudError(error);
+  return ((data ?? []) as { display_name: string; username: string }[]).map((r) => ({ name: r.display_name, username: r.username }));
+}
+export const myFriendSearch = () => call<boolean>('my_friend_search');
+export const setFriendSearch = (on: boolean) => call<void>('set_friend_search', { p_on: on });
 export const answerFriend = (userId: string, accept: boolean) => call<void>('answer_friend', { p_user: userId, p_accept: accept });
 export const removeFriend = (userId: string) => call<void>('remove_friend', { p_user: userId });
 export const reportWeekXp = (xp: number) => call<number>('report_week_xp', { p_xp: Math.max(0, Math.floor(xp)) });

@@ -29,6 +29,9 @@ export interface QuizResult {
 const SAY_RIGHT = [tk('Cada acerto me deixa mais poderoso. Digo, orgulhoso.'), tk('Mais uma? Eu sabia que você ia dizer sim.'), tk('Você melhorou tanto. Meu plano está funcionando.')];
 const SAY_WRONG = tk('Respira. A questão não morde. Eu talvez.');
 
+/** Tempo parado na mesma questão até o gatinho oferecer a dica. */
+const SLOW_MS = 45_000;
+
 const RETRYABLE: Question['type'][] = ['short_answer', 'numeric', 'fill_blank', 'ordering', 'matching'];
 
 export function QuizRunner({
@@ -93,6 +96,14 @@ export function QuizRunner({
       last: phase === 'feedback' && result && answer ? { answer, result } : null,
     });
   }, [q, xp, tries, hints, phase, result]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Demorou bastante ou acabou de errar: o gatinho aparece oferecendo a dica da questão.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (phase !== 'answer') return;
+    const id = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(id);
+  }, [q?.id, phase, inputKey]);
 
   if (!q) return null;
   const canRetry = !!result && !result.correct && tries === 1 && RETRYABLE.includes(q.type);
@@ -172,6 +183,8 @@ export function QuizRunner({
   const phrase = phase !== 'feedback' || !result ? undefined : result.correct ? (seen % 3 === 0 ? t(SAY_RIGHT[Math.floor(seen / 3) % SAY_RIGHT.length]!) : undefined) : tries === 1 && stats.current.wrong.size === 0 ? t(SAY_WRONG) : undefined;
   const byAi = pool.some((x) => x.origin === 'ai');
 
+  const offerHint = phase === 'answer' && hints < q.hints.length && (slow || tries > 0);
+
   const showAnswer = phase === 'feedback' && result && (result.correct || !canRetry);
 
   return (
@@ -235,6 +248,7 @@ export function QuizRunner({
       </div>
 
       <div className={cx('sticky bottom-0 z-10 border-t px-4 py-4 sm:px-6 sm:py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 sq-bar-right' : 'border-danger-500/30 sq-bar-wrong') : 'border-ink-700 bg-ink-900')}>
+        {offerHint && <PeekCorner streak={streak} breed={breed} mood="calmo" phrase={hints ? t('Outra dica') : t('Pedir uma dica')} onTap={() => setHints((h) => h + 1)} />}
         {phase === 'feedback' && result && <PeekCorner key={q.id + tries} streak={streak} breed={breed} mood={result.correct ? 'feliz' : 'calmo'} phrase={phrase} />}
         <div className={cx('mx-auto flex max-w-3xl gap-4', phase === 'feedback' && 'flex-col sm:flex-row sm:items-start')}>
           {phase === 'feedback' && result ? (

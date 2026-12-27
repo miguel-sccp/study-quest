@@ -15,6 +15,7 @@ import { useStartClassExam } from '../ui/useStartClassExam';
 import {
   cloudConfigured, createClass, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
   myProfile, publishTrack, removeMember, signIn, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
+import { removeClassWorkFiles } from '../lib/workFile';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, cx, useToast } from '../ui/kit';
 import { fmtDate, t, tn } from '../lib/i18n';
 
@@ -292,7 +293,7 @@ function OwnedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrack
   });
   const remove = useMutation({ mutationFn: (id: string) => unpublishTrack(id), onSuccess: onChange });
   const kick = useMutation({ mutationFn: (userId: string) => removeMember(c.id, userId), onSuccess: () => members.refetch() });
-  const del = useMutation({ mutationFn: () => deleteClass(c.id), onSuccess: onChange });
+  const del = useMutation({ mutationFn: async () => { await removeClassWorkFiles(c.id).catch(() => {}); await deleteClass(c.id); }, onSuccess: onChange });
 
   const copy = async () => {
     await navigator.clipboard.writeText(c.code!).catch(() => {});

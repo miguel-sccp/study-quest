@@ -21,7 +21,7 @@ export function Onboarding() {
           <h1 className="text-[42px] font-extrabold leading-[0.98] tracking-[-0.025em] text-balance sm:text-[64px]">{t('Bem-vindo ao Study Quest')}</h1>
           <p className="mt-4 font-titulo text-[20px] font-medium leading-snug text-white/90">{t('Estude um pouco por dia. O gato cobra.')}</p>
         </div>
-        <PeekScene streak={1} className="mx-auto max-w-[480px]" phrase={t('Estudar comigo é inevitável. Melhor aproveitar.')}>
+        <PeekScene streak={1} className="mx-auto min-w-0 max-w-[480px]" phrase={t('Estudar comigo é inevitável. Melhor aproveitar.')}>
         <div className="space-y-5">
           <Field label={t('Como você quer ser chamado?')}>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Seu nome ou apelido')} autoFocus maxLength={40} />
@@ -39,7 +39,7 @@ export function Onboarding() {
           <Field group label={t('Dias de descanso (opcional)')} hint={t('Dias marcados não quebram sua sequência.')}>
             <div className="flex gap-1.5">
               {WEEKDAYS.map((d, i) => (
-                <button key={d} type="button" onClick={() => setRest((r) => (r.includes(i) ? r.filter((x) => x !== i) : [...r, i]))} className={cx('h-9 w-11 rounded-full border text-xs font-medium', rest.includes(i) ? 'border-ink-100 bg-ink-100 text-ink-900' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>
+                <button key={d} type="button" onClick={() => setRest((r) => (r.includes(i) ? r.filter((x) => x !== i) : [...r, i]))} className={cx('h-10 max-w-14 min-w-0 flex-1 rounded-lg border text-xs font-medium', rest.includes(i) ? 'border-ink-100 bg-ink-100 text-ink-900' : 'border-ink-600 text-ink-300 hover:bg-ink-800')}>
                   {t(d)}
                 </button>
               ))}
