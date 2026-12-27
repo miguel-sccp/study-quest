@@ -277,7 +277,8 @@ function MobileTabBar() {
         return (
           <NavLink key={n.to} to={n.to} end={n.end} aria-current={isActive ? 'page' : undefined} className={cx('group flex h-[60px] flex-col items-center justify-center gap-1 text-[11px] leading-none', isActive ? 'font-semibold text-brand-500' : 'text-ink-400')}>
             <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-500/15')}>
-              <n.icon className={cx('size-[22px] transition-transform duration-200', isActive && 'scale-110')} strokeWidth={isActive ? 2.2 : 1.8} />
+              {/* Sem transform aqui: ícone com transform aparece por cima das janelas que abrem de baixo. */}
+              <n.icon className={isActive ? 'size-6' : 'size-[22px]'} strokeWidth={isActive ? 2.2 : 1.8} />
             </span>
             {t(n.label)}
           </NavLink>

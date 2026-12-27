@@ -137,6 +137,8 @@ for (const [name, viewport, mode] of [
     await expect(page.locator('[data-fala-raca]')).toHaveText('Eu falo muito porque tenho muita razão.');
     await setTheme(page, mode);
     await page.waitForTimeout(500);
+    // Nada da barra de baixo aparece por cima da janela.
+    expect(await page.locator('nav[aria-label="Navegação"] a svg').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); if (!r.width) return false; const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!top?.closest('nav'); }).length), 'ícone por cima da janela').toBe(0);
     await page.screenshot({ path: `${SHOTS}visual-${name}-t-racas.jpg`, type: 'jpeg', quality: 70 });
   });
 }
