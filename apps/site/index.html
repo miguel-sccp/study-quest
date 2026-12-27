@@ -87,7 +87,7 @@ section.band{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px
 .price{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
 .price small{font-size:16px;font-weight:500;color:var(--mute)}
 .alt{color:var(--mute);font-size:15px;margin-top:-6px}
-.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:9px;flex:1}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:9px;flex:1;align-content:start}
 .plan li{display:flex;gap:10px;align-items:flex-start}
 .plan li svg{flex:none;margin-top:3px}
 .toggle{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:24px;background:var(--card)}
@@ -169,6 +169,13 @@ nav .links a.nav-cta{font-size:15px}
    espaço (celular), o nome "Study Quest" ao lado da maçã (a maçã continua). */
 .brand{flex:none;white-space:nowrap}
 nav.tight .brand .bt{display:none}
+/* Botão ☰: aparece quando algum link do menu não cabe (no celular, todos). O painel tem a lista completa. */
+.menu-btn{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer}
+.menu-btn:hover{background:var(--soft)}
+.menu-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent);outline-offset:2px}
+.menu-list{border-top:1px solid var(--line);background:var(--bg);max-height:calc(100dvh - 62px);overflow-y:auto}
+.menu-list a{display:block;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);text-decoration:none;font-weight:600;font-size:16px}
+.menu-list a:hover{background:var(--soft)}
 nav .links a.fit-hide{display:none}
 .lang{appearance:none;-webkit-appearance:none;font:600 13px Inter,system-ui,sans-serif;color:var(--mute);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a948f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center/9px 6px;border:1px solid var(--line);border-radius:99px;min-height:36px;padding:0 24px 0 11px;cursor:pointer;flex:none}
 .lang:hover{color:var(--ink);border-color:var(--g)}
@@ -182,7 +189,10 @@ nav .links a.fit-hide{display:none}
 <nav><div class="wrap">
   <a class="brand" href="#topo" aria-label="Study Quest, início" data-i18n-attr="aria-label:nav.home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><span class="bt">Study Quest</span></a>
   <div class="links"><a class="l-como" href="#como" data-i18n="nav.como">Como funciona</a><a href="#planos" data-i18n="nav.planos">Planos</a><a class="l-web" href="app/" data-i18n="nav.web">Usar no navegador</a><a href="#baixar" data-i18n="nav.baixar">Baixar</a><a class="l-duv" href="#duvidas" data-i18n="nav.duvidas">Dúvidas</a><a href="#sobre" data-i18n="nav.sobre">Quem somos</a><a href="#contato" data-i18n="nav.contato">Contato</a><select class="lang" id="lang" aria-label="Idioma" data-i18n-attr="aria-label:nav.lang"><option value="pt" lang="pt-BR">PT</option><option value="en" lang="en">EN</option><option value="es" lang="es">ES</option></select><a class="btn pri nav-cta" href="#planos" data-i18n="nav.cta">Torne-se Premium</a></div>
-</div></nav>
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir o menu" aria-expanded="false" aria-controls="menu-list" data-i18n-attr="aria-label:nav.menu" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+<div class="menu-list" id="menu-list" hidden><a href="app/" data-i18n="nav.web">Usar no navegador</a><a href="#como" data-i18n="nav.como">Como funciona</a><a href="#planos" data-i18n="nav.planos">Planos</a><a href="#baixar" data-i18n="nav.baixar">Baixar</a><a href="#duvidas" data-i18n="nav.duvidas">Dúvidas</a><a href="#sobre" data-i18n="nav.sobre">Quem somos</a><a href="#contato" data-i18n="nav.contato">Contato</a></div>
+</nav>
 
 <header class="hero" id="topo"><div class="wrap">
   <div>
@@ -226,7 +236,7 @@ nav .links a.fit-hide{display:none}
   <p class="sub" data-i18n="planos.sub">Comece grátis. Assine quando quiser usar a IA todos os dias sem esbarrar no limite.</p>
   <div class="toggle" role="group" aria-label="Forma de pagamento" data-i18n-attr="aria-label:planos.toggle">
     <button type="button" id="bm" aria-pressed="true" data-i18n="planos.monthly">Mensal</button>
-    <button type="button" id="ba" aria-pressed="false" data-i18n="planos.annual">Anual (até 33% off)</button>
+    <button type="button" id="ba" aria-pressed="false" data-i18n="planos.annual">Anual (economize 37%)</button>
   </div>
   <div class="plans">
     <div class="plan">
@@ -236,7 +246,7 @@ nav .links a.fit-hide{display:none}
       <a class="btn sec" href="#baixar" data-i18n="plan.freeBtn">Baixar o app</a>
     </div>
     <div class="plan hot">
-      <span class="tag" data-i18n="plan.tag">Mais escolhido</span>
+      <span class="tag" data-i18n="plan.tag">Recomendado</span>
       <h3>Premium</h3>
       <div class="price" id="pp"></div>
       <div class="alt" id="pa"></div>
@@ -287,7 +297,7 @@ nav .links a.fit-hide{display:none}
       <tr><th scope="row" data-i18n="cmp.r1h">Instalar</th><td class="win" data-i18n="cmp.r1a">Não precisa</td><td data-i18n="cmp.r1b">Uma vez, leva 1 minuto</td></tr>
       <tr><th scope="row" data-i18n="cmp.r2h">Velocidade</th><td data-i18n="cmp.r2a">Boa no começo; fica mais lento com muito material</td><td class="win" data-i18n="cmp.r2b">Mais rápido, mesmo com muito material</td></tr>
       <tr><th scope="row" data-i18n="cmp.r3h">Sem internet</th><td data-i18n="cmp.r3a">Só com a página já aberta</td><td class="win" data-i18n="cmp.r3b">Abre e funciona offline</td></tr>
-      <tr><th scope="row" data-i18n="cmp.r4h">Seus dados</th><td data-i18n="cmp.r4a">Ficam neste navegador: limpar o histórico apaga</td><td class="win" data-i18n="cmp.r4b">Ficam no aparelho, com cópia automática todo dia</td></tr>
+      <tr><th scope="row" data-i18n="cmp.r4h">Seus dados</th><td data-i18n="cmp.r4a">No navegador, com cópia do progresso na sua conta. O texto dos seus arquivos fica só no navegador</td><td class="win" data-i18n="cmp.r4b">No aparelho, com cópia automática todo dia, e o progresso também na sua conta</td></tr>
       <tr><th scope="row" data-i18n="cmp.r5h">IA</th><td data-i18n="cmp.r5a">IA do Study Quest</td><td class="win" data-i18n="cmp.r5b">IA do Study Quest e, no Premium, a sua própria (Groq, Ollama, LM Studio)</td></tr>
       <tr><th scope="row" data-i18n="cmp.r6h">Atualização</th><td class="win" data-i18n="cmp.r6a">Sempre a última versão</td><td class="win" data-i18n="cmp.r6b">Se atualiza sozinho</td></tr>
     </tbody>
@@ -356,7 +366,7 @@ nav .links a.fit-hide{display:none}
   <p class="soon" id="canais-breve" data-i18n="contato.soon">Os canais de contato aparecem aqui em breve.</p>
 </div></section>
 
-<footer><div class="wrap"><span>© 2026 Study Quest</span><span class="flinks"><a href="#sobre" data-i18n="nav.sobre">Quem somos</a><a href="#contato" data-i18n="nav.contato">Contato</a><a href="privacidade.html">Privacidade</a><a href="dados-dos-alunos.html">Dados dos alunos</a><a href="cookies.html">Cookies</a></span><span data-i18n="footer.kiwify">Pagamentos processados pela Kiwify</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Study Quest</span><span class="flinks"><a href="#sobre" data-i18n="nav.sobre">Quem somos</a><a href="#contato" data-i18n="nav.contato">Contato</a><a href="privacidade.html" data-i18n="footer.priv">Privacidade</a><a href="dados-dos-alunos.html" data-i18n="footer.alunos">Dados dos alunos</a><a href="cookies.html" data-i18n="footer.cookies">Cookies</a></span><span data-i18n="footer.kiwify">Pagamentos processados pela Kiwify</span></div></footer>
 
 <script>
 {
@@ -377,12 +387,12 @@ nav .links a.fit-hide{display:none}
       'como.s1t': 'Importe seu material', 'como.s1p': 'PDF, texto ou anotações viram lições com explicação, exemplo e perguntas.',
       'como.s2t': 'Estude um tema', 'como.s2p': 'Digite o assunto, escolha o nível e a IA monta o sumário e cada lição quando você abrir.',
       'como.s3t': 'Entre numa turma', 'como.s3p': 'Seu professor compartilha um código e você recebe as trilhas dele no app.',
-      'planos.h2': 'Planos', 'planos.sub': 'Comece grátis. Assine quando quiser usar a IA todos os dias sem esbarrar no limite.', 'planos.toggle': 'Forma de pagamento', 'planos.monthly': 'Mensal', 'planos.annual': 'Anual (até 33% off)',
+      'planos.h2': 'Planos', 'planos.sub': 'Comece grátis. Assine quando quiser usar a IA todos os dias sem esbarrar no limite.', 'planos.toggle': 'Forma de pagamento', 'planos.monthly': 'Mensal', 'planos.annual': 'Anual (economize 37%)',
       'planos.note': 'Por enquanto o Premium e o plano Professor estão em teste: o checkout não cobra nada e libera 30 dias. Em breve, pagamento por Pix, cartão ou boleto pela Kiwify.',
-      'plan.free': 'Grátis', 'plan.freeBtn': 'Baixar o app', 'plan.tag': 'Mais escolhido', 'plan.prof': 'Professor',
+      'plan.free': 'Grátis', 'plan.freeBtn': 'Baixar o app', 'plan.tag': 'Recomendado', 'plan.prof': 'Professor',
       'plan.buyPremium': 'Assinar Premium', 'plan.buyProf': 'Assinar Professor', 'plan.soon': 'Em breve', 'plan.perMonth': '/mês', 'plan.perYear': '/ano', 'plan.worksOut': 'Sai por {p} por mês', 'plan.orYear': 'ou {p} por ano', 'plan.profAnnual': 'Por professor. Pacote anual para escolas: em breve',
-      'list.free': ['Lições, trilhas, metas, ofensiva, XP e conquistas', 'Amigos e desafios da semana', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'Criar 1 turma com até 30 alunos', 'IA do Study Quest: até 7 pedidos por dia', 'Simulado curto de provas reais, 1 redação ENEM corrigida e 1 simulado da IA por semana'],
-      'list.prem': ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia (no grátis, 7)', 'Revisão dos erros: as questões que você errou voltam até você acertar', 'Relatório do mês com a matéria em que você mais erra', 'Simulado completo (até 45 questões por área) e simulados da IA ilimitados', 'Correção de redação ENEM ilimitada', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas, ouvir a lição em voz alta e cores do app', 'Avatares, molduras e raças do gatinho exclusivas', '7 dias grátis para conta nova; chame um amigo e ganhe 1 mês quando ele assinar'],
+      'list.free': ['Lições, trilhas, metas, ofensiva, XP e conquistas', 'Amigos e desafios da semana', 'Importar material e estudar qualquer tema', 'Entrar em turmas com código', 'Criar 1 turma com até 30 alunos', 'IA do Study Quest: até 7 pedidos por dia', 'Simulado curto de provas reais, sem limite', '1 redação ENEM corrigida por semana'],
+      'list.prem': ['Tudo do Grátis', 'IA do Study Quest: até 200 pedidos por dia (no grátis, 7)', 'Revisão dos erros: as questões que você errou voltam até você acertar', 'Relatório do mês com a matéria em que você mais erra', 'Simulado completo, com todas as questões de provas reais do app', 'Correção de redação ENEM ilimitada', 'Use sua própria IA (Groq, Ollama, LM Studio) sem limite diário', 'Estatísticas avançadas, ouvir a lição em voz alta e cores do app', 'Avatares, molduras e raças do gatinho exclusivas', '7 dias grátis para conta nova; chame um amigo e ganhe 1 mês quando ele assinar'],
       'list.prof': ['Tudo do Premium', 'Turmas sem limite e sem limite de alunos', 'Notas por atividade (trabalho, prova...) somadas por bimestre, e boletim em planilha', 'Prova, simulado, trilha e trabalho: o aluno faz tudo dentro do app', 'Tarefas com prazo: o app avisa o aluno', 'Simulado com as suas questões e redações da turma corrigidas com ajuda da IA', 'Relatório por aluno, mapa de calor, ranking da turma e alerta de quem sumiu', 'Banco de aulas: cole links e vira trilha', 'Alunos da turma não pagam nada e usam a IA com o limite do Premium'],
       'ativar.h2': 'Como o Premium chega no app',
       'ativar.p1': 'Na compra, use o <b>mesmo e-mail</b> da sua conta do Study Quest. Assim que o pagamento é aprovado, o Premium é liberado sozinho nessa conta, no computador e no celular.',
@@ -396,7 +406,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r1h': 'Instalar', 'cmp.r1a': 'Não precisa', 'cmp.r1b': 'Uma vez, leva 1 minuto',
       'cmp.r2h': 'Velocidade', 'cmp.r2a': 'Boa no começo; fica mais lento com muito material', 'cmp.r2b': 'Mais rápido, mesmo com muito material',
       'cmp.r3h': 'Sem internet', 'cmp.r3a': 'Só com a página já aberta', 'cmp.r3b': 'Abre e funciona offline',
-      'cmp.r4h': 'Seus dados', 'cmp.r4a': 'Ficam neste navegador: limpar o histórico apaga', 'cmp.r4b': 'Ficam no aparelho, com cópia automática todo dia',
+      'cmp.r4h': 'Seus dados', 'cmp.r4a': 'No navegador, com cópia do progresso na sua conta. O texto dos seus arquivos fica só no navegador', 'cmp.r4b': 'No aparelho, com cópia automática todo dia, e o progresso também na sua conta',
       'cmp.r5h': 'IA', 'cmp.r5a': 'IA do Study Quest', 'cmp.r5b': 'IA do Study Quest e, no Premium, a sua própria (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Atualização', 'cmp.r6a': 'Sempre a última versão', 'cmp.r6b': 'Se atualiza sozinho',
       'cmp.verdict': '<b>Resumo:</b> para estudar todo dia, o <b>app baixado roda melhor</b>: é mais rápido, funciona sem internet e guarda seus dados com segurança. O navegador é ótimo para experimentar ou usar num computador que não é seu.',
@@ -414,7 +424,7 @@ nav .links a.fit-hide{display:none}
       'sobre.catAria': 'Gatinho do Study Quest', 'sobre.catNote': 'Esse é o gatinho do Study Quest. Ele acompanha a sua ofensiva: fica laranja quando você estuda e, com 30 dias seguidos, vira gato de fogo. Você escolhe a raça dele e, quando toca nele, ele brinca e fala com você.',
       'contato.h2': 'Entre em contato', 'contato.sub': 'Dúvida, ideia, problema no app ou quer levar o Study Quest pra sua escola? Fala com a gente.', 'contato.soon': 'Os canais de contato aparecem aqui em breve.',
       'contact.email': 'E-mail', 'contact.msg': 'Mandar mensagem',
-      'footer.kiwify': 'Pagamentos processados pela Kiwify'
+      'footer.kiwify': 'Pagamentos processados pela Kiwify', 'footer.priv': 'Privacidade', 'footer.alunos': 'Dados dos alunos', 'footer.cookies': 'Cookies', 'nav.menu': 'Abrir o menu'
     },
     en: {
       'meta.title': 'Study Quest: AI study app, free to start', 'meta.desc': 'Study with goals, earn XP and learn any topic with AI: short lessons, exercises, ENEM practice exams and essay grading. In the browser, Windows, Mac, Linux and Android.',
@@ -423,18 +433,18 @@ nav .links a.fit-hide{display:none}
       'hero.lead': 'Study Quest turns your own material or any subject into short lessons with formulas, worked examples and exercises. You keep your daily streak going, level up and know exactly what to study today.',
       'hero.ctaWeb': 'Use it now in your browser', 'hero.ctaDl': 'Download for free',
       'hero.f1': 'In your <b>browser</b>, on <b>Windows</b>, <b>Mac</b>, <b>Linux</b> and <b>Android</b>', 'hero.f2': 'Works offline once lessons are generated', 'hero.f3': 'Classes with a join code',
-      'lang.note': 'Study content is in Brazilian Portuguese (focused on Brazil\'s ENEM).',
+      'lang.note': 'AI lessons come in your language. Real exams and the ENEM essay are in Brazilian Portuguese.',
       'phone.aria': 'App screen showing a physics lesson', 'phone.streak': '12 days', 'phone.xp': '1,240 XP', 'phone.level': 'Level 7', 'phone.meta': 'Physics · Lesson 3 of 8', 'phone.title': 'Average speed', 'phone.q': 'A bus travels 120 km in 2 h. What is its average speed?', 'phone.ok': '60 km/h · correct', 'phone.tab1': 'Home', 'phone.tab2': 'Library', 'phone.tab3': 'Classes', 'phone.tab4': 'Social', 'phone.tab5': 'Profile',
       'como.h2': 'Three ways to start', 'como.sub': 'You choose where the content comes from. The app builds the path, splits it into lessons and brings reviews back on the right days.',
       'como.s1t': 'Import your material', 'como.s1p': 'PDFs, text or notes become lessons with an explanation, an example and questions.',
       'como.s2t': 'Study a topic', 'como.s2p': 'Type the subject, pick your level and the AI builds the outline and each lesson as you open it.',
       'como.s3t': 'Join a class', 'como.s3p': 'Your teacher shares a code and you get their paths in the app.',
-      'planos.h2': 'Plans', 'planos.sub': 'Start for free. Subscribe when you want to use the AI every day without hitting the limit.', 'planos.toggle': 'Billing period', 'planos.monthly': 'Monthly', 'planos.annual': 'Yearly (up to 33% off)',
+      'planos.h2': 'Plans', 'planos.sub': 'Start for free. Subscribe when you want to use the AI every day without hitting the limit.', 'planos.toggle': 'Billing period', 'planos.monthly': 'Monthly', 'planos.annual': 'Yearly (save 37%)',
       'planos.note': 'For now, Premium and the Teacher plan are in testing: checkout charges nothing and unlocks 30 days. Coming soon: payment by Pix, card or boleto (Brazilian bank slip) through Kiwify.',
-      'plan.free': 'Free', 'plan.freeBtn': 'Download the app', 'plan.tag': 'Most popular', 'plan.prof': 'Teacher',
+      'plan.free': 'Free', 'plan.freeBtn': 'Download the app', 'plan.tag': 'Recommended', 'plan.prof': 'Teacher',
       'plan.buyPremium': 'Subscribe to Premium', 'plan.buyProf': 'Subscribe to Teacher', 'plan.soon': 'Coming soon', 'plan.perMonth': '/month', 'plan.perYear': '/year', 'plan.worksOut': 'Works out to {p} a month', 'plan.orYear': 'or {p} a year', 'plan.profAnnual': 'Per teacher. Yearly school package: coming soon',
-      'list.free': ['Lessons, paths, goals, streaks, XP and achievements', 'Friends and weekly challenges', 'Import your material and study any topic', 'Join classes with a code', 'Create 1 class with up to 30 students', 'Study Quest AI: up to 7 requests a day', 'Short practice test from real exams, 1 graded ENEM essay and 1 AI practice test per week'],
-      'list.prem': ['Everything in Free', 'Study Quest AI: up to 200 requests a day (7 on Free)', 'Mistake review: questions you got wrong come back until you get them right', 'Monthly report with the subject you miss the most', 'Full practice test (up to 45 questions per area) and unlimited AI practice tests', 'Unlimited ENEM essay grading', 'Use your own AI (Groq, Ollama, LM Studio) with no daily limit', 'Advanced stats, listen to lessons out loud and app colors', 'Exclusive avatars, frames and cat breeds', '7 days free for new accounts; invite a friend and get 1 month when they subscribe'],
+      'list.free': ['Lessons, paths, goals, streaks, XP and achievements', 'Friends and weekly challenges', 'Import your material and study any topic', 'Join classes with a code', 'Create 1 class with up to 30 students', 'Study Quest AI: up to 7 requests a day', 'Short practice tests from real exams, no limit', '1 graded ENEM essay per week'],
+      'list.prem': ['Everything in Free', 'Study Quest AI: up to 200 requests a day (7 on Free)', 'Mistake review: questions you got wrong come back until you get them right', 'Monthly report with the subject you miss the most', 'Full practice test, with every real exam question in the app', 'Unlimited ENEM essay grading', 'Use your own AI (Groq, Ollama, LM Studio) with no daily limit', 'Advanced stats, listen to lessons out loud and app colors', 'Exclusive avatars, frames and cat breeds', '7 days free for new accounts; invite a friend and get 1 month when they subscribe'],
       'list.prof': ['Everything in Premium', 'Unlimited classes with unlimited students', 'Grades per activity (assignment, test...) added up by term, plus a spreadsheet report card', 'Tests, practice tests, paths and assignments: students do it all in the app', 'Assignments with due dates: the app reminds students', 'Practice tests with your own questions, and class essays graded with help from the AI', 'Per-student report, heat map, class ranking and alerts when someone disappears', 'Lesson bank: paste links and they become a path', 'Students in your class pay nothing and use the AI with the Premium limit'],
       'ativar.h2': 'How Premium reaches the app',
       'ativar.p1': 'When you buy, use the <b>same email</b> as your Study Quest account. As soon as the payment is approved, Premium unlocks automatically on that account, on your computer and on your phone.',
@@ -448,7 +458,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r1h': 'Install', 'cmp.r1a': 'Not needed', 'cmp.r1b': 'Once, takes 1 minute',
       'cmp.r2h': 'Speed', 'cmp.r2a': 'Good at first; gets slower with lots of material', 'cmp.r2b': 'Faster, even with lots of material',
       'cmp.r3h': 'Offline', 'cmp.r3a': 'Only with the page already open', 'cmp.r3b': 'Opens and works offline',
-      'cmp.r4h': 'Your data', 'cmp.r4a': 'Stays in this browser: clearing your history erases it', 'cmp.r4b': 'Stays on your device, with an automatic backup every day',
+      'cmp.r4h': 'Your data', 'cmp.r4a': 'In the browser, with a copy of your progress in your account. The text of your files stays only in the browser', 'cmp.r4b': 'On your device, with an automatic backup every day, and your progress in your account too',
       'cmp.r5h': 'AI', 'cmp.r5a': 'Study Quest AI', 'cmp.r5b': 'Study Quest AI and, with Premium, your own (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Updates', 'cmp.r6a': 'Always the latest version', 'cmp.r6b': 'Updates itself',
       'cmp.verdict': '<b>Bottom line:</b> for studying every day, the <b>downloaded app runs better</b>: it\'s faster, works offline and keeps your data safe. The browser is great for trying it out or for using a computer that isn\'t yours.',
@@ -466,7 +476,7 @@ nav .links a.fit-hide{display:none}
       'sobre.catAria': 'Study Quest cat', 'sobre.catNote': 'This is the Study Quest cat. It follows your streak: it turns orange when you study and, after 30 days in a row, becomes a fire cat. You pick its breed, and when you tap it, it plays and talks to you.',
       'contato.h2': 'Get in touch', 'contato.sub': 'Got a question, an idea, a problem with the app, or want to bring Study Quest to your school? Talk to us.', 'contato.soon': 'Contact channels will show up here soon.',
       'contact.email': 'Email', 'contact.msg': 'Send a message',
-      'footer.kiwify': 'Payments processed by Kiwify'
+      'footer.kiwify': 'Payments processed by Kiwify', 'footer.priv': 'Privacy (in Portuguese)', 'footer.alunos': 'Student data (in Portuguese)', 'footer.cookies': 'Cookies (in Portuguese)', 'nav.menu': 'Open the menu'
     },
     es: {
       'meta.title': 'Study Quest: app de estudio con IA, gratis para empezar', 'meta.desc': 'Estudia con metas, gana XP y aprende cualquier tema con IA: lecciones cortas, ejercicios, simulacros del ENEM y corrección de redacción. En el navegador, Windows, Mac, Linux y Android.',
@@ -475,18 +485,18 @@ nav .links a.fit-hide{display:none}
       'hero.lead': 'Study Quest convierte tu material o cualquier tema en lecciones cortas, con fórmulas, ejemplos resueltos y ejercicios. Sigues tu racha de días, subes de nivel y sabes exactamente qué estudiar hoy.',
       'hero.ctaWeb': 'Usar ahora en el navegador', 'hero.ctaDl': 'Descargar gratis',
       'hero.f1': 'En el <b>navegador</b>, <b>Windows</b>, <b>Mac</b>, <b>Linux</b> y <b>Android</b>', 'hero.f2': 'Funciona sin internet después de generar', 'hero.f3': 'Clases con código',
-      'lang.note': 'El contenido de estudio está en portugués de Brasil (enfocado en el ENEM).',
+      'lang.note': 'Las lecciones de la IA salen en tu idioma. Los exámenes reales y la redacción del ENEM están en portugués de Brasil.',
       'phone.aria': 'Pantalla de la app con una lección de física', 'phone.streak': '12 días', 'phone.xp': '1.240 XP', 'phone.level': 'Nivel 7', 'phone.meta': 'Física · Lección 3 de 8', 'phone.title': 'Velocidad media', 'phone.q': 'Un autobús recorre 120 km en 2 h. ¿Cuál es su velocidad media?', 'phone.ok': '60 km/h · correcto', 'phone.tab1': 'Inicio', 'phone.tab2': 'Biblioteca', 'phone.tab3': 'Clases', 'phone.tab4': 'Social', 'phone.tab5': 'Perfil',
       'como.h2': 'Tres formas de empezar', 'como.sub': 'Tú eliges de dónde viene el contenido. La app arma la ruta, la divide en lecciones y te pide repasar en los días indicados.',
       'como.s1t': 'Importa tu material', 'como.s1p': 'PDF, texto o apuntes se convierten en lecciones con explicación, ejemplo y preguntas.',
       'como.s2t': 'Estudia un tema', 'como.s2p': 'Escribe el tema, elige el nivel y la IA arma el índice y cada lección cuando la abras.',
       'como.s3t': 'Únete a una clase', 'como.s3p': 'Tu profesor comparte un código y recibes sus rutas en la app.',
-      'planos.h2': 'Planes', 'planos.sub': 'Empieza gratis. Suscríbete cuando quieras usar la IA todos los días sin toparte con el límite.', 'planos.toggle': 'Forma de pago', 'planos.monthly': 'Mensual', 'planos.annual': 'Anual (ahorra hasta 33%)',
+      'planos.h2': 'Planes', 'planos.sub': 'Empieza gratis. Suscríbete cuando quieras usar la IA todos los días sin toparte con el límite.', 'planos.toggle': 'Forma de pago', 'planos.monthly': 'Mensual', 'planos.annual': 'Anual (ahorra 37%)',
       'planos.note': 'Por ahora, Premium y el plan Profesor están en prueba: el checkout no cobra nada y activa 30 días. Pronto podrás pagar con Pix, tarjeta o boleto (pago bancario brasileño) a través de Kiwify.',
-      'plan.free': 'Gratis', 'plan.freeBtn': 'Descargar la app', 'plan.tag': 'El más elegido', 'plan.prof': 'Profesor',
+      'plan.free': 'Gratis', 'plan.freeBtn': 'Descargar la app', 'plan.tag': 'Recomendado', 'plan.prof': 'Profesor',
       'plan.buyPremium': 'Suscribirse a Premium', 'plan.buyProf': 'Suscribirse a Profesor', 'plan.soon': 'Próximamente', 'plan.perMonth': '/mes', 'plan.perYear': '/año', 'plan.worksOut': 'Sale a {p} al mes', 'plan.orYear': 'o {p} al año', 'plan.profAnnual': 'Por profesor. Paquete anual para escuelas: próximamente',
-      'list.free': ['Lecciones, rutas, metas, racha, XP y logros', 'Amigos y desafíos de la semana', 'Importar material y estudiar cualquier tema', 'Unirte a clases con código', 'Crear 1 clase con hasta 30 alumnos', 'IA de Study Quest: hasta 7 solicitudes por día', 'Simulacro corto de exámenes reales, 1 redacción del ENEM corregida y 1 simulacro de la IA por semana'],
-      'list.prem': ['Todo lo de Gratis', 'IA de Study Quest: hasta 200 solicitudes por día (en Gratis, 7)', 'Repaso de errores: las preguntas que fallaste vuelven hasta que aciertes', 'Informe del mes con la materia en la que más fallas', 'Simulacro completo (hasta 45 preguntas por área) y simulacros de la IA ilimitados', 'Corrección de redacción del ENEM ilimitada', 'Usa tu propia IA (Groq, Ollama, LM Studio) sin límite diario', 'Estadísticas avanzadas, escuchar la lección en voz alta y colores de la app', 'Avatares, marcos y razas de gatito exclusivos', '7 días gratis para cuentas nuevas; invita a un amigo y gana 1 mes cuando se suscriba'],
+      'list.free': ['Lecciones, rutas, metas, racha, XP y logros', 'Amigos y desafíos de la semana', 'Importar material y estudiar cualquier tema', 'Unirte a clases con código', 'Crear 1 clase con hasta 30 alumnos', 'IA de Study Quest: hasta 7 solicitudes por día', 'Simulacro corto de exámenes reales, sin límite', '1 redacción del ENEM corregida por semana'],
+      'list.prem': ['Todo lo de Gratis', 'IA de Study Quest: hasta 200 solicitudes por día (en Gratis, 7)', 'Repaso de errores: las preguntas que fallaste vuelven hasta que aciertes', 'Informe del mes con la materia en la que más fallas', 'Simulacro completo, con todas las preguntas de exámenes reales de la app', 'Corrección de redacción del ENEM ilimitada', 'Usa tu propia IA (Groq, Ollama, LM Studio) sin límite diario', 'Estadísticas avanzadas, escuchar la lección en voz alta y colores de la app', 'Avatares, marcos y razas de gatito exclusivos', '7 días gratis para cuentas nuevas; invita a un amigo y gana 1 mes cuando se suscriba'],
       'list.prof': ['Todo lo de Premium', 'Clases ilimitadas y sin límite de alumnos', 'Notas por actividad (trabajo, examen...) sumadas por bimestre, y boletín en hoja de cálculo', 'Exámenes, simulacros, rutas y trabajos: el alumno hace todo dentro de la app', 'Tareas con fecha límite: la app avisa al alumno', 'Simulacros con tus propias preguntas y redacciones de la clase corregidas con ayuda de la IA', 'Informe por alumno, mapa de calor, ranking de la clase y alerta de quién desapareció', 'Banco de clases: pega enlaces y se convierten en una ruta', 'Los alumnos de la clase no pagan nada y usan la IA con el límite de Premium'],
       'ativar.h2': 'Cómo llega Premium a la app',
       'ativar.p1': 'Al comprar, usa el <b>mismo correo</b> de tu cuenta de Study Quest. En cuanto se aprueba el pago, Premium se activa solo en esa cuenta, en la computadora y en el celular.',
@@ -500,7 +510,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r1h': 'Instalar', 'cmp.r1a': 'No hace falta', 'cmp.r1b': 'Una vez, tarda 1 minuto',
       'cmp.r2h': 'Velocidad', 'cmp.r2a': 'Buena al principio; se vuelve más lenta con mucho material', 'cmp.r2b': 'Más rápida, incluso con mucho material',
       'cmp.r3h': 'Sin internet', 'cmp.r3a': 'Solo con la página ya abierta', 'cmp.r3b': 'Abre y funciona sin conexión',
-      'cmp.r4h': 'Tus datos', 'cmp.r4a': 'Se quedan en este navegador: borrar el historial los elimina', 'cmp.r4b': 'Se quedan en el dispositivo, con copia automática todos los días',
+      'cmp.r4h': 'Tus datos', 'cmp.r4a': 'En el navegador, con copia del progreso en tu cuenta. El texto de tus archivos queda solo en el navegador', 'cmp.r4b': 'En el dispositivo, con copia automática todos los días, y el progreso también en tu cuenta',
       'cmp.r5h': 'IA', 'cmp.r5a': 'IA de Study Quest', 'cmp.r5b': 'IA de Study Quest y, con Premium, la tuya propia (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Actualización', 'cmp.r6a': 'Siempre la última versión', 'cmp.r6b': 'Se actualiza sola',
       'cmp.verdict': '<b>Resumen:</b> para estudiar todos los días, la <b>app descargada funciona mejor</b>: es más rápida, funciona sin internet y guarda tus datos de forma segura. El navegador es ideal para probarla o para usarla en una computadora que no es tuya.',
@@ -518,15 +528,18 @@ nav .links a.fit-hide{display:none}
       'sobre.catAria': 'Gatito de Study Quest', 'sobre.catNote': 'Este es el gatito de Study Quest. Acompaña tu racha: se pone naranja cuando estudias y, con 30 días seguidos, se convierte en gato de fuego. Tú eliges su raza y, cuando lo tocas, juega y habla contigo.',
       'contato.h2': 'Ponte en contacto', 'contato.sub': '¿Tienes dudas, ideas, algún problema en la app o quieres llevar Study Quest a tu escuela? Escríbenos.', 'contato.soon': 'Los canales de contacto aparecerán aquí pronto.',
       'contact.email': 'Correo', 'contact.msg': 'Enviar mensaje',
-      'footer.kiwify': 'Pagos procesados por Kiwify'
+      'footer.kiwify': 'Pagos procesados por Kiwify', 'footer.priv': 'Privacidad (en portugués)', 'footer.alunos': 'Datos de los alumnos (en portugués)', 'footer.cookies': 'Cookies (en portugués)', 'nav.menu': 'Abrir el menú'
     }
   }; // fim do I18N
   const LANGS = ['pt', 'en', 'es'];
   const HTML_LANG = { pt: 'pt-BR', en: 'en', es: 'es' };
   const LANG_KEY = 'sq-site-lang';
+  // O app do navegador fica no mesmo endereço (/app/) e guarda o idioma dele aqui (apps/desktop/src/lib/i18n.ts):
+  // quem escolhe o idioma no site já abre o app nele.
+  const APP_LANG_KEY = 'sq-lang';
   // Idioma inicial: o que a pessoa escolheu antes; senão o do navegador (en*, es*, pt*); senão português.
   function detectLang() {
-    try { const s = localStorage.getItem(LANG_KEY); if (LANGS.includes(s)) return s; } catch (e) {}
+    try { for (const k of [LANG_KEY, APP_LANG_KEY]) { const s = localStorage.getItem(k); if (LANGS.includes(s)) return s; } } catch (e) {}
     const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
     for (const l of prefs) { const c = String(l || '').toLowerCase().slice(0, 2); if (LANGS.includes(c)) return c; }
     return 'pt';
@@ -549,7 +562,8 @@ nav .links a.fit-hide{display:none}
   // Preços: troque aqui (e em apps/desktop/src/lib/prices.ts, o app). a: null = sem plano anual.
   const PRICE = { premium: { m: 19.9, a: 149 }, professor: { m: 39.9, a: 299 } };
   // As listas dos planos ficam no I18N (list.free, list.prem, list.prof), uma por idioma.
-  const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  // Sempre em reais; o número segue o idioma (12,42 em português e espanhol, 12.42 em inglês).
+  const brl = (v) => (lang === 'en' ? 'R$' : 'R$ ') + v.toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
   const tick = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1fa463"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const list = (id, items) => { document.getElementById(id).innerHTML = items.map((x) => '<li>' + tick + '<span>' + x + '</span></li>').join(''); };
   const $ = (id) => document.getElementById(id);
@@ -630,12 +644,26 @@ nav .links a.fit-hide{display:none}
     const vis = Array.from(links.children).filter((el) => el.offsetParent !== null);
     return vis.length > 1 && vis[vis.length - 1].offsetTop > vis[0].offsetTop + 4;
   };
-  function fitNav() {
-    nav.classList.remove('tight');
-    optional.forEach((a) => a.classList.remove('fit-hide'));
+  const menuBtn = $('menu-btn');
+  const menuList = $('menu-list');
+  const openMenu = (on) => { menuList.hidden = !on; menuBtn.setAttribute('aria-expanded', String(on)); };
+  function shrink() {
     for (const a of optional) { if (!wrapped()) return; a.classList.add('fit-hide'); }
     if (wrapped()) nav.classList.add('tight');
   }
+  function fitNav() {
+    nav.classList.remove('tight');
+    menuBtn.hidden = true;
+    optional.forEach((a) => a.classList.remove('fit-hide'));
+    shrink();
+    // Sumiu algum link: mostra o ☰ (que também ocupa espaço, então confere de novo).
+    if (Array.from(links.querySelectorAll('a')).some((a) => a.offsetParent === null)) { menuBtn.hidden = false; shrink(); }
+    else openMenu(false);
+  }
+  menuBtn.addEventListener('click', () => openMenu(menuList.hidden));
+  menuList.addEventListener('click', (e) => { if (e.target.closest('a')) openMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuList.hidden) { openMenu(false); menuBtn.focus(); } });
+  document.addEventListener('click', (e) => { if (!nav.contains(e.target)) openMenu(false); });
   let fitQueued = false;
   window.addEventListener('resize', () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitNav(); }); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
@@ -663,7 +691,7 @@ nav .links a.fit-hide{display:none}
   }
   $('lang').addEventListener('change', (e) => {
     applyLang(e.target.value);
-    try { localStorage.setItem(LANG_KEY, lang); } catch (err) {}
+    try { localStorage.setItem(LANG_KEY, lang); localStorage.setItem(APP_LANG_KEY, lang); } catch (err) {}
   });
   applyLang(lang);
 
