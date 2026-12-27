@@ -169,7 +169,7 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
           {ENEM_AREAS.map((a) => (
             <label key={a.id} className={cx('flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-2.5', areas.includes(a.id) ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700')}>
               <input type="checkbox" className="mt-1" checked={areas.includes(a.id)} onChange={() => toggle(a.id)} />
-              <span className="text-sm font-medium">{a.label}</span>
+              <span className="text-sm font-medium">{t(a.label)}</span>
             </label>
           ))}
         </div>

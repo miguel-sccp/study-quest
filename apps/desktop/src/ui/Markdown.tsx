@@ -2,6 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { tidyMath } from '@sq/core';
 import { cx } from './kit';
 import { t } from '../lib/i18n';
 
@@ -21,13 +22,13 @@ export function Markdown({ children, className }: { children: string; className?
           img: ({ alt }) => <span className="text-ink-400">{alt ? t('[imagem: {alt}]', { alt }) : t('[imagem]')}</span>,
         }}
       >
-        {children}
+        {tidyMath(children)}
       </ReactMarkdown>
     </div>
   );
 }
 
 /** Inline variant (no paragraph margins) for question options and short texts. */
-export function InlineMd({ children, inherit }: { children: string; inherit?: boolean }) {
-  return <Markdown className={cx('[&_p]:my-0', inherit ? '[color:inherit] [font-size:inherit] [line-height:inherit]' : 'leading-6')}>{children}</Markdown>;
+export function InlineMd({ children, inherit, className }: { children: string; inherit?: boolean; className?: string }) {
+  return <Markdown className={cx('[&_p]:my-0', inherit ? '[color:inherit] [font-size:inherit] [line-height:inherit]' : 'leading-6', className)}>{children}</Markdown>;
 }

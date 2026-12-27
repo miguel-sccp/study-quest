@@ -1,8 +1,10 @@
-import { blankTemplateToMarkdown, latexToReadable, normalizeBlankTemplate, repairLatexEscapes, tidyMath } from './mathText';
+import { blankTemplateToMarkdown, healLatexControls, latexToReadable, normalizeBlankTemplate, repairLatexEscapes, tidyMath } from './mathText';
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
+import { hasKeyword } from '../engine/answerText';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
+import { essentialsFor, missingTopics, moneyBeforeReal, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -22,7 +24,7 @@ export interface LessonGenContext {
   existingConcepts: Concept[];
   level?: 'beginner' | 'basic' | 'intermediate' | 'advanced' | 'expert';
   /** Trilha montada a partir de matéria e tema, sem material: a IA ensina com o próprio conhecimento. */
-  topic?: { subject: string; goal: string; focus?: string };
+  topic?: { subject: string; goal: string; focus?: string; /** Nomes, fatos e ideias que a lição tem que citar (planejados no sumário). */ must?: string[] };
 }
 
 const SECTION_KINDS = ['intro', 'explanation', 'example', 'analogy', 'curiosity', 'tip', 'common_mistake', 'summary', 'formula', 'worked_example', 'check'] as const;
@@ -46,6 +48,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
           'Toda fórmula importante do tema vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
           'Não há material do estudante: ensine com conteúdo correto e consolidado, como nos bons livros didáticos (BNCC, ENEM e vestibulares quando fizer sentido). Fique no objetivo da lição.',
           'Nunca invente dados, datas, nomes ou números de que não tenha certeza. Confira cada conta antes de escrever. Não use "external" nem "page".',
+          'Em História, Geografia, Filosofia, Sociologia e Atualidades: cite os personagens, fatos e conceitos centrais que todo livro didático traz sobre o assunto, em ordem, ligando causa e consequência. Só escreva porcentagem, quantidade ou data exata se for um dado muito conhecido; na dúvida, explique sem o número. Use a moeda da época (o real só existe desde julho de 1994). Perda de poder de compra não é igual à inflação: com inflação de 50%, perde-se um terço.',
         ]
       : [
           'Toda fórmula do material vira uma seção "formula": a fórmula em LaTeX, o significado de cada símbolo e quando usar. Depois dela, um "worked_example" que aplica a fórmula passo a passo, com números.',
@@ -56,6 +59,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
     'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
+    'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
@@ -65,7 +69,7 @@ UNIDADE: ${ctx.unitTitle}
 LIÇÃO: ${ctx.lesson.title}
 ${ctx.topic
     ? `MATÉRIA: ${ctx.topic.subject}
-OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}
+OBJETIVO DA LIÇÃO: ${ctx.topic.goal || ctx.lesson.title}${ctx.topic.focus ? `\nFOCO DO ESTUDANTE: ${ctx.topic.focus}` : ''}${mustCover(ctx).all.length ? `\nNÃO PODE FALTAR (explique cada um): ${mustCover(ctx).all.join('; ')}` : ''}
 (Sem material do estudante: explique o tema do zero.)`
     : `
 MATERIAL (marcadores [p. N] indicam a página):
@@ -93,10 +97,10 @@ Questões: de 6 a 10, variando os tipos. Para cada conceito importante, crie 2 q
 Campos por tipo:
 - multiple_choice: "options": ["...", "..."] (3 a 5), "correct": [índice a partir de 0], "optionFeedback": ["por que cada opção está certa/errada"]
 - true_false: "answer": true|false
-- fill_blank: "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
-- short_answer: "accepted": ["resposta", "variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
+- fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]]. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
+- short_answer: "accepted": ["resposta curta (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
 - numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
-- ordering: "items": ["passo 1", "passo 2", "..."] (na ordem correta)
+- ordering: "orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
 - find_error: "steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"
 - essay: "modelAnswer": "resposta modelo", "rubric": ["critério 1", "critério 2"]`;
@@ -104,6 +108,14 @@ Campos por tipo:
     ? `\n\nATENÇÃO: a tentativa anterior foi recusada por estes problemas: ${opts.retryProblems.join('; ')}. Gere a lição completa de novo, corrigindo isso.`
     : '';
   return { system, messages: [{ role: 'user', content: user + retry }], maxTokens: compact ? 3500 : 7000, temperature: retry ? 0.3 : 0.4, json: true };
+}
+
+/** O que a lição tem que citar: a lista do app para o assunto e o que foi planejado no sumário. */
+function mustCover(ctx: LessonGenContext): { fixed: string[]; planned: string[]; all: string[] } {
+  if (!ctx.topic) return { fixed: [], planned: [], all: [] };
+  const fixed = essentialsFor(ctx.trackTitle + ' ' + ctx.unitTitle, `${ctx.lesson.title} ${ctx.topic.goal}`);
+  const planned = ctx.topic.must ?? [];
+  return { fixed, planned, all: [...new Set([...fixed.map((x) => x.split('|')[0]!), ...planned])] };
 }
 
 export interface GeneratedLesson {
@@ -126,7 +138,7 @@ export function extractJson(text: string): unknown {
   if (start < 0 || end <= start) throw new Error('JSON não encontrado na resposta.');
   const json = body.slice(start, end + 1);
   try {
-    return JSON.parse(json);
+    return healLatexControls(JSON.parse(json) as unknown);
   } catch {
     return JSON.parse(repairLatexEscapes(json));
   }
@@ -180,8 +192,9 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     return { formula, variables };
   }
   if (kind === 'worked_example') {
-    const steps = strs(s['steps'], 1200).slice(0, 8);
-    return steps.length >= 2 ? { steps } : null;
+    const steps = proses(s['steps'], 1200).slice(0, 8);
+    // Exemplo resolvido com conta errada ensina errado: sai da lição.
+    return steps.length >= 2 && !wrongSums(steps.join('\n')).length ? { steps } : null;
   }
   if (kind === 'check') {
     const c = isObj(s['check']) ? s['check'] : s;
@@ -242,12 +255,13 @@ export function lessonQualityProblems(sections: LessonSection[], questions: Ques
   return p;
 }
 
-export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: { compact?: boolean } = {}): GeneratedLesson {
+export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: { compact?: boolean; /** Última tentativa: aceita a lição mesmo sem tudo que era para citar. */ lenient?: boolean } = {}): GeneratedLesson {
   if (!isObj(raw)) throw new Error('A resposta não é um objeto JSON.');
   const pages = new Set(ctx.pages);
-  const ref = (p: unknown, excerpt?: string): SourceRef[] => {
+  // Só cita a página quando o trecho tem a ver com o que está nela.
+  const ref = (p: unknown, body: string, excerpt?: string): SourceRef[] => {
     const n = int(p);
-    if (!ctx.materialId || n == null || !pages.has(n)) return [];
+    if (!ctx.materialId || n == null || !pages.has(n) || !supportedByPage(body, ctx.sourceText, n)) return [];
     return [{ materialId: ctx.materialId, page: n, ...(excerpt ? { excerpt: excerpt.slice(0, 200) } : {}) }];
   };
 
@@ -259,10 +273,21 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number])) continue;
     const extra = interactiveFields(kind, s);
     if (extra === null || (!extra && body.length < 10)) continue;
-    const external = !ctx.topic && (s['external'] === true || kind === 'curiosity' && s['external'] !== false && !ref(s['page']).length);
-    sections.push({ kind, title: tidyMath(str(s['title'], 120)).replace(/\s*\n+\s*/g, ' ') || undefined, body, external, sourceRefs: ref(s['page']), ...(extra || {}) });
+    const refs = ref(s['page'], body);
+    const cited = int(s['page']) != null && pages.has(int(s['page'])!);
+    // Citou a página, mas o que diz não está nela: aparece como complemento, e não como "Fonte: material".
+    const external = !ctx.topic && (s['external'] === true || (kind === 'curiosity' && s['external'] !== false && !refs.length) || (cited && !refs.length));
+    sections.push({ kind, title: tidyMath(str(s['title'], 120)).replace(/\s*\n+\s*/g, ' ') || undefined, body, external, sourceRefs: refs, ...(extra || {}) });
   }
   dropWeakSections(sections);
+  if (opts.lenient) {
+    // Segunda tentativa: tira só os pedaços errados, para o aluno não ficar sem a lição.
+    const wrong = (s: LessonSection) => {
+      const text = `${s.body}\n${s.check?.explanation ?? ''}`;
+      return (s.kind !== 'common_mistake' && wrongSums(s.body).length > 0) || (!!ctx.topic && (moneyBeforeReal(text).length > 0 || wrongInflationLoss(text).length > 0));
+    };
+    sections.splice(0, sections.length, ...sections.filter((s) => !wrong(s)));
+  }
   if (!sections.some((s) => s.kind === 'explanation' || s.kind === 'intro')) throw new LessonQualityError(['a lição não tem explicação']);
 
   // Concepts: reuse existing ones by normalized name.
@@ -280,7 +305,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
       const kind = CONCEPT_KINDS.includes(c['kind'] as (typeof CONCEPT_KINDS)[number]) ? (c['kind'] as Concept['kind']) : 'concept';
       const unitId = ctx.lesson.unitId;
       const trackId = ctx.trackId;
-      concept = { id: newId('cpt_'), trackId, unitId, name, definition, kind, sourceRefs: ref(c['page']) };
+      concept = { id: newId('cpt_'), trackId, unitId, name, definition, kind, sourceRefs: ref(c['page'], `${name} ${definition}`) };
       byName.set(key, concept);
       newConcepts.push(concept);
     }
@@ -295,7 +320,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
       const conceptName = isObj(q) ? str(q['concept'], 80) : '';
       const concept = conceptName ? byName.get(normalizeText(conceptName)) : undefined;
       const ids = concept ? [concept.id] : [...conceptIds].slice(0, 1);
-      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page']) : [] });
+      const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [] });
       questions.push(built);
     } catch (e) {
       rejected.push({ index, reason: (e as Error).message });
@@ -303,8 +328,61 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
   const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
+  const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => `${q.prompt} ${q.explanation}`)].join('\n');
+  const must = mustCover(ctx);
+  if (!opts.lenient) {
+    const missing = missingTopics(full, must.fixed, must.planned);
+    if (missing.length) problems.push(`faltou explicar: ${missing.join(', ')}`);
+  }
+  if (ctx.topic && !opts.lenient) {
+    const money = moneyBeforeReal(full);
+    if (money.length) problems.push(`usou R$ numa época em que o real não existia ("${money[0]}")`);
+    const loss = wrongInflationLoss(full);
+    if (loss.length) problems.push(`a perda do poder de compra não bate com a inflação ("${loss[0]}")`);
+  }
+  const sums = sections.flatMap((s) => (s.kind === 'common_mistake' || s.kind === 'source_text' ? [] : wrongSums(s.body)));
+  if (sums.length) problems.push(`conta errada na lição (${sums[0]})`);
   if (problems.length) throw new LessonQualityError(problems);
   return { sections, newConcepts, conceptIds: [...conceptIds], questions, rejected };
+}
+
+/** Explicação de verdade da questão. As antigas sem explicação guardavam "Resposta: X", que não explica nada. */
+export function explanationOf(q: Question): string {
+  return q.explanation.trim() === `Resposta: ${expectedAnswerText(q)}`.trim() ? '' : q.explanation;
+}
+
+/** Causas, fatores e características acontecem juntos: não têm primeira nem segunda. */
+const UNORDERED = /\b(?:causas?|fator(?:es)?|motivos?|raz(?:ão|ões)|caracter[ií]sticas?|consequ[êe]ncias?|exemplos?|import[âa]ncia|elementos?)\b/i;
+
+/**
+ * Instrução de uma questão "Complete". A IA às vezes repete nela a frase inteira, até com o {{0}}:
+ * a frase já aparece embaixo, com a caixa para escrever, então a instrução repetida sai.
+ */
+export function blankPrompt(prompt: string, template: string): string {
+  const words = (s: string) => new Set(normalizeText(s.replace(/\{\{\s*\d+\s*\}\}|_{2,}/g, ' ')).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
+  // Partes separadas por ":" ou quebra de linha: fica só o que não é a frase da lacuna.
+  const kept = prompt
+    .split(/\n+|(?<=:)\s+/)
+    .filter((part) => !/\{\{\s*\d+\s*\}\}|_{3,}/.test(part))
+    .join(' ')
+    .trim();
+  const a = words(kept);
+  const b = words(template);
+  const same = [...a].filter((w) => b.has(w)).length;
+  if (!kept || (a.size >= 3 && same / a.size >= 0.8 && same / Math.max(1, b.size) >= 0.6)) return '';
+  return kept;
+}
+
+/**
+ * Questão que ainda vale mostrar. As de ordenar criadas pela IA antes de 27/12/2026 não provam que a
+ * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino.
+ */
+export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy);
+
+/** Tira as questões não confiáveis, sem nunca deixar a lista vazia. */
+export function reliableQuestions(qs: Question[]): Question[] {
+  const ok = qs.filter(isReliableQuestion);
+  return ok.length ? ok : qs;
 }
 
 /**
@@ -315,7 +393,8 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
   if (!isObj(q)) throw new Error('questão não é um objeto');
   const type = q['type'] as Question['type'];
   if (!QUESTION_TYPES.includes(type as (typeof QUESTION_TYPES)[number])) throw new Error(`tipo desconhecido: ${String(type)}`);
-  const prompt = prose(q['prompt'], 2000);
+  const rawPrompt = prose(q['prompt'], 2000);
+  const prompt = type === 'fill_blank' ? blankPrompt(rawPrompt, str(q['template'], 2000)) : rawPrompt;
   if (prompt.length < 5 && type !== 'fill_blank') throw new Error('enunciado vazio');
   const d = int(q['difficulty']);
   const common = {
@@ -366,10 +445,10 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       break;
     }
     case 'short_answer': {
-      const accepted = strs(q['accepted'], 200);
+      const accepted = typeableAnswers(strs(q['accepted'], 200));
       if (!accepted.length) throw new Error('resposta curta sem respostas aceitas');
-      const kw = strs(q['keywords'], 60);
-      if (kw.some((k) => !normalizeText(accepted[0]!).includes(normalizeText(k)))) throw new Error('palavra-chave obrigatória ausente da resposta aceita');
+      const kw = typeableAnswers(strs(q['keywords'], 60)).filter((k) => !/[\\$]/.test(k));
+      if (kw.some((k) => !hasKeyword(accepted[0]!, k))) throw new Error('palavra-chave obrigatória ausente da resposta aceita');
       out = { ...common, type, accepted, ...(kw.length ? { requiredKeywords: kw } : {}) };
       ideal = { type, text: accepted[0]! };
       break;
@@ -387,7 +466,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       const items = strs(q['items']);
       if (items.length < 3 || items.length > 8) throw new Error('ordenação precisa de 3 a 8 itens');
       if (new Set(items.map((i) => normalizeText(i))).size !== items.length) throw new Error('itens repetidos');
-      out = { ...common, type, items: items.map((text, i) => ({ id: `s${i + 1}`, text })) };
+      const orderBy = q['orderBy'] === 'time' || q['orderBy'] === 'size' ? q['orderBy'] : null;
+      const keys = (Array.isArray(q['keys']) ? q['keys'] : []).map((k) => (typeof k === 'number' ? k : typeof k === 'string' && /^-?\d+(?:[.,]\d+)?$/.test(k.trim()) ? Number(k.trim().replace(',', '.')) : Number.NaN));
+      if (!orderBy || keys.length !== items.length || keys.some((k) => !Number.isFinite(k))) throw new Error('ordenação sem ano ou valor para provar a ordem');
+      if (keys.some((k, i) => i > 0 && k <= keys[i - 1]!)) throw new Error('ordenação sem ordem única');
+      if (UNORDERED.test(prompt)) throw new Error('pede para ordenar coisas que não têm ordem');
+      out = { ...common, type, orderBy, items: items.map((text, i) => ({ id: `s${i + 1}`, text })) };
       ideal = { type, itemIds: out.items.map((i) => i.id) };
       break;
     }
@@ -419,7 +503,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
       break;
     }
   }
-  if (!out.explanation) out.explanation = `Resposta: ${expectedAnswerText(out)}`;
+  // Conta errada na explicação ou na resolução: o gabarito não é confiável. Em "ache o erro" e em
+  // afirmação falsa a conta errada pode ser justamente o assunto.
+  if (type !== 'find_error' && !(out.type === 'true_false' && !out.answer)) {
+    const sums = wrongSums(`${out.explanation}\n${out.type === 'numeric' ? (out.solution ?? '') : ''}`);
+    if (sums.length) throw new Error(`conta errada na explicação: ${sums[0]}`);
+  }
   if (ideal && !grade(out, ideal).correct) throw new Error('a resposta declarada não é aceita pela correção');
   return out;
 }
@@ -432,7 +521,21 @@ export function applyGeneratedLesson(lesson: Lesson, g: GeneratedLesson): Lesson
 
 // ── Tutor ────────────────────────────────────────────────────────────────────
 
-export function buildTutorRequest(opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; followUp?: string }): AiRequest {
+/** Uma ida e volta com o tutor: a pergunta do aluno (sem valor na primeira explicação) e a resposta. */
+export interface TutorTurn {
+  q?: string;
+  a: string;
+}
+
+/** Turnos anteriores que vão junto: o bastante para dar sequência sem gastar a cota à toa. */
+const TUTOR_HISTORY = 4;
+
+/**
+ * Tutor. Sem `followUp`, explica o erro. Com `followUp`, a conversa vai como conversa de verdade (cada
+ * fala numa mensagem) e a instrução passa a ser responder à pergunta. Antes tudo ia num texto só, cortado
+ * em 600 caracteres: a explicação anterior enchia o espaço, a pergunta nova ficava de fora e a IA repetia a explicação.
+ */
+export function buildTutorRequest(opts: { q: Question; given: string; feedback: string[]; sourceExcerpt?: string; history?: TutorTurn[]; followUp?: string }): AiRequest {
   const { q } = opts;
   const statement = q.type === 'fill_blank' ? `${q.prompt}\n${blankTemplateToMarkdown(q.template, q.blanks.length, '____')}` : q.prompt;
   const content = `QUESTÃO:
@@ -443,14 +546,35 @@ RESPOSTA DO ESTUDANTE: ${opts.given || '(em branco)'}
 RESPOSTA ESPERADA: ${expectedAnswerText(q)}
 ${q.explanation ? 'EXPLICAÇÃO CADASTRADA: ' + q.explanation : ''}
 ${opts.feedback.length ? 'OBSERVAÇÕES DA CORREÇÃO: ' + opts.feedback.join(' ') : ''}
-${opts.sourceExcerpt ? `\nTRECHO DO MATERIAL:\n"""\n${opts.sourceExcerpt.slice(0, 3000)}\n"""` : ''}
-${opts.followUp ? `\nPERGUNTA DO ESTUDANTE: ${opts.followUp.slice(0, 600)}` : ''}`;
+${opts.sourceExcerpt ? `\nTRECHO DO MATERIAL:\n"""\n${opts.sourceExcerpt.slice(0, 3000)}\n"""` : ''}`.trim();
+  const style = 'Escreva em português do Brasil. Markdown simples, sem HTML; toda conta entre $...$ (nunca use \\[ \\] nem \\( \\)).';
+  const followUp = opts.followUp?.trim().slice(0, 600);
+  if (!followUp) {
+    return {
+      system:
+        'Você é um tutor paciente. Explique em até 180 palavras por que a resposta do estudante não está correta, qual é o raciocínio esperado (passo a passo, se houver cálculo) e uma dica para lembrar. Não basta dizer qual é a resposta certa: mostre como chegar nela e onde o estudante provavelmente se enganou. ' +
+        `${opts.sourceExcerpt ? 'Baseie-se no trecho do material; se precisar ir além dele, diga isso.' : 'Não há material: não cite página, livro ou "o material".'} Não repita o enunciado. ${style}`,
+      messages: [{ role: 'user', content }],
+      maxTokens: 1500,
+      temperature: 0.3,
+    };
+  }
+  const history = (opts.history ?? []).slice(-TUTOR_HISTORY);
+  const messages: AiRequest['messages'] = [{ role: 'user', content: `${content}\n\n${history.length ? 'Explique o meu erro.' : `Minha pergunta: ${followUp}`}` }];
+  history.forEach((turn, i) => {
+    // A primeira explicação responde à mensagem de abertura; as seguintes têm a pergunta do aluno antes.
+    if (i > 0) messages.push({ role: 'user', content: (turn.q ?? 'Explique de novo.').slice(0, 600) });
+    messages.push({ role: 'assistant', content: turn.a.slice(0, 1500) });
+  });
+  if (history.length) messages.push({ role: 'user', content: `Minha pergunta agora: ${followUp}` });
   return {
     system:
-      'Você é um tutor paciente. Explique em português do Brasil, em até 180 palavras, por que a resposta do estudante não está correta, qual é o raciocínio esperado (passo a passo, se houver cálculo) e uma dica para lembrar. Baseie-se no material; se precisar ir além dele, diga isso. Não repita o enunciado. Markdown simples, sem HTML, $...$ para matemática.',
-    messages: [{ role: 'user', content }],
-    maxTokens: 700,
-    temperature: 0.3,
+      'Você é um tutor paciente conversando com um estudante sobre uma questão que ele errou. Responda à ÚLTIMA pergunta dele, logo na primeira frase, em até 200 palavras. ' +
+      'Se ele pedir outro jeito de resolver (por exemplo, por Bhaskara, por fatoração ou com um desenho), resolva a questão por esse jeito, com todas as contas. Se pedir um exemplo, dê um exemplo novo. ' +
+      `Não repita a explicação que já foi dada: ele já leu e continua com dúvida. Se a pergunta não for sobre a matéria, diga isso com gentileza e volte para a questão. ${style}`,
+    messages,
+    maxTokens: 1800,
+    temperature: 0.4,
   };
 }
 

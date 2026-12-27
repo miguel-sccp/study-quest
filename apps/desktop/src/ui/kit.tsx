@@ -87,6 +87,9 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', t, className)}>{children}</span>;
 }
 
+/** Tem janela aberta por cima? A de ferramentas fica montada e escondida (`hidden`), e essa não conta. */
+export const dialogOpen = () => Array.from(document.querySelectorAll<HTMLElement>('[role=dialog]')).some((d) => !d.hidden);
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     if (!open) return;
@@ -181,9 +184,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:top-5" aria-live="polite">
+      {/* Abaixo da barra do topo, e sem segurar o toque: o aviso não cobre os botões da lição. */}
+      <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.25rem)] z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
+          <div key={t.id} className={cx('animate-fade-up rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
             t.tone === 'danger' ? 'border-danger-500/30 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/30 text-xp-400' : t.tone === 'info' ? 'border-info-400/30 text-info-400' : 'border-brand-500/30 text-brand-300')}>
             {t.text}
           </div>

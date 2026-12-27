@@ -24,6 +24,14 @@ export interface SessionEntry {
   retry: boolean;
 }
 
+export interface PracticeSnapshot {
+  ids: string[];
+  entries: SessionEntry[];
+  retryQueue: { key: string; failedQuestionId: string; notBefore: number }[];
+  target: number;
+  current: { id: string; retry: boolean } | null;
+}
+
 export class PracticeSession {
   readonly goal: number;
   readonly maxRetries: number;
@@ -85,6 +93,30 @@ export class PracticeSession {
       return q;
     }
     return null;
+  }
+
+  /** Onde a sessão parou, para continuar depois de sair ou recarregar a página. */
+  snapshot(): PracticeSnapshot {
+    return { ids: this.pool.map((q) => q.id), entries: [...this.entries], retryQueue: [...this.retryQueue], target: this.targetDifficulty, current: this.current };
+  }
+
+  /** Volta ao ponto guardado. Falso (e nada muda) se as questões não são mais as mesmas. */
+  restore(s: PracticeSnapshot): Question | null {
+    if (!s?.current || !Array.isArray(s.ids) || !Array.isArray(s.entries)) return null;
+    const mine = new Set(this.pool.map((q) => q.id));
+    if (s.ids.length !== mine.size || s.ids.some((id) => !mine.has(id))) return null;
+    const q = this.pool.find((x) => x.id === s.current!.id);
+    if (!q) return null;
+    this.entries.length = 0;
+    this.asked.clear();
+    for (const e of s.entries) {
+      this.entries.push(e);
+      this.asked.add(e.questionId);
+    }
+    this.retryQueue = [...(s.retryQueue ?? [])];
+    this.targetDifficulty = s.target;
+    this.current = s.current;
+    return q;
   }
 
   /**

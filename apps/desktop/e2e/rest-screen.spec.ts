@@ -12,6 +12,9 @@ test('tela de descanso abre parado e fecha ao tocar ou apertar tecla', async ({ 
   await page.goto('/');
   await page.getByPlaceholder('Seu nome ou apelido').fill('Ana');
   await page.getByRole('button', { name: 'Começar' }).click();
+  // Espera a tela de início e a gravação do perfil (~50 ms depois) antes de recarregar.
+  await expect(page.locator('aside')).toBeVisible();
+  await page.waitForTimeout(300);
   await page.evaluate(() => localStorage.setItem('sq-descanso-ms', '1500'));
   await page.goto('#/biblioteca');
   await page.reload();

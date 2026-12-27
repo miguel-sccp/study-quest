@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { StudyService, studiedDays } from '@sq/core';
 import { memoryRepo, sampleTree } from '../../../../packages/core/test/helpers';
 import { computeInsights } from './insights';
 
@@ -23,5 +24,18 @@ describe('computeInsights', () => {
     expect(d.tracks[0]).toMatchObject({ trackId: tree.track.id, answered: 7, correct: 3 });
     expect(d.weakest?.trackId).toBe(tree.track.id);
     expect(d.concepts).toMatchObject({ mastered: 1, due: 1 });
+  });
+
+  it('dias com estudo: a mesma conta em todas as telas (menos de 1 minuto não é dia de estudo)', async () => {
+    const { repo } = await memoryRepo();
+    const tree = await sampleTree(repo);
+    const s = await repo.startSession(tree.track.id, null);
+    await repo.updateSession(s.id, 40_000, true);
+    const now = new Date();
+    expect((await computeInsights(repo, now)).activeDays).toBe(0);
+    expect(studiedDays((await new StudyService(repo).stats(30)).minutesByDay).size).toBe(0);
+    await repo.updateSession(s.id, 60_000, true);
+    expect((await computeInsights(repo, now)).activeDays).toBe(1);
+    expect(studiedDays((await new StudyService(repo).stats(30)).minutesByDay).size).toBe(1);
   });
 });

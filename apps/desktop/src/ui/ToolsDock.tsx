@@ -51,7 +51,7 @@ export function ToolsDock({ titles = [], bodies = [], lessonTitle = '', blocked 
               return (
                 <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => pick(id)}
                   className={cx('inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium', tool === id ? 'bg-brand-500/15 text-brand-500' : 'text-ink-300 hover:bg-ink-800')}>
-                  <Icon className="size-4" /> {t(TOOL_NAMES[id])}
+                  <Icon className="size-4" /> <span className="inline-block first-letter:uppercase">{t(TOOL_NAMES[id])}</span>
                 </button>
               );
             })}

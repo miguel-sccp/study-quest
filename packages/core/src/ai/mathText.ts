@@ -66,12 +66,112 @@ export function repairLatexEscapes(json: string): string {
   return out;
 }
 
+/**
+ * JSON válido, mas com LaTeX sem a barra dupla: "\frac" vira um caractere invisível + "rac" ao ler.
+ * Aqui esses caracteres voltam a ser a barra e a letra. Quebras de linha e tabulações de verdade ficam.
+ */
+export function healLatexControls<T>(value: T): T {
+  if (typeof value === 'string') return healString(value) as T;
+  if (Array.isArray(value)) return value.map(healLatexControls) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, healLatexControls(v)])) as T;
+  return value;
+}
+
+const TAB_COMMANDS = /\t(?=(?:ext(?:bf|it|rm)?|imes|heta|au|anh?|frac|riangle|ilde|op)(?![a-zA-Z]))/g;
+const CR_COMMANDS = /\r(?=(?:ightarrow|ight|ho|angle|ceil|floor)(?![a-zA-Z]))/g;
+const LF_COMMANDS = /\n(?=(?:eq|leq|geq|abla|otin|ewline)(?![a-zA-Z]))/g;
+
+function healString(s: string): string {
+  if (!/[\u0008\f\t\r\n]/.test(s)) return s;
+  return s
+    .replace(/\f(?=[a-zA-Z])/g, '\\f')
+    .replace(/\u0008(?=[a-zA-Z])/g, '\\b')
+    .replace(TAB_COMMANDS, '\\t')
+    .replace(CR_COMMANDS, '\\r')
+    .replace(LF_COMMANDS, '\\n');
+}
+
 const looksLikeMath = (s: string) => /\\[a-zA-Z]+|\^|_\{|\\[{}]/.test(s) && !/;|=>|\b(def|print|return|function|const|let|var)\b/.test(s);
+
+/** Comandos que só existem em conta: fora de $...$, são fórmula que a IA esqueceu de marcar. */
+const BARE_COMMAND =
+  /\\(?:[dt]?frac|sqrt|cdot|times|div|pm|leq?|geq?|neq?|approx|equiv|infty|pi|alpha|beta|gamma|delta|Delta|theta|lambda|mu|sigma|omega|rho|vec|overline|mathrm|mathbf|mathbb|text|left|right|rightarrow|Rightarrow|to|sum|int|log|ln|sin|cos|tan|sen|circ|degree)(?![a-zA-Z])/;
+
+/** Código e fórmulas já marcadas: pedaços do texto que não mudam. */
+const PROTECTED = new RegExp(
+  [
+    '```[\\s\\S]*?(?:```|$)',
+    '(?<!`)`[^`\\n]+`(?!`)',
+    '(?<!\\\\)\\$\\$[\\s\\S]+?(?<!\\\\)\\$\\$',
+    '(?<!\\\\)\\$(?!\\s?\\$)(?:\\\\.|[^$\\\\\\n]|\\n(?!\\n))+?(?<!\\\\)\\$',
+  ].join('|'),
+  'g',
+);
+
+function mapPlainText(s: string, fn: (text: string) => string): string {
+  let out = '';
+  let pos = 0;
+  for (const m of s.matchAll(PROTECTED)) {
+    out += fn(s.slice(pos, m.index)) + m[0];
+    pos = m.index! + m[0].length;
+  }
+  return out + fn(s.slice(pos));
+}
+
+const OPERATOR = /^[=+\-−*/·×<>≤≥≈≠]+$/;
+const isSpace = (p: string) => /^\s+$/.test(p);
+/** Número, letra sozinha (menos "a", "e", "o", que são palavras) ou sinal: pode fazer parte da conta ao lado. */
+const isMathToken = (p: string) => OPERATOR.test(p) || /^[-−+(]?\d[\d.,]*\)?$/.test(p) || /^[-−+(]?[b-df-np-zB-DF-NP-Z](?:_\w|\^\w|[²³])?\)?$/.test(p);
+/** Divide em palavras sem quebrar dentro de chaves ("\text{ m s}"). */
+const WORDS = /(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s{}])+|\s+|[{}]/g;
+
+/** "\frac{3}{3+5} = 0,375" solto no texto vira $\frac{3}{3+5} = 0,375$. As palavras em volta ficam de fora. */
+function wrapBareLatex(text: string): string {
+  if (!BARE_COMMAND.test(text)) return text;
+  return text.split('\n').map(wrapLine).join('\n');
+}
+
+function wrapLine(line: string): string {
+  if (!BARE_COMMAND.test(line)) return line;
+  const parts = line.match(WORDS) ?? [line];
+  const math = parts.map((p) => BARE_COMMAND.test(p));
+  const seeds = math.map((on, i) => (on ? i : -1)).filter((i) => i >= 0);
+  for (const seed of seeds) {
+    for (const d of [-1, 1]) {
+      // Só estende se houver um sinal de operação no caminho, para não engolir números e palavras da frase.
+      let last = seed;
+      let operator = OPERATOR.test(parts[seed]!) || /^\\(?:times|cdot|div|pm|leq?|geq?|neq?|approx|equiv|rightarrow|Rightarrow|to)$/.test(parts[seed]!);
+      let j = seed + d;
+      while (j >= 0 && j < parts.length && (isSpace(parts[j]!) || isMathToken(parts[j]!) || math[j])) {
+        if (OPERATOR.test(parts[j]!)) operator = true;
+        if (!isSpace(parts[j]!)) last = j;
+        j += d;
+      }
+      if (operator) for (let k = Math.min(seed, last); k <= Math.max(seed, last); k++) math[k] = true;
+    }
+  }
+  let out = '';
+  let i = 0;
+  while (i < parts.length) {
+    if (!math[i]) {
+      out += parts[i++];
+      continue;
+    }
+    let run = '';
+    while (i < parts.length && math[i]) run += parts[i++];
+    const end = /[.,;:!?]*$/.exec(run)![0];
+    const body = run.slice(0, run.length - end.length);
+    // Parêntese aberto na frase e fechado depois: fica fora da fórmula.
+    const open = body.startsWith('(') && !body.includes(')') ? '(' : '';
+    out += `${open}$${body.slice(open.length)}$${end}`;
+  }
+  return out;
+}
 
 /** Coloca as contas no formato do app. Só para textos mostrados ao aluno, nunca para respostas corrigidas. */
 export function tidyMath(text: string): string {
   if (!text) return text;
-  let s = text;
+  let s = healString(text);
   // Bloco de código marcado como fórmula, ou bloco sem linguagem que só tem uma fórmula.
   s = s.replace(/```[ \t]*(latex|tex|math|katex)?[ \t]*\n?([\s\S]*?)```/gi, (all, lang: string | undefined, body: string) => {
     const b = body.trim().replace(/^\$+|\$+$/g, '').trim();
@@ -82,10 +182,17 @@ export function tidyMath(text: string): string {
   // \[ ... \] e \( ... \) viram $$...$$ e $...$.
   s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, b: string) => `\n$$\n${b.trim()}\n$$\n`);
   s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, b: string) => `$${b.trim()}$`);
+  // Linha que é só "[ ax^{2}+bx+c=0 ]": fórmula que perdeu as barras no caminho.
+  s = s.replace(/^[ \t]*\[\s+([^[\]\n]+?)\s+\]([.,;]?)[ \t]*$/gm, (all, b: string) => (looksLikeMath(b) ? `\n$$\n${b.trim()}\n$$\n` : all));
   // Fórmula entre crases (`x^2`, `\frac{a}{b}`) vira fórmula de verdade.
   s = s.replace(/(?<!`)`([^`\n]{1,200})`(?!`)/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim().replace(/^\$+|\$+$/g, '')}$` : all));
-  // Dinheiro: "R$ 10" não pode abrir uma fórmula.
-  s = s.replace(/R\$(?=\s?\d)/g, 'R\\$');
+  // No meio da frase, só quando dentro dos colchetes tem comando de fórmula mesmo ("é [ ax^{2}+bx=0 ] e").
+  s = mapPlainText(s, (plain) => plain.replace(/(?<![\w\]])\[ ([^[\]\n]*(?:[\^_]\{|\\[a-zA-Z]+)[^[\]\n]*?)([.,;]?) \](?!\()/g, (all, b: string) => (looksLikeMath(b) ? `$${b.trim()}$` : all)));
+  // Dinheiro: "R$ 10" não pode abrir uma fórmula (e dentro de código fica como está).
+  s = s.replace(/```[\s\S]*?(?:```|$)|(?<!`)`[^`\n]+`(?!`)|R\$(?=\s?\d)/g, (m) => (m === 'R$' ? 'R\\$' : m));
+  s = mapPlainText(s, (plain) => wrapBareLatex(plain));
+  // Espaço fino do LaTeX fora da fórmula ("942\,cm³") vira espaço, não vírgula.
+  s = mapPlainText(s, (plain) => plain.replace(/(?<!\\)\\[,;:!](?=\S)/g, '\u202f'));
   return s.replace(/\n{3,}/g, '\n\n').trim();
 }
 

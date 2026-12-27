@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FileText, Lightbulb, XCircle, Zap } from 'lucide-react';
-import { expectedAnswerText, PracticeSession, type Answer, type Attempt, type ConceptState, type GradeResult, type Question } from '@sq/core';
+import { expectedAnswerText, explanationOf, PracticeSession, type Answer, type Attempt, type ConceptState, type GradeResult, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { QuestionInput, TYPE_LABEL } from './questions';
-import { Markdown } from './Markdown';
+import { InlineMd, Markdown } from './Markdown';
 import { Badge, Button, Progress, cx } from './kit';
 import { TutorButton } from './Tutor';
 import { NoCopy } from './NoCopy';
 import { ReportQuestionButton } from './ReportQuestion';
 import type { ReportTarget } from '../lib/questionReport';
+import type { QuizResume } from '../lib/lessonResume';
 import { coreText } from '../lib/coreText';
 import { t } from '../lib/i18n';
 
@@ -32,6 +33,8 @@ export function QuizRunner({
   onFinish,
   header,
   tools,
+  resume,
+  onProgress,
 }: {
   pool: Question[];
   concepts: Map<string, ConceptState>;
@@ -42,25 +45,45 @@ export function QuizRunner({
   header?: React.ReactNode;
   /** Botão de ferramentas (calculadora, terminal...) que abre por cima, sem sair da questão. */
   tools?: React.ReactNode;
+  /** Onde parou da última vez, e o aviso a cada mudança para guardar (lição e desafio). */
+  resume?: QuizResume | null;
+  onProgress?: (r: QuizResume) => void;
 }) {
   const { study, repo } = useApp();
   const session = useMemo(() => new PracticeSession(pool, concepts, { goal }), [pool, concepts, goal]);
-  const [q, setQ] = useState<Question | null>(() => session.next());
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [phase, setPhase] = useState<'answer' | 'self' | 'feedback'>('answer');
-  const [result, setResult] = useState<GradeResult | null>(null);
-  const [tries, setTries] = useState(0);
-  const [hints, setHints] = useState(0);
-  const [xp, setXp] = useState(0);
+  // Volta para a questão em que parou; se as questões mudaram (lição refeita), começa do zero.
+  const [start] = useState(() => {
+    const back = resume ? session.restore(resume.session) : null;
+    return { q: back ?? session.next(), from: back ? resume! : null };
+  });
+  const from = start.from;
+  const [q, setQ] = useState<Question | null>(start.q);
+  const [answer, setAnswer] = useState<Answer | null>(from?.last?.answer ?? null);
+  const [initial, setInitial] = useState<Answer | null>(from?.last?.answer ?? null);
+  const [phase, setPhase] = useState<'answer' | 'self' | 'feedback'>(from?.last ? 'feedback' : 'answer');
+  const [result, setResult] = useState<GradeResult | null>(from?.last?.result ?? null);
+  const [tries, setTries] = useState(from?.tries ?? 0);
+  const [hints, setHints] = useState(from?.hints ?? 0);
+  const [xp, setXp] = useState(from?.xp ?? 0);
   const [gainedFlash, setGainedFlash] = useState(0);
   const [busy, setBusy] = useState(false);
   const [inputKey, setInputKey] = useState(0);
-  const stats = useRef({ answered: 0, correct: 0, proficient: 0, wrong: new Set<string>() });
+  const stats = useRef({ answered: from?.answered ?? 0, correct: from?.correct ?? 0, proficient: from?.proficient ?? 0, wrong: new Set<string>(from?.wrong ?? []) });
   const started = useRef(Date.now());
 
   useEffect(() => {
     started.current = Date.now();
   }, [q, inputKey]);
+
+  // Guarda onde está a cada questão, tentativa e dica.
+  useEffect(() => {
+    if (!q || !onProgress) return;
+    const s = stats.current;
+    onProgress({
+      session: session.snapshot(), xp, tries, hints, answered: s.answered, correct: s.correct, proficient: s.proficient, wrong: [...s.wrong],
+      last: phase === 'feedback' && result && answer ? { answer, result } : null,
+    });
+  }, [q, xp, tries, hints, phase, result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!q) return null;
   const canRetry = !!result && !result.correct && tries === 1 && RETRYABLE.includes(q.type);
@@ -96,6 +119,7 @@ export function QuizRunner({
     session.replace(r.q);
     setQ(r.q);
     setAnswer(null);
+    setInitial(null);
     setResult(null);
     setTries(0);
     setHints(0);
@@ -103,9 +127,10 @@ export function QuizRunner({
     setInputKey((k) => k + 1);
   }
 
+  /** Tenta de novo a partir do que o aluno já tinha feito (a ordem montada, os pares, o texto). */
   function retry() {
     setResult(null);
-    setAnswer(null);
+    setInitial(answer);
     setPhase('answer');
     setInputKey((k) => k + 1);
   }
@@ -125,6 +150,7 @@ export function QuizRunner({
     }
     setQ(n);
     setAnswer(null);
+    setInitial(null);
     setResult(null);
     setTries(0);
     setHints(0);
@@ -155,7 +181,7 @@ export function QuizRunner({
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
-          <QuestionInput q={q} locked={phase !== 'answer'} onChange={setAnswer} onSubmit={() => submit()} />
+          <QuestionInput q={q} locked={phase !== 'answer'} initial={initial} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
 
         {phase === 'answer' && q.hints.length > 0 && (
@@ -193,7 +219,7 @@ export function QuizRunner({
         )}
       </div>
 
-      <div className={cx('sticky bottom-0 border-t px-6 py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 bg-[#0f2a20]' : 'border-danger-500/30 bg-[#2b1416]') : 'border-ink-700 bg-ink-900')}>
+      <div className={cx('sticky bottom-0 border-t px-6 py-5', phase === 'feedback' && result ? (result.correct ? 'border-brand-500/30 sq-bar-right' : 'border-danger-500/30 sq-bar-wrong') : 'border-ink-700 bg-ink-900')}>
         <div className="mx-auto flex max-w-3xl items-start gap-4">
           {phase === 'feedback' && result ? (
             <>
@@ -202,13 +228,14 @@ export function QuizRunner({
                   {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
                   {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
-                <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm">
-                  {result.feedback.map((f, i) => <p key={i} className="text-ink-200">{coreText(f)}</p>)}
+                <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-sm text-ink-200">
+                  {/* No primeiro erro, só o aviso que não conta a resposta. */}
+                  {(canRetry ? (result.retryFeedback ?? result.feedback) : result.feedback).map((f, i) => <InlineMd key={i} inherit>{coreText(f)}</InlineMd>)}
                   {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
                   {showAnswer && !result.correct && (
                     <div><span className="font-semibold text-ink-200">{t('Resposta esperada:')} </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>
                   )}
-                  {showAnswer && q.explanation && <Markdown className="text-sm text-ink-200">{q.explanation}</Markdown>}
+                  {showAnswer && explanationOf(q) && <Markdown className="text-sm text-ink-200">{explanationOf(q)}</Markdown>}
                   {showAnswer && q.type === 'numeric' && q.solution && <details><summary className="cursor-pointer font-semibold text-ink-300">{t('Ver resolução')}</summary><Markdown className="text-sm">{q.solution}</Markdown></details>}
                   {showAnswer && q.sourceRefs[0]?.page && <p className="flex items-center gap-1 text-xs text-ink-400"><FileText className="size-3.5" /> {t('Fonte: material, página {page}', { page: q.sourceRefs[0].page })}</p>}
                 </div>

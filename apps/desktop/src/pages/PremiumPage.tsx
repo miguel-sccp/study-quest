@@ -77,7 +77,7 @@ export function PremiumPage() {
           <Card key={b.title} className="flex gap-4 p-4">
             <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500/12 text-brand-500"><b.icon className="size-5" /></div>
             <div>
-              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
+              <div className="flex items-center gap-2 font-semibold">{t(b.title, { premium: plan === 'professor' ? DAILY_LIMIT.professor : DAILY_LIMIT.premium })} {plan && <Check className="size-4 text-brand-500" />}</div>
               <p className="text-sm text-ink-400">{t(b.text, { free: DAILY_LIMIT.free })}</p>
             </div>
           </Card>

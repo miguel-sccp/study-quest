@@ -4,7 +4,7 @@ import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -26,6 +26,7 @@ import { useSecureScreen } from '../lib/secureScreen';
 import type { QuickCheck as QuickCheckData, ReportTarget } from '../lib/questionReport';
 import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
+import { clearResume, loadResume, saveResume } from '../lib/lessonResume';
 import { VideoLessonButton } from '../ui/VideoLessons';
 import { t, tk, tn } from '../lib/i18n';
 
@@ -65,10 +66,11 @@ export function LessonPage() {
       if (!lesson) return null;
       const unit = (await repo.getUnit(lesson.unitId))!;
       const view = (await study.trackView(unit.trackId))!;
-      const pool =
+      const pool = reliableQuestions(
         lesson.kind === 'boss'
           ? (await repo.getQuestionsForUnits([unit.id])).filter((x) => x.type !== 'essay')
-          : await repo.getQuestionsForLesson(lesson.id);
+          : await repo.getQuestionsForLesson(lesson.id),
+      );
       return { lesson, unit, view, pool, status: view.statuses.get(lesson.id) ?? ('locked' as const) };
     },
   });
@@ -94,7 +96,10 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   const nav = useNavigate();
   const toast = useToast();
   const boss = lesson.kind === 'boss';
-  const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>('read');
+  // Saiu ou recarregou no meio: volta para o passo ou a questão em que parou.
+  const [resume] = useState(() => (status === 'locked' ? null : loadResume(lesson.id)));
+  const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>(resume?.phase === 'quiz' && resume.quiz && pool.length ? 'quiz' : 'read');
+  const [again, setAgain] = useState(false);
   const [result, setResult] = useState<(QuizResult & { passed: boolean; bonus: number }) | null>(null);
   const timer = useStudyTimer(unit.trackId, lesson.id, status !== 'locked');
   const concepts = useMemo(() => view.concepts, [view]);
@@ -104,6 +109,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   useSecureScreen(!!classTracks.data?.has(unit.trackId));
 
   async function finish(r: QuizResult | null) {
+    clearResume(lesson.id);
     const score = r ? r.score : 1;
     const out = r ? await study.completeLesson(lesson, score) : await study.completeReading(lesson).then((x) => ({ passed: true, xpGained: x.xpGained }));
     if (out.passed && planId && planItem) {
@@ -124,7 +130,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
         <Card className="mx-auto mt-16 max-w-lg text-center">
           <h2 className="text-lg font-semibold">{t('Etapa bloqueada')}</h2>
           <p className="mt-2 text-sm text-ink-400">
-            {boss ? t('O desafio final abre quando você conclui as lições da unidade e demonstra domínio suficiente dos conceitos.') : t('Conclua a etapa anterior com pelo menos {pct}% de acertos para desbloquear esta.', { pct: Math.round(PASS_SCORE * 100) })}
+            {boss ? t('O desafio abre quando você conclui as lições da unidade com média de {pct}% ou mais. Se ficou abaixo, refaça uma lição ou toque em Praticar unidade.', { pct: Math.round(BOSS_READY_SCORE * 100) }) : t('Conclua a etapa anterior com pelo menos {pct}% de acertos para desbloquear esta.', { pct: Math.round(PASS_SCORE * 100) })}
           </p>
           <Button className="mt-5" onClick={exit}>{t('Voltar para a trilha')}</Button>
         </Card>
@@ -140,6 +146,8 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
         context={boss ? 'boss' : 'lesson'}
         sessionId={timer.sessionId.current}
         onFinish={finish}
+        resume={again ? null : resume?.quiz}
+        onProgress={(quiz) => saveResume(lesson.id, { phase: 'quiz', quiz })}
         header={<button aria-label={t('Sair')} onClick={exit} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
         tools={<ToolsDock titles={[view.tree.track.title, unit.title, lesson.title]} bodies={lesson.sections.map((s) => [s.body ?? '', s.formula ? `$${s.formula}$` : ''].join(' '))} lessonTitle={lesson.title} />}
       />
@@ -148,7 +156,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   if (phase === 'done' && result)
     return (
       <Shell onExit={exit} title={lesson.title}>
-        <ResultCard boss={boss} result={result} onContinue={exit} onRetry={() => { setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
+        <ResultCard boss={boss} result={result} onContinue={exit} onRetry={() => { setAgain(true); setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
       </Shell>
     );
 
@@ -175,6 +183,8 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       subtitle={`${view.tree.track.title} · ${unit.title}`}
       onExit={exit}
       questions={pool.length ? Math.min(8, pool.length) : 0}
+      startAt={again ? 0 : (resume?.step ?? 0)}
+      onStep={(step) => saveResume(lesson.id, { phase: 'read', step })}
       onPractice={() => setPhase('quiz')}
       onFinishReading={() => finish(null)}
     />
@@ -197,14 +207,14 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
 }
 
 /** The lesson shown one step (section) at a time, with quick checks and step-by-step examples. */
-function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishReading }: {
-  lesson: Lesson; subtitle: string; onExit: () => void; questions: number; onPractice: () => void; onFinishReading: () => void;
+function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPractice, onFinishReading }: {
+  lesson: Lesson; subtitle: string; onExit: () => void; questions: number; startAt: number; onStep: (step: number) => void; onPractice: () => void; onFinishReading: () => void;
 }) {
   const { repo } = useApp();
   // Pergunta rápida reportada que a IA refez entra no lugar (e fica guardada na lição).
   const [sections, setSections] = useState(lesson.sections);
   const steps = sections;
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => Math.min(startAt, Math.max(0, lesson.sections.length - 1)));
   async function replaceCheck(k: number, check: QuickCheckData) {
     const next = sections.map((x, j) => (j === k ? { ...x, check } : x));
     await repo.updateLessonContent({ ...lesson, sections: next });
@@ -236,6 +246,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
     return () => removeEventListener('keydown', h);
   }, [all, last]);
   useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [i]);
+  useEffect(() => { if (!plain) onStep(i); }, [i, plain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex min-h-full flex-col">
@@ -254,7 +265,7 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
             return (
               <button key={tid} onClick={() => setTool((x) => (x === tid ? null : tid))} aria-pressed={tool === tid} title={t(TOOL_NAMES[tid])}
                 className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', tool === tid ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
-                <Icon className="size-4" /> <span className="hidden sm:inline">{t(TOOL_NAMES[tid])}</span>
+                <Icon className="size-4" /> <span className="hidden first-letter:uppercase sm:inline-block">{t(TOOL_NAMES[tid])}</span>
               </button>
             );
           })}
@@ -529,7 +540,7 @@ function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; resu
       </p>
       <div className="mt-6 flex justify-center gap-3">
         <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-        {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{t('{n} conceito(s) dominado(s)', { n: result.newlyProficient })}</Badge>}
+        {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</Badge>}
       </div>
       <div className="mt-8 flex justify-center gap-3">
         {!result.passed && <Button variant="secondary" onClick={onRetry}>{t('Tentar novamente')}</Button>}

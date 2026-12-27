@@ -17,6 +17,7 @@ import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
 import { isTauri } from '../platform/env';
 import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
+import { AccountActions } from './AccountActions';
 import { AccountTypeSettings } from './AccountTypeSettings';
 import { WEEKDAYS } from './Onboarding';
 import { AiSettings } from './AiSettings';
@@ -49,11 +50,24 @@ export function SettingsPage() {
       <BackupSettings />
       <UpdateSettings />
       <PrivacyInfo />
+      <AccountSettings />
     </div>
   );
 }
 
-/** Idioma das telas. O conteúdo de estudo (lições, questões, ENEM, redação) continua em português. */
+/** Sair e excluir conta: também ficam no fim de Turmas, mas aqui é onde todo mundo procura. */
+function AccountSettings() {
+  const { session } = useSession();
+  if (!cloudConfigured || !session) return null;
+  return (
+    <section>
+      <SectionTitle>{t('Sua conta')}</SectionTitle>
+      <AccountActions email={session.user.email} />
+    </section>
+  );
+}
+
+/** Idioma das telas e do que a IA escreve (lib/aiLang.ts). As provas reais e a redação do ENEM são em português. */
 function LanguageSettings() {
   useLang();
   const [choice, setChoice] = useState<Lang | 'system'>(getLangChoice);
@@ -70,7 +84,7 @@ function LanguageSettings() {
           <option value="system">{t('Igual ao do sistema')}</option>
           {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </Select>
-        <p className="mt-3 text-xs text-ink-400">{t('As lições, as questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil.')}</p>
+        <p className="mt-3 text-xs text-ink-400">{t('O que a IA escreve para você (trilhas, lições e comentários da redação) também sai nesse idioma. O que já foi criado não muda. As provas reais e a redação do ENEM são em português.')}</p>
       </Card>
     </section>
   );
@@ -137,7 +151,7 @@ function AppearanceSettings() {
     <section>
       <SectionTitle>{t('Aparência e sons')}</SectionTitle>
       <Card>
-        <div role="radiogroup" aria-label={t('Tema')} className="grid grid-cols-3 gap-3">
+        <div role="radiogroup" aria-label={t('Tema de cores')} className="grid grid-cols-3 gap-3">
           {THEMES.map((opt) => (
             <button key={opt.id} type="button" role="radio" aria-checked={choice === opt.id} onClick={() => setChoice(opt.id)}
               className={cx('flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-colors', choice === opt.id ? 'border-brand-500 bg-brand-500/8 text-ink-100' : 'border-ink-700 text-ink-300 hover:bg-ink-800')}>

@@ -26,7 +26,7 @@ describe('mensagens do planejador e da correção', () => {
   it('as frases fixas ainda existem no core (se o core mudar o texto, este teste avisa)', () => {
     for (const s of ['Confira o sinal do resultado.', 'Incluir mais dias da semana no cronograma.', 'Nem todas as atividades couberam nos dias disponíveis.', 'O plano usa quase todo o tempo disponível; perder dias pode torná-lo inviável.', 'Adicionamos sessões de reforço nas unidades em que você está com dificuldade.', 'Não há dias de estudo disponíveis entre o início e o prazo escolhido.', 'Mesmo reduzindo revisões e exercícios extras, nem todo o conteúdo cabe no prazo.', 'Para caber no prazo, reduzimos exercícios extras e revisões das unidades menos importantes.', 'Não entendi o número digitado. Use, por exemplo, 3,5 ou 7/2.', 'O valor está na ordem de grandeza errada — confira conversões de unidade ou vírgulas.'])
       expect(core).toContain(s);
-    for (const s of ['Lacuna ${i + 1}: esperado', 'Correto! Atenção à grafia:', 'Faltou mencionar:', 'itens estão na ordem relativa correta', 'O erro está no passo', 'unidade(s) com estudo reduzido para caber no prazo', 'Estudar cerca de', 'Estender o prazo até', 'Reduzir o objetivo para', 'já descontando uma folga de'])
+    for (const s of ['Lacuna ${i + 1}: esperado', 'Correto! Atenção à grafia:', 'Faltou mencionar:', 'itens estão na ordem relativa correta', 'O erro está no passo', 'com estudo reduzido para caber no prazo', 'Estudar cerca de', 'Estender o prazo até', 'Reduzir o objetivo para', 'já descontando uma folga de'])
       expect(core).toContain(s);
   });
 });

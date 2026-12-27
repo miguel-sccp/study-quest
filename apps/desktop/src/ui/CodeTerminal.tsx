@@ -77,7 +77,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
     <section aria-label={t('Terminalzinho')} className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 px-4 py-3">
         <SquareTerminal className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">{t('terminalzinho')}</span>
+        <span className="inline-block text-[14px] font-semibold first-letter:uppercase">{t('terminalzinho')}</span>
         <select aria-label={t('Linguagem')} value={lang} onChange={(e) => changeLang(e.target.value as CodeLang)}
           className="ml-1 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1 text-[13px] text-ink-100">
           {CODE_LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}

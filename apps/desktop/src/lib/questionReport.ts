@@ -101,7 +101,7 @@ const TYPE_FIELDS: Record<Question['type'], string> = {
   fill_blank: '"template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito"]] (lacuna é sempre {{n}}; respostas sem LaTeX, que dê para digitar)',
   short_answer: '"accepted": ["resposta", "variações aceitas"]',
   numeric: '"answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"',
-  ordering: '"items": ["passo 1", "passo 2", "..."] (na ordem correta, 3 a 8)',
+  ordering: '"orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]',
   matching: '"pairs": [["termo", "correspondência"], ...] (3 a 6 pares)',
   find_error: '"steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"',
   essay: '"modelAnswer": "resposta modelo", "rubric": ["critério 1", "critério 2"]',

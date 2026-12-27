@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2 } from 'lucide-react';
-import { fmtMin, isLocalAiKind, normalizeText, placementLevel, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
+import { Check, ChevronLeft, ShieldCheck, Sparkles, Trash2, Wand2, X } from 'lucide-react';
+import { fmtMin, isLocalAiKind, normalizeText, placementResult, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, TOPIC_MAX_CHARS, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, placementTest, useAi } from '../lib/ai';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { SUBJECT_COLORS } from './Library';
 import { Button, Card, Field, Input, Spinner, cx, useToast } from '../ui/kit';
 import { InlineMd } from '../ui/Markdown';
-import { t, tk } from '../lib/i18n';
+import { t, tk, tn } from '../lib/i18n';
 
 /** Matérias comuns com temas de exemplo: só sugestões, o estudante pode digitar qualquer coisa. */
 export const COMMON_SUBJECTS: { name: string; topics: string[] }[] = [
@@ -59,7 +59,7 @@ export function TopicWizard() {
   const examId = params.get('prova');
   const [subject, setSubject] = useState(() => params.get('materia') ?? '');
   const [customSubject, setCustomSubject] = useState(false);
-  const [topic, setTopic] = useState(() => params.get('tema') ?? '');
+  const [topic, setTopic] = useState(() => (params.get('tema') ?? '').slice(0, TOPIC_MAX_CHARS));
   const [level, setLevel] = useState<LevelChoice>('beginner');
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState<TopicSize>('short');
@@ -127,7 +127,7 @@ export function TopicWizard() {
       ...placement,
       answers,
       step,
-      level: done ? placementLevel(placementScore(placement.questions, answers), placement.questions.length) : placement.level,
+      level: done ? placementResult(placement.questions, answers) : placement.level,
     });
   }
 
@@ -180,7 +180,7 @@ export function TopicWizard() {
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
         <button onClick={() => setOutline(null)} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Mudar tema')}</button>
         <h1 className="text-[28px] font-bold leading-tight tracking-tight">{t('Sua trilha está pronta para começar')}</h1>
-        <p className="mt-1 text-[15px] text-ink-400">{outline.input.subject} · {t('nível {nivel}', { nivel: t(TOPIC_LEVEL_LABEL[outline.input.level]) })} · {t('{n} lições', { n: units.reduce((s, u) => s + u.lessons.length, 0) })} · {t('cerca de {tempo}', { tempo: fmtMin(total) })}</p>
+        <p className="mt-1 text-[15px] text-ink-400">{outline.input.subject} · {t('nível {nivel}', { nivel: t(TOPIC_LEVEL_LABEL[outline.input.level]) })} · {tn(units.reduce((s, u) => s + u.lessons.length, 0), '{n} lição', '{n} lições')} · {t('cerca de {tempo}', { tempo: fmtMin(total) })}</p>
         <Card className="mt-6">
           <Field label={t('Nome da trilha')}>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
@@ -243,7 +243,7 @@ export function TopicWizard() {
       );
     }
     const right = placementScore(placement.questions, placement.answers);
-    const suggested = placementLevel(right, total);
+    const suggested = placementResult(placement.questions, placement.answers);
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
         <button onClick={back} className="mb-5 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ChevronLeft className="size-4" /> {t('Voltar')}</button>
@@ -255,6 +255,22 @@ export function TopicWizard() {
             <button key={l} type="button" onClick={() => setPlacement({ ...placement, level: l })} className={cx(chip(placement.level === l), 'capitalize')}>{t(TOPIC_LEVEL_LABEL[l])}</button>
           ))}
         </div>
+        <h2 className="mt-7 text-[17px] font-semibold">{t('Suas respostas')}</h2>
+        <ol className="mt-2 divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+          {placement.questions.map((pq, i) => {
+            const a = placement.answers[i];
+            const ok = a === pq.correctIndex;
+            return (
+              <li key={i} className="flex items-start gap-3 px-4 py-3 text-[14px]">
+                {ok ? <Check className="mt-1 size-4 shrink-0 text-brand-400" aria-label={t('Certa')} /> : <X className="mt-1 size-4 shrink-0 text-danger-400" aria-label={t('Errada')} />}
+                <div className="min-w-0 flex-1">
+                  <InlineMd inherit>{pq.prompt}</InlineMd>
+                  {!ok && <div className="mt-1 text-ink-400">{a == null ? t('Você disse que não sabia.') : <InlineMd inherit>{t('Você marcou: {resposta}', { resposta: pq.options[a] ?? '' })}</InlineMd>} <InlineMd inherit>{t('Certa: {resposta}', { resposta: pq.options[pq.correctIndex] ?? '' })}</InlineMd></div>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
         {error && <p className="mt-4 whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
         <div className="mt-6 flex items-center justify-end gap-3">
           {busy && <span className="text-[13px] text-ink-400">{t('Montando a trilha… leva uns segundos.')}</span>}
@@ -283,8 +299,8 @@ export function TopicWizard() {
           {customSubject && <Input className="mt-3" autoFocus value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={t('Ex.: Filosofia, Programação, Espanhol')} maxLength={60} />}
         </Field>
 
-        <Field label={t('Tema')} hint={suggestions.length ? undefined : t('Escreva o assunto que você quer aprender.')}>
-          <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={t('Ex.: Equações do 2º grau')} maxLength={140} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} />
+        <Field label={t('Tema')} hint={topic.length >= TOPIC_MAX_CHARS * 0.8 ? <span className={cx(topic.length >= TOPIC_MAX_CHARS && 'text-danger-400')}>{topic.length >= TOPIC_MAX_CHARS ? t('Chegou no limite de {n} letras. Escreva o assunto em poucas palavras e use o campo de foco para os detalhes.', { n: TOPIC_MAX_CHARS }) : t('{n} de {max} letras', { n: topic.length, max: TOPIC_MAX_CHARS })}</span> : suggestions.length ? undefined : t('Escreva o assunto que você quer aprender.')}>
+          <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={t('Ex.: Equações do 2º grau')} maxLength={TOPIC_MAX_CHARS} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} />
           {suggestions.length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {suggestions.map((tp) => (
@@ -326,9 +342,9 @@ export function TopicWizard() {
           <div className="flex items-start gap-2 rounded-2xl bg-ink-850 px-5 py-4 text-[13px] text-ink-300">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
             {level === 'ai' ? (
-              <div>{t('Será enviado a')} <b className="text-ink-100">{first.name}</b>{isLocalAiKind(first.kind) ? <> {t('(no seu computador)')}</> : ''} {t('somente a matéria, o tema e o foco para o teste de nível (suas respostas ficam no app), e depois o nível para montar a trilha. O teste usa 1 pedido de IA, montar a trilha usa mais 1, e cada lição usa mais 1 quando você abrir.')}</div>
+              <div>{t('Será enviado para:')} <b className="text-ink-100">{t(first.name)}</b>{isLocalAiKind(first.kind) ? <> {t('(no seu computador)')}</> : ''} {t('somente a matéria, o tema e o foco para o teste de nível (suas respostas ficam no app), e depois o nível para montar a trilha. O teste usa 1 pedido de IA, montar a trilha usa mais 1, e cada lição usa mais 1 quando você abrir.')}</div>
             ) : (
-              <div>{t('Será enviado a')} <b className="text-ink-100">{first.name}</b>{isLocalAiKind(first.kind) ? <> {t('(no seu computador)')}</> : ''} {t('somente a matéria, o tema, o nível e o foco. Montar a trilha usa 1 pedido de IA, e cada lição usa mais 1 quando você abrir.')}</div>
+              <div>{t('Será enviado para:')} <b className="text-ink-100">{t(first.name)}</b>{isLocalAiKind(first.kind) ? <> {t('(no seu computador)')}</> : ''} {t('somente a matéria, o tema, o nível e o foco. Montar a trilha usa 1 pedido de IA, e cada lição usa mais 1 quando você abrir.')}</div>
             )}
           </div>
         )}

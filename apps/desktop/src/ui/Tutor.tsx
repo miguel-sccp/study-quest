@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MessageCircleQuestion, Send, Sparkles } from 'lucide-react';
-import { expectedAnswerText, grade, type Answer, type Question } from '@sq/core';
+import { BUILTIN_AI_KIND, expectedAnswerText, explanationOf, grade, type Answer, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, explainMistake, useAi } from '../lib/ai';
 import { Button, Input, Modal, Spinner } from './kit';
@@ -28,7 +28,7 @@ export function answerText(q: Question, a: Answer | null): string {
     case 'multiple_choice':
       return q.type === 'multiple_choice' ? q.options.filter((o) => a.optionIds.includes(o.id)).map((o) => o.text).join('; ') : '';
     case 'true_false':
-      return a.value ? 'Verdadeiro' : 'Falso';
+      return a.value ? t('Verdadeiro') : t('Falso');
     case 'fill_blank':
       return a.values.join(' / ');
     case 'short_answer':
@@ -39,7 +39,7 @@ export function answerText(q: Question, a: Answer | null): string {
     case 'matching':
       return q.type === 'matching' ? q.pairs.map((p, i) => `${p.left} → ${a.rightForLeft[i] ?? '?'}`).join('; ') : '';
     case 'find_error':
-      return `passo ${a.stepIndex + 1}`;
+      return t('passo {n}', { n: a.stepIndex + 1 });
     case 'essay':
       return a.text;
   }
@@ -65,13 +65,13 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
         sourceExcerpt = pages.find((p) => p.page === pageRef.page)?.text;
       }
       const feedback = answer && answer.type !== 'essay' ? grade(question, answer).feedback : [];
-      const prev = chat.map((c) => (c.q ? `Pergunta: ${c.q}\n` : '') + `Tutor: ${c.a}`).join('\n\n');
       const text = await explainMistake(router, {
         q: question,
         given: answerText(question, answer),
         feedback,
         sourceExcerpt,
-        followUp: followUp ? (prev ? `${prev}\n\nNova pergunta: ${followUp}` : followUp) : undefined,
+        history: chat,
+        followUp,
       });
       setChat((c) => [...c, { q: followUp, a: text }]);
       setFollow('');
@@ -83,13 +83,25 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
   }
 
   const canAi = aiSupported && !!providers.data?.length;
+  const ai = providers.data?.[0];
+  const given = answerText(question, answer);
+  const why = explanationOf(question);
+  const hasPage = !!question.sourceRefs[0]?.page;
   return (
     <div className="space-y-4 text-sm">
-      <div>
-        <div className="mb-1 text-sm font-semibold text-ink-200">{t('Resposta esperada')}</div>
-        <p className="whitespace-pre-line text-ink-100">{expectedAnswerText(question)}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {given && (
+          <div className="rounded-xl bg-danger-500/8 px-4 py-3">
+            <div className="mb-1 text-sm font-semibold text-danger-400">{t('Sua resposta')}</div>
+            <Markdown className="text-sm text-ink-100 [&_p]:my-0">{given}</Markdown>
+          </div>
+        )}
+        <div className="rounded-xl bg-brand-500/8 px-4 py-3">
+          <div className="mb-1 text-sm font-semibold text-brand-400">{t('Resposta esperada')}</div>
+          <Markdown className="text-sm text-ink-100 [&_p]:my-0">{expectedAnswerText(question)}</Markdown>
+        </div>
       </div>
-      {question.explanation ? <Markdown>{question.explanation}</Markdown> : <p className="text-ink-400">{t('Esta questão não tem explicação salva.')}</p>}
+      {why ? <Markdown>{why}</Markdown> : <p className="text-ink-400">{canAi ? t('Esta questão não tem explicação salva. A IA pode explicar o porquê, com o passo a passo.') : t('Esta questão não tem explicação salva.')}</p>}
       {chat.map((c, i) => (
         <div key={i} className="space-y-2">
           {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">{t('Você: {texto}', { texto: c.q })}</p>}
@@ -101,13 +113,19 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
         chat.length === 0 ? (
           <div className="space-y-2">
             <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> {t('Explicar meu erro com IA')}</Button>
-            <p className="text-xs text-ink-400">{t('Envia a {ia} a questão, sua resposta e o trecho da página do material.', { ia: providers.data![0]!.name })}</p>
+            <p className="text-xs text-ink-400">
+              {hasPage ? t('Vão para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Vão para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
+              {ai!.kind === BUILTIN_AI_KIND && <> {t('Usa 1 pedido de IA do seu dia.')}</>}
+            </p>
           </div>
         ) : (
+          <div className="space-y-2">
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (follow.trim()) void ask(follow.trim()); }}>
             <Input value={follow} maxLength={600} placeholder={t('Ainda com dúvida? Pergunte ao tutor…')} onChange={(e) => setFollow(e.target.value)} />
             <Button type="submit" loading={busy} disabled={!follow.trim()} aria-label={t('Enviar pergunta')}><Send className="size-4" /></Button>
           </form>
+          {ai!.kind === BUILTIN_AI_KIND && <p className="text-xs text-ink-400">{t('Cada pergunta usa 1 pedido de IA do seu dia.')}</p>}
+          </div>
         )
       ) : (
         <p className="rounded-xl bg-ink-800 px-4 py-3 text-xs text-ink-400">

@@ -30,7 +30,9 @@ describe('estudar por matéria e tema', () => {
     const o = parseTopicOutline(outlineReply, input);
     expect(o.units.map((u) => u.title)).toEqual(['O que é uma equação do 2º grau', 'Bhaskara']);
     expect(o.units[0]!.lessons.map((l) => l.title)).toEqual(['Forma geral', 'Coeficientes']);
-    expect(o.units[0]!.lessons[1]!.estMinutes).toBe(25);
+    // Trilha rápida: as lições encolhem para caber em 1 hora; na completa, o teto por lição é 25.
+    expect(o.units.flatMap((u) => u.lessons).reduce((n, l) => n + l.estMinutes, 0)).toBeLessThanOrEqual(48);
+    expect(parseTopicOutline(outlineReply, { ...input, size: 'full' }).units[0]!.lessons[1]!.estMinutes).toBe(25);
     expect(o.units[1]!.difficulty).toBe(2);
     expect(() => parseTopicOutline({ units: [] }, input)).toThrow();
   });

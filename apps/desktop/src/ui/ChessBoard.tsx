@@ -72,7 +72,7 @@ export function ChessBoard({ onClose }: { onClose?: () => void }) {
     <section aria-label={t('Tabuleirozinho')} className="mt-12 overflow-hidden rounded-2xl border border-ink-700 bg-ink-850">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 px-4 py-3">
         <Crown className="size-4 text-brand-400" />
-        <span className="text-[14px] font-semibold">{t('tabuleirozinho')}</span>
+        <span className="inline-block text-[14px] font-semibold first-letter:uppercase">{t('tabuleirozinho')}</span>
         <select aria-label={t('Modo')} value={mode} onChange={(e) => { setMode(e.target.value as 'app' | 'livre'); setPicked(null); }}
           className="ml-1 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1 text-[13px] text-ink-100">
           <option value="app">{t('Jogar contra o app')}</option>
