@@ -18,6 +18,8 @@ export interface EnemMockRecord {
   /** Simulado da turma: id no servidor (a nota vai para o professor ao terminar) e o título que o professor deu. */
   classExamId?: string;
   title?: string;
+  /** Quando o aluno abriu pela primeira vez (para o tempo limite do simulado da turma). */
+  startedAt?: string;
   questions: (EnemQuestion & { source?: { exam: string; year: number; booklet?: string; number: number; url: string } })[];
   answers: (number | null)[]; finishedAt: string | null; timeMs: number;
 }

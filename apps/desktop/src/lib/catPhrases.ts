@@ -1,3 +1,4 @@
+import type { CatBreedId } from './catBreeds';
 import { t, tk } from './i18n';
 
 /**
@@ -32,4 +33,22 @@ export function randomCatPhrase(last?: string, rand = Math.random): string {
   const pool = FIXED_CAT_PHRASES.map((p) => t(p));
   const options = pool.length > 1 ? pool.filter((p) => p !== last) : pool;
   return options[Math.min(options.length - 1, Math.floor(rand() * options.length))] ?? pool[0]!;
+}
+
+/** Falas de cada raça, na tela de escolher (aprovadas pelo Miguel em 27/12). O gatinho padrão usa as falas gerais. */
+export const BREED_PHRASES: Record<Exclude<CatBreedId, 'padrao'>, string[]> = {
+  laranja: [tk('Só tenho um neurônio. Ele está estudando.'), tk('Dormi em cima do seu caderno. De nada.'), tk('Laranja combina com vitória. E com bagunça.')],
+  siames: [tk('Eu falo muito porque tenho muita razão.'), tk('Meu olho azul já viu a sua resposta.'), tk('Reclamar é minha matéria preferida. Depois vem a sua.')],
+  persa: [tk('Estudar, sim. Despentear, jamais.'), tk('Este pelo não se cuida sozinho. Sua nota também não.'), tk('Traz a lição até aqui. Eu estou confortável.')],
+  frajola: [tk('Vim de smoking. Sua nota que se prepare.'), tk('Preto no branco: hoje tem lição.'), tk('Elegante eu já sou. Falta você acertar essa.')],
+  tricolor: [tk('Três cores, três planos. Todos envolvem você estudar.'), tk('Dizem que eu dou sorte. Eu chamo de revisão.'), tk('Cada mancha é uma matéria que eu dominei.')],
+  azul: [tk('Sou discreto. Seu progresso, não.'), tk('Silêncio. Estou calculando sua próxima nota.'), tk('Eu confio em poucos. Você está quase lá.')],
+  preto: [tk('Azar? Azar é pular a revisão.'), tk('No escuro só aparecem meus olhos. E sua ofensiva.'), tk('Cruzei seu caminho de propósito. Vai estudar.')],
+  branco: [tk('Pareço um anjo. Pergunta pra quem pulou a lição.'), tk('Página em branco me dá vontade de pisar em cima.'), tk('Limpinho por fora. Cheio de planos por dentro.')],
+};
+
+/** Fala da raça, na ordem (a cada toque, a próxima). */
+export function breedPhrase(id: CatBreedId, n: number): string {
+  const pool = id === 'padrao' ? FIXED_CAT_PHRASES : BREED_PHRASES[id];
+  return t(pool[n % pool.length]!);
 }

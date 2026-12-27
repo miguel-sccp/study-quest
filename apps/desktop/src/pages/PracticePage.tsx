@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ToolsDock } from '../ui/ToolsDock';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
+import { Award, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import { newId, nowIso, reliableQuestions, withSelfCheck, XP, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
@@ -11,7 +11,9 @@ import { useProfile } from '../lib/settings';
 import { usePlan } from '../lib/premium';
 import { PremiumLock } from '../ui/PremiumLock';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
-import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
+import { PeekScene } from '../ui/PeekCat';
+import { useCatBreed } from '../ui/CatBreedPicker';
+import { Button, Empty, Spinner, useToast } from '../ui/kit';
 import { t, tn } from '../lib/i18n';
 
 /**
@@ -86,6 +88,8 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
   const qc = useQueryClient();
   const checkAchievements = useAchievementCheck();
   const toast = useToast();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   const timer = useStudyTimer(trackId, null, data.pool.length > 0);
   const [result, setResult] = useState<(QuizResult & { bonus: number }) | null>(null);
   const back = () => nav(trackId ? `/trilha/${trackId}` : '/');
@@ -119,25 +123,25 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
             ? t('As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!')
             : kind === 'mistakes'
             ? t('As questões que você errou voltam aqui depois de alguns dias, até você acertar.')
-            : t('Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.')}
+            : t('Esta parte do material ainda não tem exercícios. Estude as lições ou crie exercícios dentro delas.')}
         </Empty>
       </div>
     );
 
   if (result)
     return (
-      <div className="mx-auto max-w-lg px-6 py-16 text-center">
-        <Card className="py-10">
-          <Award className="mx-auto mb-3 size-12 text-xp-400" />
-          <h1 className="text-xl font-bold">{data.title}</h1>
-          <p className="mt-2 text-ink-300">{t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct: Math.round(result.score * 100), correct: result.correct, answered: result.answered })}</p>
-          <div className="mt-4 flex justify-center gap-2">
-            <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</Badge>}
+      <div className="sq-campo flex min-h-full flex-col justify-center px-4 py-10">
+        <PeekScene streak={streak} breed={breed} mood={result.score >= 0.6 ? 'feliz' : 'calmo'} className="mx-auto max-w-[480px]"
+          phrase={result.score >= 0.6 ? t('Você melhorou tanto. Meu plano está funcionando.') : t('Respira. A questão não morde. Eu talvez.')}>
+          <h1 className="text-[32px] font-extrabold leading-[1.02] tracking-[-0.02em]">{data.title}</h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-ink-300">{t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct: Math.round(result.score * 100), correct: result.correct, answered: result.answered })}
+            {result.wrongQuestionIds.length > 0 && <> {t('Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.')}</>}</p>
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 font-titulo">
+            <span className="text-[34px] font-extrabold leading-none tracking-[-0.02em] text-xp-400">+{result.xp + result.bonus} XP</span>
+            {result.newlyProficient > 0 && <span className="text-[17px] font-bold text-brand-400">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</span>}
           </div>
-          {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">{t('Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.')}</p>}
-          <Button className="mt-6" onClick={back}>{t('Concluir')}</Button>
-        </Card>
+          <Button size="lg" className="mt-6 w-full" onClick={back}>{t('Concluir')}</Button>
+        </PeekScene>
       </div>
     );
 

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "contacts",
+  "description": "Android only: pick one contact in the system list to look for that name in Friends (the app never reads the address book).",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["contatos:allow-pick"]
+}

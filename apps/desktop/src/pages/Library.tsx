@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BookOpen, FileText, FolderPlus, Pencil, Sparkles, Trash2, Upload } from 'lucide-react';
+import { BookOpen, FileText, FolderPlus, Pencil, Search, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useInvalidate, useSubjects } from '../lib/queries';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Spinner, useToast } from '../ui/kit';
@@ -45,18 +45,18 @@ export function Library() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('Biblioteca')}</h1>
-          <p className="text-sm text-ink-400">{t('Disciplinas, trilhas e materiais importados.')}</p>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Biblioteca')}</h1>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Disciplinas, trilhas e materiais importados.')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setEditing({ name: '' })}><FolderPlus className="size-4" /> {t('Nova disciplina')}</Button>
           <Link to="/importar"><Button variant="secondary"><Upload className="size-4" /> {t('Importar material')}</Button></Link>
-          <Link to="/estudar"><Button><Sparkles className="size-4" /> {t('Estudar um tema')}</Button></Link>
+          <Link to="/estudar"><Button><Search className="size-4" /> {t('Estudar um tema')}</Button></Link>
         </div>
       </header>
       {list.length === 0 ? (
         <Empty icon={<BookOpen className="size-10" />} title={t('Nenhuma disciplina ainda')} action={<div className="flex flex-wrap justify-center gap-2"><Link to="/estudar"><Button>{t('Estudar um tema')}</Button></Link><Link to="/importar"><Button variant="secondary">{t('Importar material')}</Button></Link></div>}>
-          {t('Escolha uma matéria e um tema para a IA montar a trilha, ou importe seu próprio material.')}
+          {t('Escolha uma matéria e um tema, ou importe seu próprio material.')}
         </Empty>
       ) : (
         <div className="space-y-6">
@@ -67,7 +67,7 @@ export function Library() {
               <Card key={s.id}>
                 <div className="mb-4 flex items-center gap-3">
                   <span className="size-3 rounded-full" style={{ background: s.color }} />
-                  <h2 className="flex-1 text-lg font-semibold">{s.name}</h2>
+                  <h2 className="flex-1 text-[22px] font-bold tracking-[-0.01em]">{s.name}</h2>
                   <button className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-700 hover:text-ink-100" aria-label={t('Renomear')} onClick={() => setEditing({ id: s.id, name: s.name })}><Pencil className="size-4" /></button>
                   <button className="rounded-lg p-1.5 text-ink-400 hover:bg-danger-500/15 hover:text-danger-400" aria-label={t('Excluir disciplina')} onClick={() => setConfirm({ kind: 'subject', id: s.id, name: s.name })}><Trash2 className="size-4" /></button>
                 </div>

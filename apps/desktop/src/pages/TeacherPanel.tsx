@@ -8,7 +8,7 @@ import { aiErrorText, useAi } from '../lib/ai';
 import { generateEnemQuestions } from '../lib/enem';
 import { usePlan } from '../lib/premium';
 import { pickRealQuestions, realCount } from '../lib/realExams';
-import { blockedToolExams, classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, setClassExamTools, type ClassExam } from '../lib/teacher';
+import { blockedToolExams, classExamLimits, setClassExamTime, classExamResults, classOverview, classSubjects, createClassExam, deleteClassExam, myClassExams, newClassExamTitle, setClassExamTools, type ClassExam } from '../lib/teacher';
 import { Badge, Button, Card, Field, Input, Progress, SectionTitle, Select, Spinner, Textarea, cx, useToast } from '../ui/kit';
 import { ActivitiesSection, ClassSettingsCard, HeatmapSection, LessonsSection, RankingSection, StudentReportModal, StudentsCard, TeacherPlanUpsell, useClassBoard } from './TeacherPlanSections';
 import type { EnemQuestion } from '@sq/core';
@@ -39,7 +39,7 @@ export function TeacherPanel() {
       <header>
         <Link to="/turmas" className="mb-3 inline-flex items-center gap-1 text-[14px] text-brand-400 hover:underline"><ArrowLeft className="size-4" /> {t('Turmas')}</Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{c.name}</h1>
+          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{c.name}</h1>
           <Badge tone="brand">{t('Código {codigo}', { codigo: c.code ?? '' })}</Badge>
           {plan === 'professor' && <Badge tone="xp"><GraduationCap className="mr-1 inline size-3.5" />{t('Plano Professor')}</Badge>}
         </div>
@@ -58,7 +58,7 @@ export function TeacherPanel() {
           ) : (
             <>
               <p className="text-sm text-ink-300"><b className="text-ink-100">{t('{a} de {b}', { a: studied, b: members.length })}</b> {t('alunos estudaram desde segunda.')}</p>
-              <ul className="divide-y divide-ink-700 overflow-hidden rounded-2xl bg-ink-850">
+              <ul className="divide-y divide-ink-700 overflow-hidden rounded-lg border border-ink-700 bg-folha">
                 {members.map((m) => (
                   <li key={m.userId} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
@@ -124,6 +124,7 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
   const [areas, setAreas] = useState<EnemArea[]>(ENEM_AREAS.map((a) => a.id));
   const [perArea, setPerArea] = useState(5);
   const [due, setDue] = useState('');
+  const [limit, setLimit] = useState(0);
   const [toolsAllowed, setToolsAllowed] = useState(true);
   const [step, setStep] = useState(0);
   const available = realCount(areas);
@@ -134,15 +135,18 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
       if (!questions.length) throw new Error(t('Nenhuma questão para essas áreas.'));
       const id = await createClassExam({ classId, title: title.trim() || newClassExamTitle(mine.length + 1), kind, areas: kind === 'proprio' ? [...new Set(own.map((x) => x.area))] : areas, questions, due: due || null });
       if (!toolsAllowed) await setClassExamTools(id, false).catch(() => toast(t('O simulado foi criado, mas não deu para bloquear as ferramentas agora. Tente de novo na lista abaixo.'), 'danger'));
+      if (limit) await setClassExamTime(id, limit).catch(() => toast(t('O simulado foi criado, mas sem o tempo limite. Tente de novo na lista abaixo.'), 'danger'));
       return questions.length;
     },
     onSuccess: async (n) => {
       setTitle('');
+      setLimit(0);
       setDue('');
       setOwn([]);
       setToolsAllowed(true);
       await qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] });
       await qc.invalidateQueries({ queryKey: ['cloud', 'exam-tools'] });
+      await qc.invalidateQueries({ queryKey: ['cloud', 'exam-limits'] });
       toast(t('Simulado criado com {n} questões. Ele já aparece para os alunos em Turmas.', { n }));
     },
     onError: (e) => toast(aiErrorText(e), 'danger'),
@@ -182,6 +186,9 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
           <Field label={t('Prazo (opcional)')}>
             <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           </Field>
+          <Field label={t('Tempo limite')} hint={limit ? t('O relógio começa quando o aluno começa, e a prova é entregue sozinha no fim.') : undefined}>
+            <LimitSelect value={limit} onChange={setLimit} />
+          </Field>
         </div>
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" className="mt-1" checked={toolsAllowed} onChange={(e) => setToolsAllowed(e.target.checked)} />
@@ -208,6 +215,16 @@ function ClassExams({ classId, members, ownQuestions }: { classId: string; membe
   );
 }
 
+const LIMITS = [15, 30, 45, 60, 90, 120, 180, 300];
+function LimitSelect({ value, onChange, className }: { value: number; onChange: (n: number) => void; className?: string }) {
+  return (
+    <Select aria-label={t('Tempo limite')} className={className} value={String(value)} onChange={(e) => onChange(Number(e.target.value))}>
+      <option value="0">{t('Sem limite')}</option>
+      {[...new Set([...LIMITS, ...(value ? [value] : [])])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{t('{n} min', { n })}</option>)}
+    </Select>
+  );
+}
+
 function ExamRow({ e, members }: { e: ClassExam; members: number }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -216,6 +233,12 @@ function ExamRow({ e, members }: { e: ClassExam; members: number }) {
   const del = useMutation({ mutationFn: () => deleteClassExam(e.id), onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] }) });
   const toast = useToast();
   const blocked = useQuery({ queryKey: ['cloud', 'exam-tools'], queryFn: blockedToolExams });
+  const limits = useQuery({ queryKey: ['cloud', 'exam-limits'], queryFn: classExamLimits });
+  const time = useMutation({
+    mutationFn: (n: number) => setClassExamTime(e.id, n || null),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'exam-limits'] }),
+    onError: () => toast(t('Não deu para mudar o tempo agora. Tente de novo.'), 'danger'),
+  });
   const toolsOff = !!blocked.data?.has(e.id);
   const tools = useMutation({
     mutationFn: () => setClassExamTools(e.id, toolsOff),
@@ -235,6 +258,7 @@ function ExamRow({ e, members }: { e: ClassExam; members: number }) {
         <Button size="sm" variant="ghost" loading={tools.isPending} onClick={() => tools.mutate()} title={toolsOff ? t('Liberar as ferramentas neste simulado') : t('Bloquear as ferramentas neste simulado')}>
           {toolsOff ? <><Lock className="size-4" /> {t('Ferramentas bloqueadas')}</> : <><Wrench className="size-4" /> {t('Ferramentas liberadas')}</>}
         </Button>
+        <LimitSelect className="w-auto" value={limits.data?.get(e.id) ?? 0} onChange={(n) => time.mutate(n)} />
         <Button size="sm" variant="secondary" onClick={() => setOpen((o) => !o)}>{open ? t('Esconder notas') : t('Ver notas')}</Button>
         {confirm ? (
           <>

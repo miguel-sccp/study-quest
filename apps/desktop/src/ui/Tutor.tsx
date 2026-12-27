@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MessageCircleQuestion, Send, Sparkles } from 'lucide-react';
+import { MessageCircleQuestion, Send } from 'lucide-react';
 import { BUILTIN_AI_KIND, expectedAnswerText, explanationOf, grade, type Answer, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, explainMistake, useAi } from '../lib/ai';
@@ -101,7 +101,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
           <Markdown className="text-sm text-ink-100 [&_p]:my-0">{expectedAnswerText(question)}</Markdown>
         </div>
       </div>
-      {why ? <Markdown>{why}</Markdown> : <p className="text-ink-400">{canAi ? t('Esta questão não tem explicação salva. A IA pode explicar o porquê, com o passo a passo.') : t('Esta questão não tem explicação salva.')}</p>}
+      {why ? <Markdown>{why}</Markdown> : <p className="text-ink-400">{canAi ? t('Esta questão ainda não tem explicação. Peça uma aqui embaixo, com o passo a passo.') : t('Esta questão não tem explicação salva.')}</p>}
       {chat.map((c, i) => (
         <div key={i} className="space-y-2">
           {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">{t('Você: {texto}', { texto: c.q })}</p>}
@@ -112,7 +112,7 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
       {canAi ? (
         chat.length === 0 ? (
           <div className="space-y-2">
-            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}><Sparkles className="size-4" /> {t('Explicar meu erro com IA')}</Button>
+            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}>{t('Explicar meu erro')}</Button>
             <p className="text-xs text-ink-400">
               {hasPage ? t('Enviamos para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Enviamos para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
               {ai!.kind === BUILTIN_AI_KIND && <> {t('Usa 1 pedido de IA do seu dia.')}</>}

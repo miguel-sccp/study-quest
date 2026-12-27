@@ -4,7 +4,7 @@ import { ReportPhotoButton } from '../ui/ReportPhotoButton';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ClipboardList, Copy, Download, GraduationCap, Info, LogIn, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
+import { Check, ClipboardList, Copy, Download, GraduationCap, Info, Plus, RefreshCw, Share2, Trash2, Upload, Users } from 'lucide-react';
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
 import { AccountActions } from './AccountActions';
@@ -15,7 +15,8 @@ import { useStartClassExam } from '../ui/useStartClassExam';
 import {
   cloudConfigured, createClass, deleteClass, downloadTrack, joinClass, leaveClass, listClassTracks, listClasses, listMembers,
   myProfile, publishTrack, removeMember, signIn, signUp, unpublishTrack, useSession, type CloudClass, type CloudTrack, isUsernameLogin } from '../lib/cloud';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, useToast } from '../ui/kit';
+import { removeClassWorkFiles } from '../lib/workFile';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, cx, useToast } from '../ui/kit';
 import { fmtDate, t, tn } from '../lib/i18n';
 
 /** Publicações feitas neste aparelho: id da trilha publicada → id da trilha local. */
@@ -38,8 +39,8 @@ function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t('Turmas')}</h1>
-        <p className="text-sm text-ink-400">{t('Entre na turma de um professor com o código dele, ou crie a sua e compartilhe o código.')}</p>
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Turmas')}</h1>
+        <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Entre na turma de um professor com o código dele, ou crie a sua e compartilhe o código.')}</p>
       </header>
       {children}
     </div>
@@ -47,7 +48,8 @@ function Page({ children }: { children: React.ReactNode }) {
 }
 
 // ── Login / cadastro ─────────────────────────────────────────────────────────
-export function AuthForm() {
+/** `plain`: sem o quadro em volta (na tela de entrada ele já fica numa folha). */
+export function AuthForm({ plain }: { plain?: boolean }) {
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,18 +68,18 @@ export function AuthForm() {
   const valid = loginOk && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
   if (sent) {
     return (
-      <Card>
-        <h2 className="text-lg font-semibold">{t('Confira seu e-mail')}</h2>
+      <Card className={cx(plain && 'border-0 p-0')}>
+        <h2 className="text-[24px] font-bold">{t('Confira seu e-mail')}</h2>
         <p className="mt-1 text-sm text-ink-300">{t('Enviamos um link para')} <b>{email}</b>. {t('Abra o link para confirmar a conta (pode cair no spam) e depois volte aqui e entre.')}</p>
         <Button className="mt-4" onClick={() => { setSent(false); setMode('in'); }}>{t('Já confirmei, entrar')}</Button>
       </Card>
     );
   }
   return (
-    <Card className="max-w-md">
-      <div className="mb-4 flex gap-1 rounded-full bg-ink-800 p-1 text-sm font-semibold">
+    <Card className={cx('max-w-md', plain && 'max-w-none border-0 p-0')}>
+      <div className="mb-4 flex gap-1 rounded-[10px] bg-ink-800 p-1 font-titulo text-[16px] font-bold">
         {(['in', 'up'] as const).map((m) => (
-          <button key={m} type="button" onClick={() => setMode(m)} className={`h-8 flex-1 rounded-full ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-400'}`}>
+          <button key={m} type="button" onClick={() => setMode(m)} className={`h-9 flex-1 rounded-[8px] ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-400'}`}>
             {m === 'in' ? t('Entrar') : t('Criar conta')}
           </button>
         ))}
@@ -99,8 +101,8 @@ export function AuthForm() {
           </label>
         )}
         {go.error && <ErrorBox error={go.error} />}
-        <Button type="submit" className="w-full" disabled={!valid} loading={go.isPending}>
-          <LogIn className="size-4" /> {mode === 'in' ? t('Entrar') : t('Criar conta')}
+        <Button type="submit" size="lg" className="w-full" disabled={!valid} loading={go.isPending}>
+          {mode === 'in' ? t('Entrar') : t('Criar conta')}
         </Button>
       </form>
     </Card>
@@ -291,7 +293,7 @@ function OwnedClass({ c, tracks, onChange }: { c: CloudClass; tracks: CloudTrack
   });
   const remove = useMutation({ mutationFn: (id: string) => unpublishTrack(id), onSuccess: onChange });
   const kick = useMutation({ mutationFn: (userId: string) => removeMember(c.id, userId), onSuccess: () => members.refetch() });
-  const del = useMutation({ mutationFn: () => deleteClass(c.id), onSuccess: onChange });
+  const del = useMutation({ mutationFn: async () => { await removeClassWorkFiles(c.id).catch(() => {}); await deleteClass(c.id); }, onSuccess: onChange });
 
   const copy = async () => {
     await navigator.clipboard.writeText(c.code!).catch(() => {});

@@ -106,6 +106,9 @@ pub fn run() {
     // Atualização automática só no desktop (no Android o APK é instalado à mão).
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_process::init());
+    // Escolher um contato para achar um amigo (só no Android).
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_contatos::init());
     builder
         .setup(|app| {
             let dir = app.path().app_data_dir()?;

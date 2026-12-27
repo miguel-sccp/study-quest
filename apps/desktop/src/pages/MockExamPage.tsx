@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ToolsDock } from '../ui/ToolsDock';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Sparkles, Target, XCircle, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, Flag, Target, XCircle, Zap } from 'lucide-react';
 import { blankPrompt, blankTemplateToMarkdown, blankTemplateToPlain, expectedAnswerText, explanationOf, grade, latexToReadable, newId, nowIso, XP, type Answer, type MockExamRecord, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { studyLink } from '../lib/studyLink';
@@ -185,16 +185,16 @@ function MockReport({ data }: { data: Data }) {
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <Link to="/provas" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-ink-100"><ArrowLeft className="size-4" /> {t('Provas e simulados')}</Link>
       <Card className={cx('mb-6 flex flex-wrap items-center gap-6', hit ? 'border-brand-500/40' : 'border-danger-500/40')}>
-        <div className={cx('text-5xl font-bold', hit ? 'text-brand-300' : 'text-danger-400')}>{pct}%</div>
+        <div className={cx('font-titulo text-[64px] font-extrabold leading-none tracking-[-0.03em]', hit ? 'text-brand-300' : 'text-danger-400')}>{pct}%</div>
         <div className="flex-1">
-          <h1 className="text-xl font-bold">{data.rec.name}</h1>
+          <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.015em]">{data.rec.name}</h1>
           <p className="text-sm text-ink-300">{hit ? t('{certas} de {total} corretas · {tempo} · meta {meta}% — alcançada!', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct }) : t('{certas} de {total} corretas · {tempo} · meta {meta}% — faltaram {pontos} pontos', { certas: r.correct, total: r.total, tempo: fmtClock(r.timeMs), meta: cfg.targetPct, pontos: cfg.targetPct - pct })}</p>
         </div>
         <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{XP.mockExamPerQuestion * r.correct} XP</Badge>
         {/* Depois do simulado: montar uma trilha para estudar o que ficou abaixo da meta. */}
         <Link to={studyLink({ topic: data.rec.name, focus: weak.length ? t('Reforçar: {lista}.', { lista: weak.slice(0, 4).map(([, u]) => u.title).join(', ') }) : undefined, examId: cfg.examId })}
           className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500/12 px-3 py-1.5 text-sm font-semibold text-brand-300 hover:bg-brand-500/20">
-          <Sparkles className="size-4" /> {t('Estudar pra essa prova')}
+          <BookOpen className="size-4" /> {t('Estudar pra essa prova')}
         </Link>
       </Card>
 
@@ -223,14 +223,14 @@ function MockReport({ data }: { data: Data }) {
         </Card>
       </div>
 
-      <h2 className="mb-3 font-semibold">{t('Correção')}</h2>
-      <div className="space-y-3">
+      <h2 className="mb-2 text-[24px] font-bold">{t('Correção')}</h2>
+      <div className="border-t border-ink-700">
         {data.questions.map((q, i) => {
           const p = r.perQuestion.find((x) => x.questionId === q.id);
           const a = answers[q.id];
           const g = a && q.type !== 'essay' ? grade(q, a) : null;
           return (
-            <details key={q.id} className="group rounded-2xl border border-ink-700 bg-ink-850 px-5 py-4">
+            <details key={q.id} className="group border-b border-ink-700 py-4">
               <summary className="flex cursor-pointer list-none items-center gap-3">
                 {p?.correct ? <CheckCircle2 className="size-5 shrink-0 text-brand-400" /> : <XCircle className="size-5 shrink-0 text-danger-400" />}
                 <span className="text-sm font-semibold text-ink-400">{i + 1}.</span>

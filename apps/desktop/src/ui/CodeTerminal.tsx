@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, CircleAlert, Lightbulb, Play, Sparkles, SquareTerminal, X, XCircle } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Lightbulb, Play, SquareTerminal, X, XCircle } from 'lucide-react';
 import { useAi, aiErrorText } from '../lib/ai';
 import { CODE_LANGS, codeLang, makeExercise, reviewCode, runCode, type CodeLang, type ReviewVerdict, type RunResult } from '../lib/codeRunner';
 import { Markdown } from './Markdown';
@@ -122,7 +122,7 @@ export function CodeTerminal({ initialLang, lessonTitle, lessonText, onClose }: 
           <Play className="size-4" /> {t('Rodar')}
         </Button>
         <Button size="sm" variant="secondary" loading={busy === 'review'} disabled={!!busy || !code.trim()} onClick={() => void act('review')}>
-          <Sparkles className="size-4" /> {t('Corrigir com IA')}
+          {t('Achar o erro')}
         </Button>
         <button onClick={() => setShowInput((x) => !x)} className="text-[13px] text-ink-400 hover:text-ink-100">
           {showInput ? t('Esconder entrada') : t('Adicionar entrada')}
