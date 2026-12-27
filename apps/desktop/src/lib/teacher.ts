@@ -75,6 +75,18 @@ export async function blockedToolExams(): Promise<Set<string>> {
   }
 }
 export const setClassExamTools = (examId: string, allowed: boolean) => call<void>('set_class_exam_tools', { p_exam: examId, p_allowed: allowed });
+/** Tempo limite (min) dos simulados da turma que têm um. Sem a função no servidor ou sem internet, ninguém fica com limite. */
+export async function classExamLimits(): Promise<Map<string, number>> {
+  try {
+    const rows = await call<{ id: string; time_limit_min: number | null }[]>('my_class_exam_limits');
+    return new Map((rows ?? []).filter((r) => r.time_limit_min).map((r) => [r.id, r.time_limit_min!]));
+  } catch {
+    return new Map();
+  }
+}
+export const setClassExamTime = (examId: string, minutes: number | null) => call<void>('set_class_exam_time', { p_exam: examId, p_minutes: minutes });
+/** Quanto falta (ms) num simulado com tempo limite. O relógio conta desde a primeira vez que o aluno abriu, mesmo com o app fechado. */
+export const examTimeLeft = (startedAt: string, limitMin: number, now = Date.now()) => Math.max(0, Date.parse(startedAt) + limitMin * 60_000 - now);
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });
 export const submitClassExam = (examId: string, correct: number) => call<void>('submit_class_exam', { p_exam: examId, p_correct: correct });
 

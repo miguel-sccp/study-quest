@@ -2002,5 +2002,11 @@
  "Trilha criada! Cada lição fica pronta quando você abrir.": "Track created! Each lesson gets ready when you open it.",
  "Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.": "Questions from real exams, with the official answer key, or new ones in the same style.",
  "Estude um pouco por dia. O gato cobra.": "Study a little every day. The cat keeps track.",
- "Questões inéditas": "Brand-new questions"
+ "Questões inéditas": "Brand-new questions",
+ "Não deu para mudar o tempo agora. Tente de novo.": "Couldn't change the time right now. Try again.",
+ "O relógio começa quando o aluno começa, e a prova é entregue sozinha no fim.": "The clock starts when the student begins, and the test is turned in by itself at the end.",
+ "O simulado foi criado, mas sem o tempo limite. Tente de novo na lista abaixo.": "The practice test was created, but without the time limit. Try again in the list below.",
+ "O tempo acabou. Suas respostas foram entregues.": "Time's up. Your answers were turned in.",
+ "O relógio não para se você fechar o app. No fim do tempo, suas respostas são entregues.": "The clock keeps going if you close the app. When time runs out, your answers are turned in.",
+ "Tempo limite": "Time limit"
 }

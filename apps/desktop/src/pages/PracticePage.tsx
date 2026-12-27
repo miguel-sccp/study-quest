@@ -24,8 +24,6 @@ export function PracticePage({ review }: { review?: boolean }) {
   const { mode } = useParams();
   const [params] = useSearchParams();
   const { repo, study } = useApp();
-  const breed = useCatBreed();
-  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   const nav = useNavigate();
   const unitId = params.get('unit');
   const trackId = params.get('track');
@@ -90,6 +88,8 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
   const qc = useQueryClient();
   const checkAchievements = useAchievementCheck();
   const toast = useToast();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   const timer = useStudyTimer(trackId, null, data.pool.length > 0);
   const [result, setResult] = useState<(QuizResult & { bonus: number }) | null>(null);
   const back = () => nav(trackId ? `/trilha/${trackId}` : '/');

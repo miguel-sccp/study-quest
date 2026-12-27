@@ -2002,5 +2002,11 @@
  "Trilha criada! Cada lição fica pronta quando você abrir.": "¡Ruta creada! Cada lección se prepara cuando la abras.",
  "Questões que já caíram em prova, com gabarito oficial, ou inéditas no mesmo estilo.": "Preguntas que ya salieron en examen, con respuestas oficiales, o inéditas del mismo estilo.",
  "Estude um pouco por dia. O gato cobra.": "Estudia un poco cada día. El gato lleva la cuenta.",
- "Questões inéditas": "Preguntas inéditas"
+ "Questões inéditas": "Preguntas inéditas",
+ "Não deu para mudar o tempo agora. Tente de novo.": "No se pudo cambiar el tiempo ahora. Inténtalo de nuevo.",
+ "O relógio começa quando o aluno começa, e a prova é entregue sozinha no fim.": "El reloj empieza cuando el alumno comienza, y la prueba se entrega sola al final.",
+ "O simulado foi criado, mas sem o tempo limite. Tente de novo na lista abaixo.": "El simulacro se creó, pero sin el tiempo límite. Inténtalo de nuevo en la lista de abajo.",
+ "O tempo acabou. Suas respostas foram entregues.": "Se acabó el tiempo. Tus respuestas fueron entregadas.",
+ "O relógio não para se você fechar o app. No fim do tempo, suas respostas são entregues.": "El reloj no se detiene si cierras la app. Al terminar el tiempo, tus respuestas se entregan.",
+ "Tempo limite": "Tiempo límite"
 }
