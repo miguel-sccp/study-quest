@@ -41,6 +41,8 @@ jobs:
           # Páginas de privacidade, cookies e dados dos alunos (links no rodapé).
           cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/legal.css site-out/
           cp apps/desktop/public/icon.svg site-out/icon.svg
+          # Pro Google e pra prévia do link no WhatsApp/Instagram.
+          cp apps/site/robots.txt apps/site/sitemap.xml apps/site/og-image.png site-out/
           # Página de links da bio (Instagram/TikTok): .../links/
           mkdir -p site-out/links
           cp apps/site/links/index.html site-out/links/index.html
@@ -69,10 +71,19 @@ jobs:
           # Toda página do endereço antigo manda pro mesmo caminho no novo, guardando o #planos e afins.
           mkdir -p old-out
           cp -r site-out/app old-out/app
-          redirect='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>O Study Quest mudou de endereço</title><link rel="canonical" href="https://studyquestapp.com.br/"><script>var p=location.pathname.replace(/^\/study-quest-releases/,"");location.replace("https://studyquestapp.com.br"+p+location.search+location.hash);</script><noscript><meta http-equiv="refresh" content="0; url=https://studyquestapp.com.br/"></noscript><p>O Study Quest agora fica em <a href="https://studyquestapp.com.br/">studyquestapp.com.br</a>.</p></html>'
+          # Cada página aponta (canonical) pra mesma página no novo, pro Google levar o que já conhece.
           for f in index.html 404.html privacidade.html cookies.html dados-dos-alunos.html links/index.html; do
-            mkdir -p "old-out/$(dirname "$f")"; printf '%s\n' "$redirect" > "old-out/$f"
+            case "$f" in
+              index.html|404.html) dest="https://studyquestapp.com.br/" ;;
+              links/index.html) dest="https://studyquestapp.com.br/links/" ;;
+              *) dest="https://studyquestapp.com.br/$f" ;;
+            esac
+            mkdir -p "old-out/$(dirname "$f")"
+            printf '%s\n' "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><title>O Study Quest mudou de endereço</title><link rel=\"canonical\" href=\"$dest\"><script>var p=location.pathname.replace(/^\/study-quest-releases/,\"\");location.replace(\"https://studyquestapp.com.br\"+p+location.search+location.hash);</script><noscript><meta http-equiv=\"refresh\" content=\"0; url=$dest\"></noscript><p>O Study Quest agora fica em <a href=\"$dest\">studyquestapp.com.br</a>.</p></html>" > "old-out/$f"
           done
+          # O app antigo continua abrindo (dados locais ficam por endereço), só avisa o Google do endereço novo.
+          sed -i 's#</head>#<link rel="canonical" href="https://studyquestapp.com.br/app/"></head>#' old-out/app/index.html
+          grep -q 'rel="canonical"' old-out/app/index.html || echo "::warning::Não achei </head> no app antigo pra pôr o canonical."
           touch old-out/.nojekyll
       - name: Publicar o aviso no endereço antigo (GitHub Pages)
         env:
