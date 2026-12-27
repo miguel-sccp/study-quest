@@ -1,0 +1,12 @@
+# Regras do Study Quest. Quem escreve é o scripts/enviar-ftp.sh, a partir de apps/site/htaccess.txt:
+# mude lá, não aqui. O que estiver fora destas marcas é da Hostinger e não é tocado.
+ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# www vai pro endereço principal, com o mesmo caminho. Ficam de fora a renovação do certificado
+# e o www.../app/: quem já usou o app por lá tem dados guardados naquele endereço.
+RewriteCond %{HTTP_HOST} ^www\.studyquestapp\.com\.br$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{REQUEST_URI} !^/app(/|$)
+RewriteRule ^ https://studyquestapp.com.br%{REQUEST_URI} [R=301,L]
+</IfModule>
