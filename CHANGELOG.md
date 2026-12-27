@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.16 alfa (27/12/2026): visual novo no app e no site
+
+### Novo
+- O gatinho aparece na primeira tela, no começo da lição, na correção e no fim, e fala com o aluno.
+- Cada raça do gatinho tem 3 falas próprias na tela de escolher.
+- O gatinho oferece uma dica quando a questão demora ou quando o aluno erra.
+- Amigos: procurar pelo nome (só acha quem deixou) e, no Android, por um contato do celular. O app recebe só o nome do contato escolhido e não guarda.
+- Turmas: tempo limite na prova e entrega de arquivo no trabalho (PDF, Word ou foto, até 10 MB).
+
+### Mudado
+- Letra, cores, cantos e botões novos em todas as telas, no tema claro e no escuro.
+- As opções das questões parecem um cartão-resposta de prova.
+- O aviso de que as questões são da IA aparece uma vez por lição, e não em cada questão.
+- Textos mais curtos, em português, inglês e espanhol.
+- Premium: os 3 benefícios principais primeiro e o resto em "Ver tudo".
+
 ## 0.2.15 alfa (27/12/2026): correção mais justa e consertos do teste completo
 
 ### Mudado

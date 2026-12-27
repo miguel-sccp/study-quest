@@ -130,5 +130,13 @@ for (const [name, viewport, mode] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra para o lado em ${id}`).toBeLessThanOrEqual(0);
       await page.screenshot({ path: `${SHOTS}visual-${name}-t-${id}.jpg`, type: 'jpeg', quality: 70 });
     }
+    // Escolha da raça: a fala muda com a raça que está debaixo do mouse.
+    await page.goto('#/');
+    await page.getByRole('button', { name: 'Personalizar o gatinho' }).click();
+    await page.getByRole('radio', { name: /Siamês/ }).hover();
+    await expect(page.locator('[data-fala-raca]')).toHaveText('Eu falo muito porque tenho muita razão.');
+    await setTheme(page, mode);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${SHOTS}visual-${name}-t-racas.jpg`, type: 'jpeg', quality: 70 });
   });
 }
