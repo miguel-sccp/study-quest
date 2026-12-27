@@ -47,14 +47,6 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium webkit
           pnpm e2e
-      # TEMPORÁRIO (sai antes do merge): as fotos dos defeitos no log, para conferir o visual.
-      - name: Fotos no log
-        if: always()
-        working-directory: apps/desktop/test-results
-        run: |
-          shopt -s globstar nullglob
-          for f in previas-iphone/*.jpg; do echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done
-          for f in **/error-context.md; do echo "ERRO $f"; head -c 3000 "$f"; echo; done
       # Prévias de cada tela no tamanho de iPhone (sempre, para conferir o visual).
       - uses: actions/upload-artifact@v4
         if: always()
