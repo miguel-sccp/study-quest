@@ -59,7 +59,7 @@ export function ExamsPage() {
           <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
+          <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
           <Button variant="secondary" onClick={() => setEditExam('new')}><CalendarCheck className="size-4" /> {t('Nova prova')}</Button>
           <Button onClick={() => setNewMock(true)}><ClipboardList className="size-4" /> {t('Novo simulado')}</Button>
         </div>
