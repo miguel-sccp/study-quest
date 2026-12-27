@@ -205,7 +205,7 @@ const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
   },
   {
     when: /fotossintese|fase clara|fotofosforilacao|fotolise/,
-    fact: 'Na fase clara, os elétrons vão da água para o fotossistema II, depois plastoquinona, citocromo b6f, plastocianina, fotossistema I, ferredoxina, enzima FNR e NADP⁺, nesta ordem. A equação é NADP⁺ + 2 e⁻ + H⁺ → NADPH. Na fotólise, 2 H₂O → 4 H⁺ + 4 e⁻ + O₂: cada molécula de água libera 2 elétrons. Um fóton só não quebra a água: são 4 excitações do fotossistema II para cada O₂. Na fase escura, a rubisco fixa o CO₂ e o NADPH reduz o composto de 3 carbonos (3-PGA) depois disso.',
+    fact: 'Na fase clara, os elétrons vão da água para o fotossistema II, depois plastoquinona, citocromo b6f, plastocianina, fotossistema I, ferredoxina, enzima FNR e NADP⁺, nesta ordem. A equação é NADP⁺ + 2 e⁻ + H⁺ → NADPH. Na fotólise, 2 H₂O → 4 H⁺ + 4 e⁻ + O₂: cada molécula de água libera 2 elétrons. Um fóton só não quebra a água: são 4 excitações do fotossistema II para cada O₂. O citocromo b6f bombeia (não "bombardeia") prótons para dentro do tilacoide. A fase clara entrega à fase escura ATP e NADPH; o gradiente de prótons só serve para fazer o ATP. Na fase escura, a rubisco fixa o CO₂ e o NADPH reduz o composto de 3 carbonos (3-PGA) depois disso.',
   },
   {
     when: /historia do brasil|brasil colon|economia colonial|acucar/,

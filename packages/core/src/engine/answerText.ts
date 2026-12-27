@@ -25,10 +25,31 @@ export function unifySymbols(s: string): string {
 
 /** Normaliza para comparar: símbolos, maiúsculas, acentos e os espaços em volta dos sinais da conta. */
 export function normalizeAnswer(s: string, caseSensitive = false): string {
-  let t = unifySymbols(s).replace(/^\s*\$+|\$+\s*$/g, '');
+  // Carga escrita em cima da linha (H⁺, e⁻) é a mesma que se digita no teclado (H+, e-).
+  let t = unifySymbols(s).replace(/⁺/g, '+').replace(/⁻/g, '-').replace(/^\s*\$+|\$+\s*$/g, '');
   // Só mexe nos espaços se o texto parece conta (tem número ou "=" junto de um sinal).
   if (/[\d=]/.test(t)) t = t.replace(/\s*([=+*/^<>≤≥≠-])\s*/g, '$1');
   return normalizeText(t, { caseSensitive });
+}
+
+const FORMULA = /^\d*(?:e(?=\d*[+-])|(?:(?:[A-Z][a-z]?|\((?:[A-Z][a-z]?\d*)+\))\d*)+)(?:\d*[+-]|[+-]\d+)?$/;
+
+/** "Ca²⁺", "$Ca^{2+}$", "Ca 2+" e "Ca+2" → "Ca2+": índices e cargas na linha, sem espaço. */
+function flatFormula(s: string): string {
+  return s
+    .replace(/[₀₁₂₃₄₅₆₇₈₉]/g, (c) => String(SUB.indexOf(c)))
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPER.indexOf(c)))
+    .replace(/⁺/g, '+')
+    .replace(/[⁻\u2212–]/g, '-')
+    .replace(/\\(?:ce|text|mathrm|rm)(?![a-zA-Z])/g, '')
+    .replace(/[\s{}$^_\u200b-\u200d]/g, '')
+    .replace(/([+-])(\d+)$/, (_, sign: string, n: string) => (n === '1' ? '' : n) + sign);
+}
+
+/** Fórmula química ou sigla (CO₂, SO₄²⁻, NADPH), em que uma letra ou um sinal a mais já é outra substância. */
+function isFormula(s: string): boolean {
+  const flat = flatFormula(s);
+  return FORMULA.test(flat) && (/[\d+-]/.test(flat) || flat.length <= 5);
 }
 
 /** O valor, se o texto for só um número: "-8", "4,0", "1/2". Com unidade, % ou qualquer outra coisa, null. */
@@ -181,6 +202,13 @@ export function matchAnswer(given: string, accepted: string[], opts: { caseSensi
     if (!cs && context && sameWithQuestionWords(given, a, context)) return { match: 'exact', expected: a };
     if (!cs && sameWithSynonyms(given, a, context)) return { match: 'exact', expected: a };
     // Números nunca passam como "erro de digitação" (12 e 13), nem conta com sinal trocado.
+    if (isFormula(a)) {
+      const [x, y] = [flatFormula(given).toLowerCase(), flatFormula(a).toLowerCase()];
+      if (x === y) return { match: 'exact', expected: a };
+      // Quase todo livro escreve também NAD e NADP sem a carga.
+      if (!typo && /^nadp?\+$/.test(y) && `${x}+` === y) typo = a;
+      continue;
+    }
     if (!typo && !/[\d=+*/^<>]/.test(e) && !/[\d=]/.test(g) && levenshtein(g, e) <= typoBudget(e)) typo = a;
   }
   return typo ? { match: 'typo', expected: typo } : { match: 'none' };

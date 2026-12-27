@@ -1,5 +1,6 @@
 import { unifySymbols } from './answerText';
 import { sameReaction } from './reactions';
+import { normalizeText } from './text';
 
 /**
  * Alternativas que valem a mesma coisa escritas de outro jeito: "7 + 2·(-1)" e "7 + (3-1)·(-1)",
@@ -164,4 +165,11 @@ export function alsoCorrect(prompt: string, options: string[], correct: number[]
 /** Mais de uma alternativa serve: a questão marcaria uma resposta certa como errada. */
 export function hasTwoAnswers(prompt: string, options: string[], correct: number[]): boolean {
   return options.some((_, i) => alsoCorrect(prompt, options, correct, i));
+}
+
+/** "azul-violeta e vermelho" e "vermelho e azul-violeta" dizem a mesma coisa. Com número, a ordem pode importar. */
+export function sameList(a: string, b: string): boolean {
+  if (/\d/.test(a + b)) return false;
+  const key = (s: string) => normalizeText(s.replace(/[\u2010\u2011]/g, '-')).split(/\s*[,;]\s*(?:e\s+)?|\s+e\s+/).filter(Boolean).sort().join('|');
+  return key(a) === key(b);
 }
