@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Swords, UserPlus, Users, X } from 'lucide-react';
+import { Check, ContactRound, Swords, UserPlus, Users, X } from 'lucide-react';
 import { useApp } from '../lib/app';
+import { canPickContact, namesToSearch, pickContactName } from '../lib/contacts';
 import { getMyUsername, useSession } from '../lib/cloud';
-import { addFriend, answerFriend, challengeStandings, daysLeftInWeek, displayName, friendsOverview, lastWeekWinner, myFriendSearch, removeFriend, reportWeekXp, searchFriends, setFriendSearch, weekXp } from '../lib/friends';
+import { addFriend, answerFriend, challengeStandings, daysLeftInWeek, displayName, friendsOverview, lastWeekWinner, myFriendSearch, removeFriend, reportWeekXp, searchFriends, setFriendSearch, weekXp, type FoundPerson } from '../lib/friends';
 import { Badge, Button, Card, Input, SectionTitle, Spinner, cx, useToast } from '../ui/kit';
 import { fmtNum, t, tn } from '../lib/i18n';
 
@@ -163,7 +164,25 @@ function FindByName({ onAdd, adding }: { onAdd: (username: string) => void; addi
   const toast = useToast();
   const [name, setName] = useState('');
   const mine = useQuery({ queryKey: ['cloud', 'friend-search'], queryFn: myFriendSearch, retry: false });
-  const find = useMutation({ mutationFn: () => searchFriends(name) });
+  const [asking, setAsking] = useState(false);
+  const find = useMutation({
+    mutationFn: async (names: string[]) => {
+      let found: FoundPerson[] = [];
+      for (const n of names) if ((found = await searchFriends(n)).length) break;
+      return found;
+    },
+  });
+  const pick = async () => {
+    setAsking(false);
+    try {
+      const picked = await pickContactName();
+      if (!picked) return;
+      setName(picked);
+      find.mutate(namesToSearch(picked));
+    } catch {
+      toast(t('Não deu para abrir seus contatos.'), 'danger');
+    }
+  };
   const allow = useMutation({
     mutationFn: (on: boolean) => setFriendSearch(on),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['cloud', 'friend-search'] }),
@@ -172,10 +191,21 @@ function FindByName({ onAdd, adding }: { onAdd: (username: string) => void; addi
   if (mine.data == null) return null;
   return (
     <div className="space-y-3 border-t border-ink-700 pt-4">
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 3) find.mutate(); }}>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 3) find.mutate([name.trim()]); }}>
         <Input value={name} onChange={(e) => setName(e.target.value)} aria-label={t('Procurar pelo nome')} placeholder={t('Procurar pelo nome')} autoComplete="off" maxLength={60} />
         <Button type="submit" variant="secondary" disabled={name.trim().length < 3} loading={find.isPending}>{t('Procurar')}</Button>
       </form>
+      {canPickContact() && (asking ? (
+        <div className="space-y-3 rounded-xl border border-ink-700 p-3 text-sm">
+          <p>{t('Você escolhe um contato por vez. A gente usa só o nome para procurar e não guarda nada. Para quem tem 12 anos ou mais.')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void pick()}>{t('Escolher contato')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>{t('Agora não')}</Button>
+          </div>
+        </div>
+      ) : (
+        <Button size="sm" variant="secondary" disabled={find.isPending} onClick={() => setAsking(true)}><ContactRound className="size-4" /> {t('Procurar um contato do celular')}</Button>
+      ))}
       {find.error && <p className="text-sm text-danger-400">{(find.error as Error).message}</p>}
       {find.data && (find.data.length === 0 ? (
         <p className="text-sm text-ink-400">{t('Ninguém com esse nome deixou ser achado. Peça o nome de usuário do seu amigo.')}</p>

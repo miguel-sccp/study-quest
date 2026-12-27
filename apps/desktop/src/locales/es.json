@@ -2021,5 +2021,9 @@
  "Procurar": "Buscar",
  "Procurar pelo nome": "Buscar por nombre",
  "Só ligue se você tem 12 anos ou mais. Quem procurar vê seu nome e seu nome de usuário, e você ainda escolhe se aceita.": "Actívalo solo si tienes 12 años o más. Quien busque verá tu nombre y tu nombre de usuario, y tú decides si aceptas.",
- "Você procurou muitas vezes hoje. Tente de novo amanhã.": "Buscaste muchas veces hoy. Inténtalo de nuevo mañana."
+ "Você procurou muitas vezes hoje. Tente de novo amanhã.": "Buscaste muchas veces hoy. Inténtalo de nuevo mañana.",
+ "Escolher contato": "Elegir contacto",
+ "Não deu para abrir seus contatos.": "No se pudieron abrir tus contactos.",
+ "Procurar um contato do celular": "Buscar un contacto del celular",
+ "Você escolhe um contato por vez. A gente usa só o nome para procurar e não guarda nada. Para quem tem 12 anos ou mais.": "Eliges un contacto a la vez. Solo usamos el nombre para buscar y no guardamos nada. Para quienes tienen 12 años o más."
 }

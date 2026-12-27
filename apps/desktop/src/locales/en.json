@@ -2021,5 +2021,9 @@
  "Procurar": "Search",
  "Procurar pelo nome": "Search by name",
  "Só ligue se você tem 12 anos ou mais. Quem procurar vê seu nome e seu nome de usuário, e você ainda escolhe se aceita.": "Only turn this on if you are 12 or older. People who search see your name and username, and you still choose whether to accept.",
- "Você procurou muitas vezes hoje. Tente de novo amanhã.": "You searched too many times today. Try again tomorrow."
+ "Você procurou muitas vezes hoje. Tente de novo amanhã.": "You searched too many times today. Try again tomorrow.",
+ "Escolher contato": "Choose contact",
+ "Não deu para abrir seus contatos.": "Couldn't open your contacts.",
+ "Procurar um contato do celular": "Search a phone contact",
+ "Você escolhe um contato por vez. A gente usa só o nome para procurar e não guarda nada. Para quem tem 12 anos ou mais.": "You choose one contact at a time. We only use the name to search and don't save anything. For people 12 or older."
 }

@@ -33,3 +33,41 @@ jobs:
         working-directory: apps/desktop/test-results/previas-iphone
         run: |
           for f in visual-*.jpg; do echo "FOTO $f"; base64 -w 4000 "$f"; echo "FIM"; done
+
+  # Confere se o plugin de contatos compila no Android (sem assinar e sem publicar nada).
+  android:
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Android NDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: APK de teste
+        working-directory: apps/desktop
+        run: |
+          pnpm tauri android init --ci
+          pnpm tauri android build --apk --ci --target aarch64
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions "$APK"
+          unzip -p "$APK" 'classes*.dex' | strings | grep -m3 'ContatosPlugin'

@@ -29,6 +29,10 @@ keyring = { version = "3", features = ["apple-native", "windows-native", "sync-s
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
 
+# Escolher um contato para achar um amigo: só no Android.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-contatos = { path = "plugins/contatos" }
+
 [profile.release]
 codegen-units = 1
 lto = true

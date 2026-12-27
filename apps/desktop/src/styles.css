@@ -390,7 +390,7 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 .sq-patas { position: absolute; z-index: 3; right: 0; width: 62%; pointer-events: none; transform: translateY(-52%); animation: sq-patas 200ms ease-out 340ms both; }
 .sq-patas svg { display: block; width: 100%; height: auto; overflow: visible; }
 .sq-folha { position: relative; z-index: 2; border-radius: 6px; background: var(--color-folha); color: var(--color-ink-100); padding: 28px 24px 22px; box-shadow: 0 20px 40px -26px rgba(3, 26, 15, 0.7); }
-@media (max-width: 480px) { .sq-balao { font-size: 14px; padding: 8px 10px; margin-right: 2px; } .sq-folha { padding: 26px 20px 20px; } }
+@media (max-width: 480px) { .sq-cena-topo { grid-template-columns: minmax(0, 1fr) 53%; } .sq-balao { font-size: 14px; padding: 8px 10px; margin-right: 2px; } .sq-folha { padding: 26px 20px 20px; } }
 
 /* O gatinho por cima da barra da correção. */
 .sq-canto { position: absolute; right: max(1rem, calc(50% - 24rem)); bottom: 100%; width: 108px; pointer-events: none; }
