@@ -160,7 +160,7 @@ export function ImportWizard() {
           </div>
           <p className="flex items-start gap-2 text-xs text-ink-400">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-400" />
-            {t('O arquivo é processado neste computador, inclusive o reconhecimento de texto em páginas digitalizadas. Nada é enviado para a internet nesta etapa.')}
+            {t('O arquivo é lido aqui no seu aparelho, até as páginas escaneadas. Nada vai para a internet nesta etapa.')}
           </p>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronLeft, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
+import { Check, ChevronLeft, ShieldCheck, Trash2, X } from 'lucide-react';
 import { fmtMin, isLocalAiKind, normalizeText, placementResult, placementScore, topicOutlineToTrackTree, TOPIC_LEVEL_LABEL, TOPIC_LEVELS_OFFERED, TOPIC_MAX_CHARS, type PlacementQuestion, type TopicInput, type TopicLevel, type TopicOutline, type TopicSize } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, generateLesson, lessonGenContext, outlineTopic, placementTest, useAi } from '../lib/ai';
@@ -32,7 +32,7 @@ const LEVEL_HINT: Partial<Record<TopicLevel, string>> = {
 type LevelChoice = TopicLevel | 'ai';
 const LEVELS: { id: LevelChoice; label: string; hint: string }[] = [
   ...TOPIC_LEVELS_OFFERED.map((id) => ({ id, label: TOPIC_LEVEL_LABEL[id], hint: LEVEL_HINT[id] ?? '' })),
-  { id: 'ai', label: tk('Deixa a IA decidir'), hint: tk('Teste rápido de 5 questões') },
+  { id: 'ai', label: tk('Me testa primeiro'), hint: tk('5 questões para achar seu nível') },
 ];
 
 interface Placement {
@@ -102,7 +102,7 @@ export function TopicWizard() {
     }
   }
 
-  /** "Deixa a IA decidir": a IA manda as questões e o aluno responde aqui antes de montar a trilha. */
+  /** "Me testa primeiro": a IA manda as questões e o aluno responde aqui antes de montar a trilha. */
   async function startPlacement() {
     if (!ready) return;
     setBusy(true);
@@ -314,7 +314,7 @@ export function TopicWizard() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {LEVELS.map((l) => (
               <button key={l.id} type="button" onClick={() => setLevel(l.id)} className={cx('rounded-2xl border px-3 py-2.5 text-left transition-colors', level === l.id ? 'border-brand-500 bg-brand-500/10' : 'border-ink-600 hover:bg-ink-800')}>
-                <div className={cx('flex items-center gap-1 text-sm font-semibold', l.id !== 'ai' && 'capitalize')}>{l.id === 'ai' && <Wand2 className="size-3.5 text-brand-400" />}{t(l.label)}</div>
+                <div className={cx('flex items-center gap-1 text-sm font-semibold', l.id !== 'ai' && 'capitalize')}>{t(l.label)}</div>
                 <div className="text-xs text-ink-400">{t(l.hint)}</div>
               </button>
             ))}
@@ -352,7 +352,7 @@ export function TopicWizard() {
         {error && <p className="whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-sm text-danger-300">{error}</p>}
         <div className="flex items-center justify-end gap-3">
           {busy && <span className="text-[13px] text-ink-400">{level === 'ai' ? t('Preparando o teste de nível… leva uns segundos.') : t('Montando a trilha… leva uns segundos.')}</span>}
-          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={() => void go()}>{level === 'ai' ? <><Wand2 className="size-4" /> {t('Fazer teste de nível')}</> : <>{t('Montar trilha')}</>}</Button>
+          <Button size="lg" loading={busy} disabled={!ready || !first} onClick={() => void go()}>{level === 'ai' ? t('Fazer teste de nível') : t('Montar trilha')}</Button>
         </div>
       </div>
     </div>

@@ -285,7 +285,7 @@ export async function outlineTopic(router: AiRouter, input: TopicInput): Promise
   return { outline: res.value, providerName: res.providerName };
 }
 
-/** "Deixa a IA decidir": 1 pedido de IA com ~5 questões de múltipla escolha para achar o nível. */
+/** "Me testa primeiro": 1 pedido de IA com ~5 questões de múltipla escolha para achar o nível. */
 export async function placementTest(router: AiRouter, input: PlacementInput): Promise<PlacementQuestion[]> {
   checkTopic(input.topic);
   const res = await router.chat('placement', inUserLang(buildPlacementRequest(input)), {

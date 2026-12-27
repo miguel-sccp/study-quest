@@ -46,7 +46,7 @@ export function Onboarding() {
             </div>
           </Field>
           <p className="rounded-xl bg-ink-800 px-4 py-3 text-xs leading-relaxed text-ink-300">
-            {t('Seus dados ficam salvos')} <b>{t('somente neste computador')}</b>. {t('Nenhum material é enviado para a internet sem que você peça (por exemplo, ao gerar exercícios com uma IA que você mesmo configurar).')}
+            {t('Seu progresso fica neste aparelho, e uma cópia vai para a sua conta. Os materiais que você importa só saem daqui se você pedir.')}
           </p>
           <Button size="lg" className="w-full" disabled={!!nameProblem(name)} onClick={() => save({ name: name.trim(), dailyGoalMinutes: goal, restWeekdays: rest, onboarded: true })}>
             {t('Começar')}
