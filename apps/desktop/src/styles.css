@@ -405,6 +405,74 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 @keyframes sq-peek-pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
 @keyframes sq-peek-pulo { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) scale(1.03); } }
 
+/* Cutucar o Otto (lib/catPokes.ts): data-cutucada diz o movimento da vez. */
+.sq-cena[data-cutucada] .sq-peek-btn { clip-path: inset(-100px -60px 0); }
+.sq-peek-olho-e, .sq-peek-olho-d { transform-box: fill-box; transform-origin: 50% 50%; }
+.sq-peek-bocao { opacity: 0; }
+[data-cutucada='olho'] .sq-peek-olhos, [data-cutucada='susto'] .sq-peek-olhos { animation: none; }
+[data-cutucada='olho'] .sq-peek-olho-e { animation: sq-cut-olho-e 1.3s ease-in-out both; }
+[data-cutucada='olho'] .sq-peek-olho-d { animation: sq-cut-olho-d 1.3s ease-in-out both; }
+[data-cutucada='rabo'] .sq-peek-rabo { animation: sq-cut-rabo 1s ease-in-out both; }
+[data-cutucada='leve'] .sq-peek-cabeca { animation: sq-cut-pulo 600ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+[data-cutucada='leve'] .sq-peek-palpebra, [data-cutucada='susto'] .sq-peek-palpebra { transform: translateY(-26px); }
+[data-cutucada='bravo'] .sq-peek-cabeca { animation: sq-cut-nao 800ms ease-in-out both; }
+[data-cutucada='bravo'] .sq-peek-palpebra, [data-cutucada='aviso'] .sq-peek-palpebra { transform: translateY(9px); }
+[data-cutucada='bravo'] .sq-peek-rabo { animation: sq-cut-rabo 800ms ease-in-out both; }
+[data-cutucada='aviso'] .sq-peek-cabeca { animation: sq-cut-encara 1s ease-in-out both; }
+/* Escondido: a cabeça e as patas descem atrás da folha; fica o rabo balançando. Depois sobem só os olhos. */
+[data-cutucada='esconde'] .sq-peek-cabeca { transform: translateY(260px); }
+[data-cutucada='vigia'] .sq-peek-cabeca { transform: translateY(58px); }
+[data-cutucada='esconde'] .sq-peek-rabo, [data-cutucada='vigia'] .sq-peek-rabo { animation: sq-cut-rabo-solto 0.75s ease-in-out infinite alternate; }
+[data-cutucada='vigia'] .sq-peek-pupila { animation: sq-cut-vigia 1.2s ease-in-out both; }
+.sq-patas svg { transform-origin: 50% 52%; transition: transform 180ms ease-in; }
+[data-cutucada='esconde'] .sq-patas svg, [data-cutucada='vigia'] .sq-patas svg { transform: scaleY(0); }
+[data-cutucada='susto'] .sq-peek-cabeca { animation: sq-cut-susto 1s ease-out both; }
+[data-cutucada='susto'] .sq-peek-olhos { transform: scale(1.18); }
+[data-cutucada='susto'] .sq-peek-bocao { opacity: 1; }
+[data-cutucada='susto'] .sq-patas svg { animation: sq-cut-patas-susto 1s ease-out both; }
+.sq-tapa-braco { animation: sq-tapa 800ms ease-in-out both; }
+.sq-tapa-pow { animation: sq-tapa-pow 800ms ease-out both; }
+@keyframes sq-cut-olho-e { 0%, 100% { transform: none; } 12%, 68% { transform: scaleY(0.08); } 82% { transform: none; } }
+@keyframes sq-cut-olho-d { 0%, 100% { transform: none; } 12%, 24% { transform: scaleY(0.08); } 42%, 66% { transform: scale(1.16); } }
+@keyframes sq-cut-rabo { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: rotate(15deg); } 30%, 60%, 88% { transform: rotate(-13deg); } }
+@keyframes sq-cut-rabo-solto { from { transform: rotate(12deg); } to { transform: rotate(-12deg); } }
+@keyframes sq-cut-pulo { 0%, 100% { transform: none; } 25% { transform: translateY(-20px) scale(1.04); } 60% { transform: translateY(3px) scale(0.99); } }
+@keyframes sq-cut-nao { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-13px) rotate(-4deg); } 36%, 72% { transform: translateX(13px) rotate(4deg); } }
+@keyframes sq-cut-encara { 0%, 100% { transform: none; } 30%, 75% { transform: translateY(-4px) scale(1.12); } }
+@keyframes sq-cut-vigia { 0%, 15%, 100% { transform: none; } 30%, 50% { transform: translateX(-11px); } 65%, 88% { transform: translateX(11px); } }
+@keyframes sq-cut-susto { 0% { transform: translateY(58px); } 14% { transform: translateY(-30px) scale(1.22); } 24%, 40% { transform: translateY(-28px) scale(1.2) rotate(-3deg); } 32%, 48% { transform: translateY(-28px) scale(1.2) rotate(3deg); } 62% { transform: translateY(-26px) scale(1.18); } 100% { transform: none; } }
+@keyframes sq-cut-patas-susto { 0% { transform: scaleY(0); } 14%, 62% { transform: translateY(-70%) rotate(0.01deg); } 100% { transform: none; } }
+@keyframes sq-tapa { 0% { transform: scaleY(0); } 30% { transform: scaleY(1.08) rotate(-9deg); } 42% { transform: scaleY(1) rotate(0deg); } 54% { transform: scaleY(1.03) rotate(-7deg); } 66% { transform: scaleY(1) rotate(0deg); } 100% { transform: scaleY(0); } }
+@keyframes sq-tapa-pow { 0%, 38% { opacity: 0; transform: scale(0.6); } 44%, 66% { opacity: 1; transform: none; } 85%, 100% { opacity: 0; transform: scale(1.15); } }
+
+/* O mesmo no Otto de corpo inteiro (ui/Cat.tsx). */
+.sq-cut-olho .sq-cat-eye-l { animation: sq-peek-l 1.3s ease-in-out both; }
+.sq-cut-olho .sq-cat-eye-r { animation: sq-peek-r 1.3s ease-in-out both; }
+.sq-cut-rabo .sq-cat-tail, .sq-cut-bravo .sq-cat-tail { animation: sq-cut-rabo 0.9s ease-in-out both; }
+.sq-cut-leve { animation: sq-jump 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.sq-cut-leve .sq-cat-eye-l, .sq-cut-leve .sq-cat-eye-r { animation: sq-eyes-wide 0.6s ease-out both; }
+.sq-cut-bravo .sq-cat-resto { animation: sq-cut-nao-p 0.8s ease-in-out both; }
+.sq-cut-bravo .sq-cat-eye-l, .sq-cut-bravo .sq-cat-eye-r, .sq-cut-aviso .sq-cat-eye-l, .sq-cut-aviso .sq-cat-eye-r { transform: scaleY(0.5); }
+.sq-cut-aviso { animation: sq-cut-encara-p 1s ease-in-out both; }
+.sq-cut-esconde, .sq-cut-vigia, .sq-cut-susto { clip-path: inset(-60px -40px 5.8%); }
+.sq-cut-esconde .sq-cat-flames, .sq-cut-vigia .sq-cat-flames { opacity: 0; }
+.sq-cut-esconde .sq-cat-resto { transform: translateY(112px); animation: sq-cut-desce-p 0.25s ease-in; }
+.sq-cut-esconde .sq-cat-caixa { animation: sq-cut-caixa-sobe 0.2s ease-out both; }
+.sq-cut-vigia .sq-cat-resto { transform: translateY(29px); animation: sq-cut-sobe-p 0.25s ease-out; }
+.sq-cut-esconde .sq-cat-tail, .sq-cut-vigia .sq-cat-tail { animation: sq-cut-rabo-solto 0.75s ease-in-out infinite alternate; }
+.sq-cut-vigia .sq-cat-pupil { animation: sq-cut-vigia-p 1.2s ease-in-out both; }
+.sq-cut-susto .sq-cat-resto { transform-origin: 60px 106px; animation: sq-cut-susto-p 1s ease-out both; }
+.sq-cut-susto .sq-cat-caixa { animation: sq-cut-caixa-some 1s ease-in both; }
+.sq-cut-susto .sq-cat-eye-l, .sq-cut-susto .sq-cat-eye-r { transform: scale(1.25); }
+@keyframes sq-cut-nao-p { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-4px); } 36%, 72% { transform: translateX(4px); } }
+@keyframes sq-cut-encara-p { 0%, 100% { transform: none; } 30%, 75% { transform: scale(1.1); } }
+@keyframes sq-cut-desce-p { from { transform: none; } }
+@keyframes sq-cut-sobe-p { from { transform: translateY(112px); } }
+@keyframes sq-cut-vigia-p { 0%, 15%, 100% { transform: none; } 30%, 50% { transform: translateX(-2.2px); } 65%, 88% { transform: translateX(1.6px); } }
+@keyframes sq-cut-susto-p { 0% { transform: translateY(29px); } 14% { transform: translateY(-14px) scale(1.2); } 24%, 40% { transform: translateY(-12px) scale(1.18) rotate(-4deg); } 32%, 48% { transform: translateY(-12px) scale(1.18) rotate(4deg); } 62% { transform: translateY(-10px) scale(1.15); } 100% { transform: none; } }
+@keyframes sq-cut-caixa-sobe { from { transform: translateY(30px); } to { transform: none; } }
+@keyframes sq-cut-caixa-some { 0%, 65% { transform: none; } 100% { transform: translateY(32px); } }
+
 /* ---- Opções como no cartão-resposta de prova: marquinha preta na linha e bolinha pintada a caneta ---- */
 .sq-op { position: relative; display: flex; width: 100%; min-height: 56px; align-items: center; gap: 14px; padding: 9px 12px 9px 30px; border-top: 1px solid var(--color-ink-700); text-align: left; transition: background-color 120ms; }
 .sq-op:last-of-type { border-bottom: 1px solid var(--color-ink-700); }
@@ -433,6 +501,6 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 .sq-dia[data-feito='true'] { border-color: var(--color-xp-500); background: var(--color-xp-500); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sq-balao, .sq-peek, .sq-peek *, .sq-patas { animation: none !important; transition: none !important; }
+  .sq-balao, .sq-peek, .sq-peek *, .sq-patas, .sq-patas svg { animation: none !important; transition: none !important; }
   .sq-bola path { transition: none !important; }
 }
