@@ -31,6 +31,7 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
   const eye = b ? b.eye : level > 0 ? '#2b9348' : theme === 'dark' ? '#f5d547' : '#2b9348';
   const paw = b?.points ?? b?.white ?? c.fur;
   const onFire = level >= 1;
+  const hiding = poke === 'esconde' || poke === 'vigia';
   const label = title ?? (level <= 0 ? t('Gatinho do Study Quest, esperando a ofensiva acender') : onFire ? t('Gato de fogo') : t('Gatinho do Study Quest com a ofensiva acesa'));
   const fill = { transition: 'fill 700ms ease, stroke 700ms ease' };
   return (
@@ -44,8 +45,10 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
         </g>
       )}
       {/* Rabo */}
+      <g transform={hiding ? 'translate(70 104) scale(1.7) translate(-84 -100)' : undefined}>
       <path className="sq-cat-tail" d="M84 100 C104 100 108 84 102 72 C99 66 94 68 96 74 C100 84 96 92 84 92 Z"
         fill={b?.points ?? c.fur} stroke={c.line} strokeWidth="2.5" strokeLinejoin="round" style={fill} />
+      </g>
       {/* Tudo menos o rabo: é o que se esconde quando ele some */}
       <g className="sq-cat-resto">
       {/* Corpo */}
@@ -85,8 +88,20 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
       {trick && <CatTrickExtras trick={trick} fur={c.fur} line={c.line} />}
       {festive && <CatChristmas line={c.line} />}
       </g>
+      {(hiding || poke === 'susto') && <CatBox />}
       {tapTo && <SwatPaw to={tapTo} bases={[{ x: 50, y: 104 }, { x: 70, y: 104 }]} k={0.27} max={95} fur={c.fur} paw={paw} line={c.line} />}
     </svg>
+  );
+}
+
+/** A caixa de papelão onde o Otto de corpo inteiro se esconde quando cutucam demais. */
+function CatBox() {
+  return (
+    <g className="sq-cat-caixa" stroke="#7a4f24" strokeWidth="2.5" strokeLinejoin="round" aria-hidden>
+      <path d="M22 86 L10 77 L16 74 L30 84 Z M98 86 L110 77 L104 74 L90 84 Z" fill="#c68a4b" />
+      <rect x="20" y="85" width="80" height="26" rx="2" fill="#dba566" />
+      <path d="M53 86.5 H67 V96 H53 Z" fill="#f0cf9b" stroke="none" />
+    </g>
   );
 }
 

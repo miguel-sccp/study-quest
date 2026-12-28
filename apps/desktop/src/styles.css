@@ -454,20 +454,24 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 .sq-cut-bravo .sq-cat-resto { animation: sq-cut-nao-p 0.8s ease-in-out both; }
 .sq-cut-bravo .sq-cat-eye-l, .sq-cut-bravo .sq-cat-eye-r, .sq-cut-aviso .sq-cat-eye-l, .sq-cut-aviso .sq-cat-eye-r { transform: scaleY(0.5); }
 .sq-cut-aviso { animation: sq-cut-encara-p 1s ease-in-out both; }
-.sq-cut-esconde, .sq-cut-vigia { clip-path: inset(-40px -40px 8%); }
+.sq-cut-esconde, .sq-cut-vigia, .sq-cut-susto { clip-path: inset(-60px -40px 5.8%); }
 .sq-cut-esconde .sq-cat-flames, .sq-cut-vigia .sq-cat-flames { opacity: 0; }
 .sq-cut-esconde .sq-cat-resto { transform: translateY(112px); animation: sq-cut-desce-p 0.25s ease-in; }
-.sq-cut-vigia .sq-cat-resto { transform: translateY(54px); animation: sq-cut-sobe-p 0.25s ease-out; }
+.sq-cut-esconde .sq-cat-caixa { animation: sq-cut-caixa-sobe 0.2s ease-out both; }
+.sq-cut-vigia .sq-cat-resto { transform: translateY(29px); animation: sq-cut-sobe-p 0.25s ease-out; }
 .sq-cut-esconde .sq-cat-tail, .sq-cut-vigia .sq-cat-tail { animation: sq-cut-rabo-solto 0.75s ease-in-out infinite alternate; }
 .sq-cut-vigia .sq-cat-pupil { animation: sq-cut-vigia-p 1.2s ease-in-out both; }
-.sq-cut-susto { animation: sq-cut-susto-p 1s ease-out both; }
+.sq-cut-susto .sq-cat-resto { transform-origin: 60px 106px; animation: sq-cut-susto-p 1s ease-out both; }
+.sq-cut-susto .sq-cat-caixa { animation: sq-cut-caixa-some 1s ease-in both; }
 .sq-cut-susto .sq-cat-eye-l, .sq-cut-susto .sq-cat-eye-r { transform: scale(1.25); }
 @keyframes sq-cut-nao-p { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-4px); } 36%, 72% { transform: translateX(4px); } }
 @keyframes sq-cut-encara-p { 0%, 100% { transform: none; } 30%, 75% { transform: scale(1.1); } }
 @keyframes sq-cut-desce-p { from { transform: none; } }
 @keyframes sq-cut-sobe-p { from { transform: translateY(112px); } }
 @keyframes sq-cut-vigia-p { 0%, 15%, 100% { transform: none; } 30%, 50% { transform: translateX(-2.2px); } 65%, 88% { transform: translateX(1.6px); } }
-@keyframes sq-cut-susto-p { 0% { transform: translateY(45%) scale(1, 0.55); } 14% { transform: translateY(-10%) scale(1.25); } 24%, 40% { transform: translateY(-8%) scale(1.22) rotate(-4deg); } 32%, 48% { transform: translateY(-8%) scale(1.22) rotate(4deg); } 100% { transform: none; } }
+@keyframes sq-cut-susto-p { 0% { transform: translateY(29px); } 14% { transform: translateY(-14px) scale(1.2); } 24%, 40% { transform: translateY(-12px) scale(1.18) rotate(-4deg); } 32%, 48% { transform: translateY(-12px) scale(1.18) rotate(4deg); } 62% { transform: translateY(-10px) scale(1.15); } 100% { transform: none; } }
+@keyframes sq-cut-caixa-sobe { from { transform: translateY(30px); } to { transform: none; } }
+@keyframes sq-cut-caixa-some { 0%, 65% { transform: none; } 100% { transform: translateY(32px); } }
 
 /* ---- Opções como no cartão-resposta de prova: marquinha preta na linha e bolinha pintada a caneta ---- */
 .sq-op { position: relative; display: flex; width: 100%; min-height: 56px; align-items: center; gap: 14px; padding: 9px 12px 9px 30px; border-top: 1px solid var(--color-ink-700); text-align: left; transition: background-color 120ms; }
