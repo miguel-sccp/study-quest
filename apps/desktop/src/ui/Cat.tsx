@@ -4,8 +4,10 @@ import { breedCatColors, catColors, catLevel, type CatTrick } from '../lib/cat';
 import type { CatBreed } from '../lib/catBreeds';
 import { t } from '../lib/i18n';
 import { isChristmasSeason } from '../lib/season';
+import type { PokeMove } from '../lib/catPokes';
+import { SwatPaw } from './SwatPaw';
 
-export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, CAT_TRICK_MS, randomCatTrick, randomIdleTrick, type CatTrick } from '../lib/cat';
+export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, CAT_TRICK_MS, randomIdleTrick, type CatTrick } from '../lib/cat';
 
 /**
  * Gatinho do Study Quest (versão provisória, até chegar o desenho do Miguel).
@@ -16,8 +18,9 @@ export { catColors, catLevel, FIRE_CAT_DAYS, CAT_TRICKS, CAT_TRICK_MS, randomCat
  * No tema de Natal (lib/season.ts) ganha gorrinho e cachecol por cima do desenho.
  */
 
-export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title, festive = isChristmasSeason(), trick, breed }: {
+export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, className, title, festive = isChristmasSeason(), trick, poke, tapTo, breed }: {
   streak?: number; level?: number; size?: number; theme?: 'light' | 'dark'; className?: string; title?: string; festive?: boolean; trick?: CatTrick | null;
+  poke?: PokeMove; tapTo?: { x: number; y: number };
   breed?: CatBreed;
 }) {
   const { resolved } = useTheme();
@@ -31,7 +34,7 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
   const label = title ?? (level <= 0 ? t('Gatinho do Study Quest, esperando a ofensiva acender') : onFire ? t('Gato de fogo') : t('Gatinho do Study Quest com a ofensiva acesa'));
   const fill = { transition: 'fill 700ms ease, stroke 700ms ease' };
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', trick && `sq-cat-trick sq-trick-${trick}`, className)}
+    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} className={cx('sq-cat shrink-0 overflow-visible', onFire && 'sq-cat-fire', trick && `sq-cat-trick sq-trick-${trick}`, poke && `sq-cat-trick sq-cut-${poke}`, className)}
       style={b && level <= 0 ? { filter: 'saturate(0.35)', opacity: 0.85 } : undefined}>
       {onFire && (
         <g className="sq-cat-flames" aria-hidden>
@@ -43,6 +46,8 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
       {/* Rabo */}
       <path className="sq-cat-tail" d="M84 100 C104 100 108 84 102 72 C99 66 94 68 96 74 C100 84 96 92 84 92 Z"
         fill={b?.points ?? c.fur} stroke={c.line} strokeWidth="2.5" strokeLinejoin="round" style={fill} />
+      {/* Tudo menos o rabo: é o que se esconde quando ele some */}
+      <g className="sq-cat-resto">
       {/* Corpo */}
       <path d="M36 106 C30 84 38 66 60 64 C82 66 90 84 84 106 Z" fill={c.fur} stroke={c.line} strokeWidth="2.5" strokeLinejoin="round" style={fill} />
       <path d="M48 104 C46 90 52 80 60 80 C68 80 74 90 72 104 Z" fill={c.belly} style={fill} />
@@ -76,8 +81,11 @@ export function Cat({ streak = 0, level: forced, size = 72, theme: forcedTheme, 
       <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482" />
       <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke={c.line} strokeWidth="1.8" strokeLinecap="round" style={fill} />
       <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke={c.line} strokeWidth="1.4" strokeLinecap="round" style={fill} />
+      {poke === 'susto' && <ellipse cx="60" cy="63" rx="6" ry="6.5" fill="#7a1f2b" stroke={c.line} strokeWidth="1.5" aria-hidden />}
       {trick && <CatTrickExtras trick={trick} fur={c.fur} line={c.line} />}
       {festive && <CatChristmas line={c.line} />}
+      </g>
+      {tapTo && <SwatPaw to={tapTo} bases={[{ x: 50, y: 104 }, { x: 70, y: 104 }]} k={0.27} max={95} fur={c.fur} paw={paw} line={c.line} />}
     </svg>
   );
 }
