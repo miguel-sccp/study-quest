@@ -1,14 +1,20 @@
 # Changelog
 
-## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques
+## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
 
 ### Novo
 - Clicar no Otto agora é cutucar: ora ele abre um olho, mexe o rabo ou dá um tapinha onde você clicou, ora reclama.
 - Se insistir depois do aviso, ele se esconde, fica só o rabo, espia com os olhos e volta num susto com um miado. O miado segue o ajuste "Sons do app".
 - Nos detalhes do gatinho, ele se esconde numa caixa de papelão e às vezes faz gracinhas sozinho.
 - Com "reduzir movimento" ligado no aparelho, ele só fala e volta sem susto.
+- O Otto aparece no começo da lição e na pergunta rápida.
+
+### Mudado
+- O app confere cada questão da IA antes de mostrar e descarta as que têm mais de uma resposta certa, gabarito diferente da conta ou assunto que a lição não ensinou.
+- A lição abre direto no assunto, e várias frases ficaram mais naturais.
 
 ### Corrigido
+- Provas e simulados: a tela não fica mais cortada no celular quando o nome da prova é comprido.
 - Turmas: o botão "Entrar na turma" não quebra mais em duas linhas no computador.
 
 ## 0.2.16 alfa (27/12/2026): visual novo no app e no site
