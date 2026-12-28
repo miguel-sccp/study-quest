@@ -208,6 +208,10 @@ const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
     fact: 'Na fase clara, os elétrons vão da água para o fotossistema II, depois plastoquinona, citocromo b6f, plastocianina, fotossistema I, ferredoxina, enzima FNR e NADP⁺, nesta ordem. A equação é NADP⁺ + 2 e⁻ + H⁺ → NADPH. Na fotólise, 2 H₂O → 4 H⁺ + 4 e⁻ + O₂: cada molécula de água libera 2 elétrons. Um fóton só não quebra a água: são 4 excitações do fotossistema II para cada O₂. O citocromo b6f bombeia (não "bombardeia") prótons para dentro do tilacoide. A fase clara entrega à fase escura ATP e NADPH; o gradiente de prótons só serve para fazer o ATP. Na fase escura, a rubisco fixa o CO₂ e o NADPH reduz o composto de 3 carbonos (3-PGA) depois disso.',
   },
   {
+    when: /cadeia alimentar|teia alimentar|trofic|piramide ecolog|fluxo de energia|ecossistema|ecologia/,
+    fact: 'Os produtores são o 1º nível trófico, os consumidores primários (herbívoros) o 2º, os secundários o 3º e os terciários o 4º: consumidor terciário não é terceiro nível. Pela regra dos 10%, cada nível passa cerca de um décimo da energia ao seguinte: 10 000 kcal nos produtores viram 1 000 nos primários, 100 nos secundários e 10 nos terciários. A energia vai num sentido só e se perde como calor; quem circula é a matéria. Decompositores são fungos e bactérias; minhoca é detritívora.',
+  },
+  {
     when: /historia do brasil|brasil colon|economia colonial|acucar/,
     fact: 'A produção de açúcar do Brasil colonial entrou em crise na segunda metade do século XVII, por causa da concorrência do açúcar das Antilhas, depois da expulsão dos holandeses em 1654. O café só ganhou peso no século XIX: não foi a causa.',
   },

@@ -103,7 +103,7 @@ function PlanForm({ trackId, initial, presetExamId, isNew, onSaved, onCancel }: 
       <div className="space-y-5">
         <div>
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{isNew ? t('Defina seu ritmo') : t('Editar metas')}</h1>
-          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('O cronograma considera a dificuldade e a importância de cada unidade — não apenas o número de páginas.')}</p>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('O que é mais difícil ou mais importante ganha mais tempo no seu plano.')}</p>
         </div>
         <Card className="space-y-5">
           <Field group label={t('Qual é o seu objetivo?')}>
@@ -207,7 +207,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
     <Card className={cx(ok ? 'border-brand-500/30' : 'border-danger-500/40')}>
       <div className={cx('mb-3 flex items-center gap-2 font-semibold', ok ? 'text-brand-300' : 'text-danger-400')}>
         {ok ? <CheckCircle2 className="size-5" /> : <AlertTriangle className="size-5" />}
-        {ok ? t('Plano viável') : t('Meta original inviável')}
+        {ok ? t('Dá tempo') : t('Não dá tempo desse jeito')}
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <Metric label={t('Tempo necessário')} value={fmtMin(plan.requiredMinutes)} />
@@ -218,7 +218,7 @@ function PreviewCard({ plan, loading, totalDays, perDay, onSuggestion }: { plan?
         {plan.readyBy && <Metric label={t('Pronto em (estimativa)')} value={fmtDate(plan.readyBy)} />}
       </dl>
       <Progress value={plan.load} className="mt-4" color={plan.load > 0.92 ? 'danger' : 'brand'} />
-      <div className="mt-1 text-[11px] text-ink-400">{t('{pct}% do tempo disponível ocupado', { pct: Math.round(plan.load * 100) })}</div>
+      <div className="mt-1 text-[11px] text-ink-400">{t('Usa {pct}% do tempo que você tem', { pct: Math.round(plan.load * 100) })}</div>
       {plan.messages.length > 0 && (
         <ul className="mt-4 space-y-2 text-sm">
           {plan.messages.map((m, i) => <li key={i} className={cx('rounded-lg px-3 py-2', m.code === 'infeasible' || m.code === 'no_study_days' ? 'bg-danger-500/10 text-danger-400' : 'bg-ink-800 text-ink-300')}>{coreText(m.message)}</li>)}

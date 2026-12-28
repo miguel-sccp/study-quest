@@ -37,7 +37,7 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(page.getByRole('textbox', { name: 'Título da unidade' }).nth(1)).toHaveValue('Capítulo 2 — Membrana plasmática', { timeout: 60_000 });
   await page.getByRole('button', { name: 'Criar trilha' }).click();
   await page.waitForURL(/plano/);
-  await expect(page.getByText('Plano viável')).toBeVisible();
+  await expect(page.getByText('Dá tempo', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Salvar plano/ }).click();
   await expect(page.getByText('Plano salvo!')).toBeVisible();
 
@@ -60,7 +60,7 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(tools).toBeHidden();
   await answer(page, 'célula');
   await page.getByRole('button', { name: 'Verificar' }).click();
-  await expect(page.getByText('Correto!')).toBeVisible();
+  await expect(page.getByText('Acertou!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Etapa concluída!')).toBeVisible();
   await expect(page.getByText('Conquista:')).toBeVisible();

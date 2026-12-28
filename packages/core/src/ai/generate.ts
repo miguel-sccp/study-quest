@@ -8,6 +8,8 @@ import { sameList } from '../engine/options';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
 import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { withoutStockOpening } from './opening';
+import { pointsAtOthers, provenWrong, statedVerdict, taughtRubric, trophicSlip, weakReason, withoutTrophicSlip } from './questionRules';
 import type { AiRequest } from './types';
 
 // ── Lesson generation ────────────────────────────────────────────────────────
@@ -60,14 +62,21 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
           'Nunca invente dados, datas, fórmulas ou números que não estejam no material. Se o material for insuficiente para algo, não gere esse item.',
           'Se o MATERIAL estiver ilegível, cortado ou com pouco texto, NÃO devolva uma lição vazia: ensine o assunto do título da lição com conteúdo correto de livro didático e marque essas seções com "external": true.',
         ]),
-    'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" diz em 1 ou 2 frases o que será aprendido e para que serve. O "summary" lista em tópicos as 3 a 5 ideias principais.',
+    'QUALIDADE OBRIGATÓRIA: cada "explanation" tem de 60 a 180 palavras, explica o porquê (não só o quê) e traz um exemplo concreto. A "intro" abre como um bom professor começa a aula: 1 a 3 frases com uma situação do dia a dia, um caso real ou uma pergunta que o assunto responde. O "summary" lista em tópicos as 3 a 5 ideias principais.',
+    'Nunca comece com "Nesta lição", "Objetivo da lição", "Você vai aprender" ou "Vamos estudar", nem use "Introdução", "Objetivo" ou "Resumo da lição" como título: o título diz o assunto do passo. Corte frase bonita que não ensina nada ("de forma ordenada, evitando perdas caóticas").',
     'Proibido: seções vazias, texto genérico ("neste tópico vamos ver..." sem explicar nada), repetir a mesma frase em seções diferentes, copiar o enunciado deste pedido, usar "..." ou textos de exemplo como "markdown" ou "texto".',
-    'Toda questão deve poder ser respondida com o que a lição ensinou. Confira cada conta e cada resposta correta antes de responder.',
+    'REGRAS DAS QUESTÕES (valem também para "check"). Uma questão que quebre qualquer uma é jogada fora:',
+    '1. Só pergunte o que está escrito nas seções. Cada resposta e cada critério de "rubric" tem que aparecer explicado na lição: se não aparece, ensine antes ou não pergunte.',
+    '2. Use os nomes e a numeração dos livros didáticos, iguais na lição inteira. Se o enunciado dá um número e um nome ("terceiro nível (consumidores secundários)"), confira se os dois são a mesma coisa.',
+    '3. "true_false" é fato, não opinião nem pegadinha: não use "a única", "sempre" ou "nunca", e a afirmação falsa contraria uma frase da lição.',
+    '4. Em "numeric", resolva primeiro em "solution", passo a passo com os valores do enunciado, e só então copie o resultado para "answer".',
+    '5. Não repita nas questões a pergunta de um "check": mude a situação ou os números.',
+    '6. Alternativa errada é um erro que um aluno comete de verdade, nunca um absurdo que entrega a resposta. Não use "todas as anteriores" nem "A e B": a tela embaralha as alternativas.',
     'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
     'Pergunta que pede explicação ("como", "por que", "qual é a relação", "qual é o papel") nunca é "short_answer": use "multiple_choice" ou "essay". "short_answer" é só para nome, termo ou número que tem um jeito só de responder.',
     'Equação química: escreva balanceada, com \\ce{...}. Em pergunta "por molécula", divida pelo coeficiente da equação (2 H2O liberam 4 elétrons: cada uma libera 2).',
     'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
-    'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases.',
+    'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases. No texto, decimal é com vírgula: 0,10 (em LaTeX, 0{,}10).',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
   ].join('\n');
@@ -106,7 +115,7 @@ Campos por tipo:
 - true_false: "answer": true|false
 - fill_blank: "prompt": instrução curta, sem repetir a frase nem escrever {{0}}, "template": "texto com {{0}} no lugar da lacuna", "blanks": [["resposta", "sinônimo aceito", "outro sinônimo"]], com todas as palavras que um professor aceitaria. Lacuna é sempre {{n}} (nunca ___ ou \\boxed{}); dentro de fórmula também: "é $\\pi : {{0}} \\rightarrow {{1}}$.", fora de chaves de comando (\\frac{}{}, ^{}). Respostas sem LaTeX, que dê para digitar.
 - short_answer: "accepted": ["nome, termo ou número (até 4 palavras, sem LaTeX)", "todas as variações aceitas"], "keywords": ["palavras obrigatórias (opcional)"]
-- numeric: "answer": número, "tolerance": número (opcional), "unit": "unidade (opcional)", "solution": "resolução passo a passo"
+- numeric: "solution": "resolução passo a passo, terminando no resultado", "answer": o resultado da solution (número), "tolerance": número (opcional), "unit": "unidade (opcional)"
 - ordering: "orderBy": "time"|"size", "items": ["fato ou valor, sem escrever o ano ou o número", "..."] (3 a 6, na ordem correta), "keys": [ano ou valor de cada item, sempre crescente]
 - matching: "pairs": [["termo", "correspondência"], ...] (3 a 6 pares)
 - find_error: "steps": ["passo", ...], "wrongStep": índice do passo errado, "correction": "como corrigir"
@@ -193,7 +202,7 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     if (!formula) return null;
     const variables = (Array.isArray(s['variables']) ? s['variables'] : [])
       .filter(isObj)
-      .map((v) => ({ symbol: latex(v['symbol']).slice(0, 40), meaning: str(v['meaning'], 200) }))
+      .map((v) => ({ symbol: latex(v['symbol']).slice(0, 40), meaning: trophicSlip(str(v['meaning'], 200)) ? str(v['meaning'], 200).replace(/\s*\([^)]*\)/g, '') : str(v['meaning'], 200) }))
       .filter((v) => v.symbol && v.meaning)
       .slice(0, 8);
     return { formula, variables };
@@ -211,7 +220,7 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
     const explanation = prose(c['explanation'], 800) || undefined;
     // Duas opções certas ou fato trocado: melhor a lição sem esta pergunta.
-    if (sharedAnswer(prompt, options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length) return null;
+    if (sharedAnswer(prompt, options, [correct]) || pointsAtOthers(options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length || trophicSlip(prompt) || trophicSlip(explanation ?? '')) return null;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
@@ -278,7 +287,8 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   for (const s of Array.isArray(raw['sections']) ? raw['sections'] : []) {
     if (!isObj(s)) continue;
     const kind = s['kind'] as LessonSection['kind'];
-    const body = prose(s['body'], 6000);
+    // Frase com o nível trófico trocado sai, sem refazer a lição (cada nova tentativa é mais um pedido de IA).
+    const body = kind === 'source_text' || kind === 'common_mistake' ? prose(s['body'], 6000) : withoutTrophicSlip(prose(s['body'], 6000));
     if (!SECTION_KINDS.includes(kind as (typeof SECTION_KINDS)[number])) continue;
     const extra = interactiveFields(kind, s);
     if (extra === null || (!extra && body.length < 10)) continue;
@@ -286,7 +296,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
     const cited = int(s['page']) != null && pages.has(int(s['page'])!);
     // Citou a página, mas o que diz não está nela: aparece como complemento, e não como "Fonte: material".
     const external = !ctx.topic && (s['external'] === true || (kind === 'curiosity' && s['external'] !== false && !refs.length) || (cited && !refs.length));
-    sections.push({ kind, title: tidyMath(str(s['title'], 120)).replace(/\s*\n+\s*/g, ' ') || undefined, body, external, sourceRefs: refs, ...(extra || {}) });
+    sections.push(withoutStockOpening({ kind, title: tidyMath(str(s['title'], 120)).replace(/\s*\n+\s*/g, ' ') || undefined, body, external, sourceRefs: refs, ...(extra || {}) }));
   }
   dropWeakSections(sections);
   if (opts.lenient) {
@@ -322,21 +332,37 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   }
 
   const questions: Question[] = [];
+  const indexes: number[] = [];
   const rejected: { index: number; reason: string }[] = [];
   const rawQs = Array.isArray(raw['questions']) ? raw['questions'] : [];
   const lessonText = sections.map((s) => `${s.body}\n${s.formula ?? ''}`).join('\n');
+  const taught = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check ? `${s.check.prompt} ${s.check.options[s.check.correct]} ${s.check.explanation ?? ''}` : ''}`), ...[...byName.values()].map((c) => `${c.name} ${c.definition}`), ctx.sourceText].join('\n');
   rawQs.forEach((q, index) => {
     try {
       const conceptName = isObj(q) ? str(q['concept'], 80) : '';
       const concept = conceptName ? byName.get(normalizeText(conceptName)) : undefined;
       const ids = concept ? [concept.id] : [...conceptIds].slice(0, 1);
       const built = buildQuestion(q, { lessonId: ctx.lesson.id, unitId: ctx.lesson.unitId, conceptIds: ids, sourceRefs: isObj(q) ? ref(q['page'], `${str(q['prompt'], 2000)} ${str(q['context'], 2000)} ${str(q['explanation'], 2000)}`) : [], lessonText });
+      if (built.type === 'essay') {
+        built.rubric = taughtRubric(built.rubric, taught);
+        if (!built.rubric.length) throw new Error('a dissertativa cobra o que a lição não ensinou');
+      }
       questions.push(built);
+      indexes.push(index);
     } catch (e) {
       rejected.push({ index, reason: (e as Error).message });
     }
   });
   if (!questions.length) throw new Error('Nenhuma questão gerada passou na validação.');
+  // As fracas saem só enquanto sobra questão boa: tirar demais faria a lição ser refeita, com outro pedido de IA.
+  const quick = sections.flatMap((s) => (s.check ? [{ prompt: s.check.prompt, answer: s.check.options[s.check.correct] ?? '' }] : []));
+  for (let i = questions.length - 1; i >= 0 && questions.length > (opts.compact ? 3 : 5); i--) {
+    const reason = weakReason(questions[i]!, taught, quick, questions.slice(0, i));
+    if (reason) {
+      rejected.push({ index: indexes[i]!, reason });
+      questions.splice(i, 1);
+    }
+  }
   const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
   const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
@@ -390,9 +416,10 @@ export function blankPrompt(prompt: string, template: string): string {
 /**
  * Questão que ainda vale mostrar. As de ordenar criadas pela IA antes de 27/12/2026 não provam que a
  * ordem é única (vinham com causas e fatores): ficam guardadas, mas saem do treino. Pergunta de explicação
- * corrigida por uma palavra também sai de onde o aluno não pode se corrigir (prova e revisão).
+ * corrigida por uma palavra também sai de onde o aluno não pode se corrigir (prova e revisão). E a que tem erro
+ * que dá para provar (duas respostas certas, gabarito diferente da conta) sai de todo lugar.
  */
-export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy) && !isUnfairShortAnswer(q);
+export const isReliableQuestion = (q: Question): boolean => !(q.type === 'ordering' && q.origin === 'ai' && !q.orderBy) && !isUnfairShortAnswer(q) && !(q.origin === 'ai' && provenWrong(q));
 
 /** Tira as questões não confiáveis, sem nunca deixar a lista vazia. */
 export function reliableQuestions(qs: Question[]): Question[] {
@@ -538,6 +565,12 @@ export function buildQuestion(q: unknown, base: { lessonId: ID | null; unitId: I
     const said = out.type === 'true_false' ? (out.answer ? `${prompt}. ` : '') : out.type === 'essay' ? '' : `${expectedAnswerText(out)}. `;
     const facts = wrongFacts(`${said}${out.explanation}`);
     if (facts.length) throw new Error(`fato errado: ${facts[0]}`);
+  }
+  const proven = provenWrong(out);
+  if (proven) throw new Error(proven);
+  if (out.type === 'multiple_choice' && Array.isArray(q['optionFeedback']) && q['optionFeedback'].length === out.options.length) {
+    const right = out.options.findIndex((o) => out.type === 'multiple_choice' && out.correctOptionIds.includes(o.id));
+    if (statedVerdict(str(q['optionFeedback'][right], 500)) === false) throw new Error('o comentário da alternativa certa diz que ela está errada');
   }
   if (ideal && !grade(out, ideal).correct) throw new Error('a resposta declarada não é aceita pela correção');
   // "Como a ATP sintase gera ATP?" não se corrige procurando a palavra "rotor": o aluno compara com a resposta.

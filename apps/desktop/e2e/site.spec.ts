@@ -201,3 +201,26 @@ test('página de links da bio: o botão do Android abre a mesma telinha', async 
   expect((await baixou).url()).toBe('https://site.teste/baixar/StudyQuest.apk?v=0.2.15');
   expect(pedidos.filter((u) => !u.startsWith('https://site.teste/'))).toEqual([]);
 });
+
+for (const [aparelho, width, colorScheme] of [['celular', 390, 'light'], ['celular-escuro', 390, 'dark'], ['pc', 1280, 'light']] as const)
+  test(`quem somos (${aparelho}): texto do Miguel, um gato só e nada passa da tela, em 3 idiomas`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${SITE}index.html`);
+    for (const [lang, line] of [['pt', 'Oi, eu sou o Miguel.'], ['en', "Hi, I'm Miguel."], ['es', 'Hola, soy Miguel.']] as const) {
+      await page.locator('#lang').selectOption(lang);
+      const about = page.locator('#sobre');
+      await expect(about).toContainText(line);
+      await expect(about.locator('.gato svg')).toHaveCount(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lang).toBe(true);
+      await about.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await about.screenshot({ path: `${SHOTS}site-sobre-${aparelho}-${lang}.png` });
+    }
+    // A comparação fica fechada, e abre inteira.
+    await page.locator('#lang').selectOption('pt');
+    await expect(page.locator('.cmp')).toBeHidden();
+    await page.locator('.comparar summary').click();
+    await expect(page.locator('.cmp tbody tr')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });

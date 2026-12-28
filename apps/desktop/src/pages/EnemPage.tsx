@@ -89,7 +89,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
       </header>
       <Card className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('Tipo de questão')}>
-          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Questões inéditas'), t('Questões inéditas no estilo do ENEM, até {n} por área, com gabarito conferido duas vezes pela IA e correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
+          {([['real', t('Provas reais'), t('Enem, ITA e vestibulares, com prova, ano e número da questão. Gabarito oficial.')], ['ia', t('Questões inéditas'), t('Questões inéditas no estilo do ENEM, até {n} por área, feitas por IA e com correção comentada.', { n: PER_AREA })]] as const).map(([id, title, desc]) => (
             <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
               className={cx('rounded-xl border px-4 py-3 text-left', mode === id ? 'border-brand-500 bg-brand-500/8' : 'border-ink-700 hover:border-ink-600')}>
               <span className="block font-medium">{title}</span><span className="block text-xs text-ink-400">{desc}</span>

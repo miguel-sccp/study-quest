@@ -87,8 +87,6 @@ section.band{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px
 .cmp thead th{font-size:15px;color:var(--mute);font-weight:600}
 .cmp tbody th{font-weight:600;width:28%}
 .cmp td.win{color:var(--gd);font-weight:600}
-.verdict{margin-top:22px;padding:18px 20px;border-radius:16px;background:var(--soft);max-width:52em}
-.verdict p{margin:0}
 @media(max-width:860px){.dl{grid-template-columns:minmax(0,1fr)}.cmp{font-size:15px}.cmp th,.cmp td{padding:11px 8px}}
 .dlc{display:flex;gap:18px;align-items:center;padding:22px;border-radius:8px;border:1px solid var(--line);text-decoration:none;background:var(--card)}
 .dlc:hover{border-color:var(--g)}
@@ -109,11 +107,12 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;
 .about .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
 .about p{color:var(--mute);font-size:17px;max-width:36em;margin:0 0 14px}
 .about p b{color:var(--ink)}
-.mascot{justify-self:center;width:min(360px,100%);border-radius:28px;background:var(--soft);padding:28px 24px 22px;display:grid;justify-items:center;gap:14px;text-align:center}
-.mascot .sq-cat{width:min(200px,60%);height:auto}
-.mascot .duo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
-.mascot .duo svg{width:36px;height:36px}
-.mascot small{color:var(--mute);font-size:14px;max-width:22em}
+.about .cena{margin-bottom:0;max-width:440px}
+.sobre-gato .balao{background:var(--soft);color:var(--ink)}.sobre-gato .balao::after{border-left-color:var(--soft)}
+.sobre-gato .gato{cursor:default}
+.sobre-gato .folha{border:1px solid var(--line);box-shadow:none;padding:34px 24px 22px}
+.about .folha p{font-size:16px;margin:0}
+.comparar{border:0;padding:0}.comparar summary{justify-content:flex-start;color:var(--gd)}.comparar .cmp{margin-top:12px}
 .sq-cat .sq-cat-tail{transform-origin:84px 96px;animation:sq-tail 2.4s ease-in-out infinite}
 .sq-cat .sq-cat-eyes{transform-origin:60px 47px;animation:sq-blink 4.5s infinite}
 @keyframes sq-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
@@ -371,6 +370,8 @@ nav .links a.fit-hide{display:none}
   </div>
 
   <h3 style="margin-top:44px;font-size:24px" data-i18n="cmp.h3">Navegador ou app baixado: qual roda melhor?</h3>
+  <p class="sub" style="margin-bottom:8px" data-i18n-html="cmp.verdict">Vai estudar todo dia? <b>Baixe o app</b>: é mais rápido e funciona sem internet. Num computador que não é seu, use o navegador.</p>
+  <details class="comparar"><summary data-i18n="cmp.ver">Comparar os dois</summary>
   <table class="cmp">
     <thead><tr><th scope="col"></th><th scope="col" data-i18n="cmp.colWeb">Navegador</th><th scope="col" data-i18n="cmp.colApp">App baixado</th></tr></thead>
     <tbody>
@@ -382,7 +383,7 @@ nav .links a.fit-hide{display:none}
       <tr><th scope="row" data-i18n="cmp.r6h">Atualização</th><td class="win" data-i18n="cmp.r6a">Sempre a última versão</td><td class="win" data-i18n="cmp.r6b">Se atualiza sozinho</td></tr>
     </tbody>
   </table>
-  <div class="verdict"><p data-i18n-html="cmp.verdict"><b>Resumo:</b> para estudar todo dia, o <b>app baixado roda melhor</b>: é mais rápido, funciona sem internet e guarda seus dados com segurança. O navegador é ótimo para experimentar ou usar num computador que não é seu.</p></div>
+  </details>
 </div></section>
 
 <section class="band" id="duvidas" style="padding-top:0"><div class="wrap">
@@ -398,29 +399,44 @@ nav .links a.fit-hide{display:none}
 <section class="band about" id="sobre"><div class="wrap">
   <div>
     <h2 data-i18n="sobre.h2">Quem somos</h2>
-    <p data-i18n-html="sobre.p1">O Study Quest é um app de estudos criado pelo <b>Miguel</b>, estudante de TI. A ideia é transformar qualquer assunto, ou o seu próprio material, em lições curtas com explicação, exemplo e exercício, e deixar o estudo com cara de jogo: XP, níveis, ofensiva e conquistas.</p>
-    <p data-i18n="sobre.p2">Ele serve pra quem estuda sozinho, pra quem está se preparando pro ENEM e pra professores que querem acompanhar a turma.</p>
-    <p data-i18n-html="sobre.p3">O app ainda está em <b>versão alfa</b> e recebe novidades com frequência.</p>
+    <p data-i18n-html="sobre.p1">Oi, eu sou o <b>Miguel</b>. Criei o Study Quest porque eu queria que ficasse mais fácil estudar pras provas e pro ENEM.</p>
+    <p data-i18n-html="sobre.p2">Você escolhe o assunto, ou manda a sua matéria, e estuda um pouco por dia: lições curtas, questões que já caíram em prova e correção de redação.</p>
+    <p data-i18n-html="sobre.p3">Também pensei nos professores. Eu queria que fosse simples ver as lições dos alunos, então na turma aparece quem estudou e em que matéria a turma mais erra.</p>
+    <p data-i18n-html="sobre.p4">O app ainda está em <b>versão alfa</b>. Se algo não funcionar, me conta aqui embaixo que eu arrumo.</p>
   </div>
-  <div class="mascot">
-    <svg class="sq-cat" viewBox="0 0 120 120" role="img" aria-label="Gatinho do Study Quest" data-i18n-attr="aria-label:sobre.catAria">
-      <path class="sq-cat-tail" d="M84 100 C104 100 108 84 102 72 C99 66 94 68 96 74 C100 84 96 92 84 92 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M36 106 C30 84 38 66 60 64 C82 66 90 84 84 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M48 104 C46 90 52 80 60 80 C68 80 74 90 72 104 Z" fill="#fac183"/>
-      <ellipse cx="50" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
-      <ellipse cx="70" cy="106" rx="8" ry="5" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
-      <path d="M30 44 L32 18 L48 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M90 44 L88 18 L72 30 Z" fill="#f0863a" stroke="#a04910" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M35 36 L36 25 L44 31 Z" fill="#fcaa82"/>
-      <path d="M85 36 L84 25 L76 31 Z" fill="#fcaa82"/>
-      <ellipse cx="60" cy="48" rx="31" ry="25" fill="#f0863a" stroke="#a04910" stroke-width="2.5"/>
-      <g class="sq-cat-eyes"><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="72" cy="47" rx="5" ry="6.5" fill="#2b9348"/><ellipse cx="49" cy="46" rx="1.8" ry="4" fill="#111"/><ellipse cx="73" cy="46" rx="1.8" ry="4" fill="#111"/><circle cx="50" cy="44" r="1.2" fill="#fff"/><circle cx="74" cy="44" r="1.2" fill="#fff"/></g>
-      <path d="M57 56 L63 56 L60 59.5 Z" fill="#f28482"/>
-      <path d="M60 59.5 Q57 64 53 62 M60 59.5 Q63 64 67 62" fill="none" stroke="#a04910" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M40 56 L24 53 M40 60 L25 62 M80 56 L96 53 M80 60 L95 62" stroke="#a04910" stroke-width="1.4" stroke-linecap="round"/>
-    </svg>
-    <div class="duo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/><path d="M32 23 C32 20 32.5 17.5 33.5 15.5" stroke="#157a4c" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Study Quest</div>
-    <small data-i18n="sobre.catNote">Esse é o gatinho do Study Quest. Ele acompanha a sua ofensiva: fica laranja quando você estuda e, com 30 dias seguidos, vira gato de fogo. Você escolhe a raça dele e, quando toca nele, ele brinca e fala com você.</small>
+  <div class="cena sobre-gato">
+    <div class="topo">
+      <div class="balao" data-i18n="sobre.fala">Estudar comigo é inevitável. Melhor aproveitar.</div>
+      <div class="gato" role="img" aria-label="Gatinho do Study Quest" data-i18n-attr="aria-label:sobre.catAria">
+        <svg viewBox="0 0 360 236" aria-hidden="true">
+          <defs>
+            <clipPath id="olho-e2"><ellipse cx="113" cy="128" rx="22" ry="26"/></clipPath>
+            <clipPath id="olho-d2"><ellipse cx="207" cy="128" rx="22" ry="26"/></clipPath>
+          </defs>
+          <path class="rabo" d="M296 262 C318 232 332 196 326 160 C321 132 304 116 318 96 C326 86 338 90 340 100" fill="none" stroke="#a04910" stroke-width="32" stroke-linecap="round"/>
+          <path class="rabo" d="M296 262 C318 232 332 196 326 160 C321 132 304 116 318 96 C326 86 338 90 340 100" fill="none" stroke="#f0863a" stroke-width="20" stroke-linecap="round"/>
+          <g class="cabeca">
+            <path d="M42 146 C38 118 42 96 51 78 L45 22 Q45 7 58 15 L106 46 C123 41 141 39 160 39 C179 39 197 41 214 46 L262 15 Q275 7 275 22 L269 78 C278 96 282 118 278 146 C276 202 218 232 160 232 C102 232 44 202 42 146 Z" fill="#f0863a" stroke="#a04910" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M62 64 L59 33 L87 51 C77 54 69 58 62 64 Z M258 64 L261 33 L233 51 C243 54 251 58 258 64 Z" fill="#fcaa82"/>
+            <path d="M160 156 C188 150 212 166 208 190 C204 212 182 222 160 222 C138 222 116 212 112 190 C108 166 132 150 160 156 Z" fill="#fac183"/>
+            <g class="olhos">
+              <g clip-path="url(#olho-e2)"><rect x="88" y="100" width="50" height="56" fill="#2b9348"/><g class="pupila"><ellipse cx="113" cy="130" rx="8" ry="19" fill="#141414"/><circle cx="118" cy="125" r="5" fill="#fff"/></g><path class="palpebra" d="M84 88 H142 V119 L84 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="5"/></g>
+              <g clip-path="url(#olho-d2)"><rect x="182" y="100" width="50" height="56" fill="#2b9348"/><g class="pupila"><ellipse cx="207" cy="130" rx="8" ry="19" fill="#141414"/><circle cx="212" cy="125" r="5" fill="#fff"/></g><path class="palpebra" d="M236 88 H178 V119 L236 106 Z" fill="#f0863a" stroke="#a04910" stroke-width="5"/></g>
+              <ellipse cx="113" cy="128" rx="22" ry="26" fill="none" stroke="#a04910" stroke-width="5"/><ellipse cx="207" cy="128" rx="22" ry="26" fill="none" stroke="#a04910" stroke-width="5"/>
+            </g>
+            <path d="M172 190 L178 202 L183 187 Z" fill="#fff" stroke="#a04910" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M150 166 H170 Q172 170 160 179 Q148 170 150 166 Z" fill="#f28482" stroke="#a04910" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M160 179 V184 M160 184 Q150 196 136 189 M160 184 Q172 198 192 182" fill="none" stroke="#a04910" stroke-width="5" stroke-linecap="round"/>
+            <path d="M88 170 L22 160 M88 184 L26 192 M232 170 L298 160 M232 184 L294 192" stroke="#a04910" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="patas" aria-hidden="true"><svg viewBox="0 0 360 52"><g fill="#f0863a" stroke="#a04910" stroke-width="6" stroke-linecap="round"><rect x="50" y="4" width="70" height="44" rx="22"/><rect x="200" y="4" width="70" height="44" rx="22"/><path d="M75 30 V44 M95 30 V44 M225 30 V44 M245 30 V44" stroke-width="4.5"/></g></svg></div>
+    <div class="folha">
+      <h3 data-i18n="sobre.catH">E esse é o gato</h3>
+      <p data-i18n="sobre.catNote">O gato fica de olho na sua ofensiva. Com 30 dias seguidos, ele vira gato de fogo. A raça você escolhe.</p>
+    </div>
   </div>
 </div></section>
 
@@ -487,7 +503,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r4h': 'Seus dados', 'cmp.r4a': 'No navegador, com cópia do progresso na sua conta. O texto dos seus arquivos fica só no navegador', 'cmp.r4b': 'No aparelho, com cópia automática todo dia, e o progresso também na sua conta',
       'cmp.r5h': 'IA', 'cmp.r5a': 'IA do Study Quest', 'cmp.r5b': 'IA do Study Quest e, no Premium, a sua própria (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Atualização', 'cmp.r6a': 'Sempre a última versão', 'cmp.r6b': 'Se atualiza sozinho',
-      'cmp.verdict': '<b>Resumo:</b> para estudar todo dia, o <b>app baixado roda melhor</b>: é mais rápido, funciona sem internet e guarda seus dados com segurança. O navegador é ótimo para experimentar ou usar num computador que não é seu.',
+      'cmp.verdict': 'Vai estudar todo dia? <b>Baixe o app</b>: é mais rápido e funciona sem internet. Num computador que não é seu, use o navegador.', 'cmp.ver': 'Comparar os dois',
       'faq.h2': 'Dúvidas',
       'faq.q1': 'Comprei, mas o Premium não apareceu', 'faq.a1': 'Confira se o e-mail da compra é o mesmo da conta no app. Depois abra Configurações → Premium e toque em Atualizar. Se usou outro e-mail, responda o e-mail de confirmação da Kiwify pedindo a troca.',
       'faq.q2': 'Posso cancelar?', 'faq.a2': 'Sim, a qualquer momento pela área de cliente da Kiwify. Você continua com o Premium até o fim do período já pago.',
@@ -496,10 +512,11 @@ nav .links a.fit-hide{display:none}
       'faq.q5': 'No Mac aparece "não é possível abrir" ou "está danificado"', 'faq.a5': 'O app ainda não tem a assinatura paga da Apple. Na primeira vez, tente abrir o Study Quest (na pasta Aplicativos), feche o aviso e vá em Ajustes do Sistema → Privacidade e Segurança → <b>Abrir Mesmo Assim</b>. Se aparecer que o app "está danificado", abra o Terminal e rode <code>xattr -cr "/Applications/Study Quest.app"</code>, depois abra de novo. Depois disso ele abre normalmente. Precisa do macOS 13 ou mais novo.',
       'faq.q6': 'Posso usar minha própria IA?', 'faq.a6': 'No Premium, sim, no app baixado (Windows, Mac, Linux ou Android). Em Configurações dá para cadastrar uma chave do Groq ou usar o Ollama no computador, sem o limite diário do Study Quest. No navegador, só a IA do Study Quest.',
       'sobre.h2': 'Quem somos',
-      'sobre.p1': 'O Study Quest é um app de estudos criado pelo <b>Miguel</b>, estudante de TI. A ideia é transformar qualquer assunto, ou o seu próprio material, em lições curtas com explicação, exemplo e exercício, e deixar o estudo com cara de jogo: XP, níveis, ofensiva e conquistas.',
-      'sobre.p2': 'Ele serve pra quem estuda sozinho, pra quem está se preparando pro ENEM e pra professores que querem acompanhar a turma.',
-      'sobre.p3': 'O app ainda está em <b>versão alfa</b> e recebe novidades com frequência.',
-      'sobre.catAria': 'Gatinho do Study Quest', 'sobre.catNote': 'Esse é o gatinho do Study Quest. Ele acompanha a sua ofensiva: fica laranja quando você estuda e, com 30 dias seguidos, vira gato de fogo. Você escolhe a raça dele e, quando toca nele, ele brinca e fala com você.',
+      'sobre.p1': 'Oi, eu sou o <b>Miguel</b>. Criei o Study Quest porque eu queria que ficasse mais fácil estudar pras provas e pro ENEM.',
+      'sobre.p2': 'Você escolhe o assunto, ou manda a sua matéria, e estuda um pouco por dia: lições curtas, questões que já caíram em prova e correção de redação.',
+      'sobre.p3': 'Também pensei nos professores. Eu queria que fosse simples ver as lições dos alunos, então na turma aparece quem estudou e em que matéria a turma mais erra.',
+      'sobre.p4': 'O app ainda está em <b>versão alfa</b>. Se algo não funcionar, me conta aqui embaixo que eu arrumo.',
+      'sobre.catAria': 'Gatinho do Study Quest', 'sobre.catH': 'E esse é o gato', 'sobre.fala': 'Estudar comigo é inevitável. Melhor aproveitar.', 'sobre.catNote': 'O gato fica de olho na sua ofensiva. Com 30 dias seguidos, ele vira gato de fogo. A raça você escolhe.',
       'contato.h2': 'Entre em contato', 'contato.sub': 'Dúvida, ideia, problema no app ou quer levar o Study Quest pra sua escola? Fala com a gente.', 'contato.soon': 'Os canais de contato aparecem aqui em breve.',
       'contact.email': 'E-mail', 'contact.msg': 'Mandar mensagem',
       'footer.kiwify': 'Pagamentos processados pela Kiwify', 'footer.priv': 'Privacidade', 'footer.alunos': 'Dados dos alunos', 'footer.cookies': 'Cookies', 'nav.menu': 'Abrir o menu'
@@ -536,7 +553,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r4h': 'Your data', 'cmp.r4a': 'In the browser, with a copy of your progress in your account. The text of your files stays only in the browser', 'cmp.r4b': 'On your device, with an automatic backup every day, and your progress in your account too',
       'cmp.r5h': 'AI', 'cmp.r5a': 'Study Quest AI', 'cmp.r5b': 'Study Quest AI and, with Premium, your own (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Updates', 'cmp.r6a': 'Always the latest version', 'cmp.r6b': 'Updates itself',
-      'cmp.verdict': '<b>Bottom line:</b> for studying every day, the <b>downloaded app runs better</b>: it\'s faster, works offline and keeps your data safe. The browser is great for trying it out or for using a computer that isn\'t yours.',
+      'cmp.verdict': 'Studying every day? <b>Download the app</b>: it\'s faster and works offline. On a computer that isn\'t yours, use the browser.', 'cmp.ver': 'Compare the two',
       'faq.h2': 'FAQ',
       'faq.q1': 'I bought it, but Premium didn\'t show up', 'faq.a1': 'Check that the email you bought with is the same as your app account. Then open Settings → Premium and tap Refresh. If you used a different email, reply to the Kiwify confirmation email asking to change it.',
       'faq.q2': 'Can I cancel?', 'faq.a2': 'Yes, anytime from the Kiwify customer area. You keep Premium until the end of the period you already paid for.',
@@ -545,10 +562,11 @@ nav .links a.fit-hide{display:none}
       'faq.q5': 'On Mac it says "can\'t be opened" or "is damaged"', 'faq.a5': 'The app doesn\'t have Apple\'s paid signature yet. The first time, try opening Study Quest (in the Applications folder), close the warning and go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>. If it says the app "is damaged", open Terminal and run <code>xattr -cr "/Applications/Study Quest.app"</code>, then open it again. After that it opens normally. Requires macOS 13 or newer.',
       'faq.q6': 'Can I use my own AI?', 'faq.a6': 'With Premium, yes, in the downloaded app (Windows, Mac, Linux or Android). In Settings you can add a Groq key or use Ollama on your computer, with no Study Quest daily limit. In the browser, only the Study Quest AI.',
       'sobre.h2': 'About us',
-      'sobre.p1': 'Study Quest is a study app created by <b>Miguel</b>, an IT student. The idea is to turn any subject, or your own material, into short lessons with an explanation, an example and an exercise, and to make studying feel like a game: XP, levels, streaks and achievements.',
-      'sobre.p2': 'It\'s for people who study on their own, students preparing for the ENEM (Brazil\'s national high school exam) and teachers who want to keep track of their class.',
-      'sobre.p3': 'The app is still in <b>alpha</b> and gets new features often.',
-      'sobre.catAria': 'Study Quest cat', 'sobre.catNote': 'This is the Study Quest cat. It follows your streak: it turns orange when you study and, after 30 days in a row, becomes a fire cat. You pick its breed, and when you tap it, it plays and talks to you.',
+      'sobre.p1': 'Hi, I\'m <b>Miguel</b>. I made Study Quest because I wanted it to be easier to study for tests and for the ENEM (Brazil\'s national high school exam).',
+      'sobre.p2': 'You pick the subject, or send your own material, and study a little every day: short lessons, questions from real exams and essay feedback.',
+      'sobre.p3': 'I thought about teachers too. I wanted it to be simple to see students\' lessons, so the class page shows who studied and which subject the class gets wrong the most.',
+      'sobre.p4': 'The app is still in <b>alpha</b>. If something doesn\'t work, tell me below and I\'ll fix it.',
+      'sobre.catAria': 'Study Quest cat', 'sobre.catH': 'And this is the cat', 'sobre.fala': 'Studying with me is inevitable. Might as well enjoy it.', 'sobre.catNote': 'The cat keeps an eye on your streak. After 30 days in a row, it becomes a fire cat. You pick the breed.',
       'contato.h2': 'Get in touch', 'contato.sub': 'Got a question, an idea, a problem with the app, or want to bring Study Quest to your school? Talk to us.', 'contato.soon': 'Contact channels will show up here soon.',
       'contact.email': 'Email', 'contact.msg': 'Send a message',
       'footer.kiwify': 'Payments processed by Kiwify', 'footer.priv': 'Privacy (in Portuguese)', 'footer.alunos': 'Student data (in Portuguese)', 'footer.cookies': 'Cookies (in Portuguese)', 'nav.menu': 'Open the menu'
@@ -585,7 +603,7 @@ nav .links a.fit-hide{display:none}
       'cmp.r4h': 'Tus datos', 'cmp.r4a': 'En el navegador, con copia del progreso en tu cuenta. El texto de tus archivos queda solo en el navegador', 'cmp.r4b': 'En el dispositivo, con copia automática todos los días, y el progreso también en tu cuenta',
       'cmp.r5h': 'IA', 'cmp.r5a': 'IA de Study Quest', 'cmp.r5b': 'IA de Study Quest y, con Premium, la tuya propia (Groq, Ollama, LM Studio)',
       'cmp.r6h': 'Actualización', 'cmp.r6a': 'Siempre la última versión', 'cmp.r6b': 'Se actualiza sola',
-      'cmp.verdict': '<b>Resumen:</b> para estudiar todos los días, la <b>app descargada funciona mejor</b>: es más rápida, funciona sin internet y guarda tus datos de forma segura. El navegador es ideal para probarla o para usarla en una computadora que no es tuya.',
+      'cmp.verdict': '¿Vas a estudiar todos los días? <b>Descarga la app</b>: es más rápida y funciona sin internet. En una computadora que no es tuya, usa el navegador.', 'cmp.ver': 'Comparar las dos',
       'faq.h2': 'Preguntas frecuentes',
       'faq.q1': 'Compré, pero Premium no apareció', 'faq.a1': 'Revisa que el correo de la compra sea el mismo de tu cuenta en la app. Luego abre Configuración → Premium y toca Actualizar. Si usaste otro correo, responde el correo de confirmación de Kiwify pidiendo el cambio.',
       'faq.q2': '¿Puedo cancelar?', 'faq.a2': 'Sí, en cualquier momento desde el área de cliente de Kiwify. Sigues con Premium hasta el final del período ya pagado.',
@@ -594,10 +612,11 @@ nav .links a.fit-hide{display:none}
       'faq.q5': 'En Mac aparece "no se puede abrir" o "está dañado"', 'faq.a5': 'La app todavía no tiene la firma de pago de Apple. La primera vez, intenta abrir Study Quest (en la carpeta Aplicaciones), cierra el aviso y ve a Ajustes del Sistema → Privacidad y seguridad → <b>Abrir igualmente</b>. Si aparece que la app "está dañada", abre la Terminal y ejecuta <code>xattr -cr "/Applications/Study Quest.app"</code>, y luego vuelve a abrirla. Después de eso se abre normalmente. Requiere macOS 13 o posterior.',
       'faq.q6': '¿Puedo usar mi propia IA?', 'faq.a6': 'Con Premium, sí, en la app descargada (Windows, Mac, Linux o Android). En Configuración puedes registrar una clave de Groq o usar Ollama en tu computadora, sin el límite diario de Study Quest. En el navegador, solo la IA de Study Quest.',
       'sobre.h2': 'Quiénes somos',
-      'sobre.p1': 'Study Quest es una app de estudio creada por <b>Miguel</b>, estudiante de TI. La idea es convertir cualquier tema, o tu propio material, en lecciones cortas con explicación, ejemplo y ejercicio, y darle al estudio cara de juego: XP, niveles, racha y logros.',
-      'sobre.p2': 'Sirve para quien estudia por su cuenta, para quien se prepara para el ENEM (el examen nacional de Brasil) y para profesores que quieren seguir a su clase.',
-      'sobre.p3': 'La app todavía está en <b>versión alfa</b> y recibe novedades con frecuencia.',
-      'sobre.catAria': 'Gatito de Study Quest', 'sobre.catNote': 'Este es el gatito de Study Quest. Acompaña tu racha: se pone naranja cuando estudias y, con 30 días seguidos, se convierte en gato de fuego. Tú eliges su raza y, cuando lo tocas, juega y habla contigo.',
+      'sobre.p1': 'Hola, soy <b>Miguel</b>. Creé Study Quest porque quería que fuera más fácil estudiar para los exámenes y para el ENEM (el examen nacional de Brasil).',
+      'sobre.p2': 'Eliges el tema, o mandas tu propio material, y estudias un poco cada día: lecciones cortas, preguntas de exámenes reales y corrección de redacciones.',
+      'sobre.p3': 'También pensé en los profesores. Quería que fuera simple ver las lecciones de los alumnos, así que en la clase aparece quién estudió y en qué materia falla más el grupo.',
+      'sobre.p4': 'La app todavía está en <b>versión alfa</b>. Si algo no funciona, cuéntamelo aquí abajo y lo arreglo.',
+      'sobre.catAria': 'Gatito de Study Quest', 'sobre.catH': 'Y este es el gato', 'sobre.fala': 'Estudiar conmigo es inevitable. Mejor disfrutarlo.', 'sobre.catNote': 'El gato vigila tu racha. Con 30 días seguidos, se convierte en gato de fuego. La raza la eliges tú.',
       'contato.h2': 'Ponte en contacto', 'contato.sub': '¿Tienes dudas, ideas, algún problema en la app o quieres llevar Study Quest a tu escuela? Escríbenos.', 'contato.soon': 'Los canales de contacto aparecerán aquí pronto.',
       'contact.email': 'Correo', 'contact.msg': 'Enviar mensaje',
       'footer.kiwify': 'Pagos procesados por Kiwify', 'footer.priv': 'Privacidad (en portugués)', 'footer.alunos': 'Datos de los alumnos (en portugués)', 'footer.cookies': 'Cookies (en portugués)', 'nav.menu': 'Abrir el menú'
