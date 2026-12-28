@@ -9,8 +9,8 @@ export function SwatPaw({ to, bases, k, max, fur, paw, line }: {
   return (
     <g transform={`translate(${base.x} ${base.y}) rotate(${deg.toFixed(1)}) scale(${k})`} aria-hidden="true" data-tapa="">
       <g className="sq-tapa-braco" strokeLinecap="round" strokeLinejoin="round">
-        <path d={`M-23 0 L-20 ${tip / k + 12} M23 0 L20 ${tip / k + 12}`} stroke={line} strokeWidth="6" fill="none" />
         <path d={`M-23 0 L-20 ${tip / k + 12} H20 L23 0 Z`} fill={fur} />
+        <path d={`M-23 0 L-20 ${tip / k + 12} M23 0 L20 ${tip / k + 12}`} stroke={line} strokeWidth="6" fill="none" />
         <ellipse cy={tip / k} rx="34" ry="29" fill={paw} stroke={line} strokeWidth="6" />
         <path d={`M-11 ${tip / k - 24} v13 M11 ${tip / k - 24} v13`} stroke={line} strokeWidth="4.5" fill="none" />
       </g>
