@@ -7,8 +7,8 @@ import { tk } from '../lib/i18n';
  */
 export const CORE_KEYS = [
   // masteryLabel()
-  tk('novo'), tk('aprendendo'), tk('familiar'), tk('proficiente'), tk('dominado'),
-  tk('Novo'), tk('Aprendendo'), tk('Familiar'), tk('Proficiente'), tk('Dominado'),
+  tk('novo'), tk('aprendendo'), tk('razoável'), tk('bom'), tk('dominado'),
+  tk('Novo'), tk('Aprendendo'), tk('Razoável'), tk('Bom'), tk('Dominado'),
   // TOPIC_LEVEL_LABEL
   tk('iniciante'), tk('básico'), tk('intermediário'), tk('avançado'), tk('super avançado'),
   // ACHIEVEMENTS

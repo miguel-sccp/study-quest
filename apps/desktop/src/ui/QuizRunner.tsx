@@ -206,8 +206,8 @@ export function QuizRunner({
           {q.origin === 'heuristic' && <Badge tone="info" className="whitespace-nowrap">{t('do material')}</Badge>}
           <ReportQuestionButton key={q.id} className="ml-auto" target={{ kind: 'question', q }} source={context} onReplaced={replaceCurrent} />
         </div>
-        {/* Aviso de IA: uma vez, no começo, em vez de uma etiqueta em cada questão. */}
-        {byAi && seen === 0 && <p className="mb-5 border-l-4 border-ink-600 pl-3 text-[14px] leading-snug text-ink-400">{t('Estas questões foram escritas por IA. Se uma parecer errada, toque em Reportar questão.')}</p>}
+        {/* Aviso de IA: uma vez, no começo. Na lição ele já apareceu na leitura, então não repete. */}
+        {byAi && seen === 0 && context !== 'lesson' && <p className="mb-5 border-l-4 border-ink-600 pl-3 text-[14px] leading-snug text-ink-400">{t('Estas questões foram escritas por IA. Se uma parecer errada, toque em Reportar questão.')}</p>}
         <div key={q.id + ':' + inputKey} className={cx('animate-fade-up', phase === 'feedback' && result && !result.correct && 'animate-shake', phase === 'feedback' && result?.correct && 'sq-correct')}>
           <QuestionInput q={q} locked={phase !== 'answer'} initial={initial} onChange={setAnswer} onSubmit={() => submit()} />
         </div>
@@ -256,12 +256,12 @@ export function QuizRunner({
               <NoCopy className="min-w-0 flex-1 animate-fade-up max-sm:w-full">
                 <div className={cx('flex items-center gap-2 font-titulo text-[23px] font-extrabold leading-tight tracking-[-0.01em]', result.correct ? 'text-brand-300' : 'text-danger-400')}>
                   {result.correct ? <CheckCircle2 className="sq-check-pop size-6" /> : <XCircle className="size-6" />}
-                  {result.correct ? (tries > 1 ? t('Agora sim!') : t('Correto!')) : result.score > 0 ? t('Parcialmente correto ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
+                  {result.correct ? (tries > 1 ? t('Agora sim!') : t('Acertou!')) : result.score > 0 ? t('Acertou uma parte ({pct}%)', { pct: Math.round(result.score * 100) }) : canRetry ? t('Ainda não…') : t('Não foi dessa vez')}
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-2 text-[16px] text-ink-200">
                   {/* No primeiro erro, só o aviso que não conta a resposta. */}
                   {(canRetry ? (result.retryFeedback ?? result.feedback) : result.feedback).map((f, i) => <InlineMd key={i} inherit>{coreText(f)}</InlineMd>)}
-                  {canRetry && <p className="text-ink-300">{t('Releia o enunciado e tente outra vez — você ainda pode acertar.')}</p>}
+                  {canRetry && <p className="text-ink-300">{t('Leia de novo com calma. Você ainda tem uma chance.')}</p>}
                   {showAnswer && !result.correct && (
                     <div><span className="font-semibold text-ink-200">{t('Resposta esperada:')} </span><span className="whitespace-pre-line text-ink-100"><Markdown className="inline [&_p]:inline [&_p]:my-0">{expectedAnswerText(q)}</Markdown></span></div>
                   )}

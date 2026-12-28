@@ -28,3 +28,5 @@ export * from './ai/topic';
 export * from './ai/placement';
 export * from './ai/mathText';
 export * from './ai/checks';
+export * from './ai/questionRules';
+export * from './ai/opening';

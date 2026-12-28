@@ -35,7 +35,7 @@ export const CORE_LABELS = [
   tk('Meta batida'), tk('Atinja a meta de acertos em um simulado.'),
   tk('Uma semana firme'), tk('Cumpra a meta diária 7 dias seguidos.'),
   tk('Hábito formado'), tk('Cumpra a meta diária 30 dias seguidos.'),
-  tk('novo'), tk('aprendendo'), tk('familiar'), tk('proficiente'), tk('dominado'),
+  tk('novo'), tk('aprendendo'), tk('razoável'), tk('bom'), tk('dominado'),
 ];
 const FIXED_SET = new Set(FIXED);
 
