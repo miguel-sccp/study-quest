@@ -4,7 +4,7 @@ import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, withSelfCheck, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, withoutStockOpening, withSelfCheck, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -30,7 +30,7 @@ import { ReportQuestionButton } from '../ui/ReportQuestion';
 import { clearResume, loadResume, saveResume } from '../lib/lessonResume';
 import { VideoLessonButton } from '../ui/VideoLessons';
 import { Bubble } from '../ui/questions';
-import { PeekScene } from '../ui/PeekCat';
+import { PeekCorner, PeekScene, type CatMood } from '../ui/PeekCat';
 import { useCatBreed } from '../ui/CatBreedPicker';
 import { t, tk, tn } from '../lib/i18n';
 
@@ -214,10 +214,13 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
 function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPractice, onFinishReading }: {
   lesson: Lesson; subtitle: string; onExit: () => void; questions: number; startAt: number; onStep: (step: number) => void; onPractice: () => void; onFinishReading: () => void;
 }) {
-  const { repo } = useApp();
+  const { repo, study } = useApp();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   // Pergunta rápida reportada que a IA refez entra no lugar (e fica guardada na lição).
   const [sections, setSections] = useState(lesson.sections);
-  const steps = sections;
+  // Lições antigas começavam todas com "Objetivo da lição. Nesta lição você vai aprender…".
+  const steps = useMemo(() => sections.map(withoutStockOpening), [sections]);
   const [i, setI] = useState(() => Math.min(startAt, Math.max(0, lesson.sections.length - 1)));
   async function replaceCheck(k: number, check: QuickCheckData) {
     const next = sections.map((x, j) => (j === k ? { ...x, check } : x));
@@ -238,6 +241,11 @@ function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPr
     [subtitle, lesson.title, steps],
   );
   const [tool, setTool] = useState<ToolId | null>(null);
+  // O gatinho espia na abertura e reage à pergunta rápida; nos passos de leitura ele não fica na frente do texto.
+  const [checked, setChecked] = useState<{ step: number; right: boolean } | null>(null);
+  const cat: { mood: CatMood; phrase?: string } | null = all || plain || tool ? null
+    : checked?.step === i ? { mood: checked.right ? 'feliz' : 'calmo' }
+    : i === 0 && (step?.body.length ?? 0) < 420 ? { mood: 'normal', phrase: t('Faz a lição que eu prometo não derrubar nada da mesa.') } : null;
   const lessonText = useMemo(() => steps.map(sectionText).join('\n').slice(0, 4000), [steps]);
 
   useEffect(() => {
@@ -307,7 +315,7 @@ function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPr
           <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} onReplaceCheck={(c) => replaceCheck(k, c)} />)}</div>
         ) : step ? (
           <div key={i} className="animate-fade-up">
-            <StepView s={step} onReplaceCheck={(c) => replaceCheck(i, c)} />
+            <StepView s={step} onReplaceCheck={(c) => replaceCheck(i, c)} onChecked={(right) => setChecked(right === null ? null : { step: i, right })} />
           </div>
         ) : null}
         {!toPrepare && tool === 'terminal' && tools.codeLang && <CodeTerminal initialLang={tools.codeLang} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTool(null)} />}
@@ -331,6 +339,7 @@ function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPr
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-6 sm:py-4">
+        {cat && <PeekCorner key={`${i}-${cat.mood}`} streak={streak} breed={breed} mood={cat.mood} phrase={cat.phrase} />}
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           {!all && i > 0 ? (
             <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> {t('Voltar')}</Button>
@@ -377,7 +386,7 @@ const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
   curiosity: 'text-boss-400',
 };
 
-function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void> }) {
+function StepView({ s, onReplaceCheck, onChecked }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void>; onChecked?: (right: boolean | null) => void }) {
   const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
     <section className="sq-lesson">
@@ -387,7 +396,7 @@ function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c
       </div>
       {s.kind === 'check' && s.check ? (
         <>
-          <QuickCheck key={s.check.prompt} check={s.check} />
+          <QuickCheck key={s.check.prompt} check={s.check} onChecked={onChecked} />
           <div className="mt-4 flex justify-end">
             <ReportQuestionButton target={{ kind: 'check', check: s.check }} source="check" onReplaced={onReplaceCheck ? async (r: ReportTarget) => { if (r.kind === 'check') await onReplaceCheck(r.check); } : undefined} />
           </div>
@@ -497,10 +506,12 @@ function WorkedSteps({ steps }: { steps: string[] }) {
   );
 }
 
-function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
+function QuickCheck({ check, onChecked }: { check: NonNullable<LessonSection['check']>; onChecked?: (right: boolean | null) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   // Opção de mesmo valor escrita de outro jeito também vale (lições antigas ainda têm perguntas assim).
-  const right = picked !== null && (picked === check.correct || alsoCorrect(check.prompt, check.options, [check.correct], picked));
+  const fits = (k: number) => k === check.correct || alsoCorrect(check.prompt, check.options, [check.correct], k);
+  const right = picked !== null && fits(picked);
+  const pick = (k: number | null) => { setPicked(k); onChecked?.(k === null ? null : fits(k)); };
   return (
     <NoCopy>
       <div className="mt-1 font-titulo text-[28px] font-extrabold leading-[1.12] tracking-[-0.015em] text-ink-100 sm:text-[32px]"><InlineMd inherit>{check.prompt}</InlineMd></div>
@@ -508,7 +519,7 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
         {check.options.map((o, k) => {
           const state = picked === null ? 'idle' : k === check.correct || (right && k === picked) ? 'right' : k === picked ? 'wrong' : 'dim';
           return (
-            <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => setPicked(k)}
+            <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => pick(k)}
               data-marcada={picked === k || state === 'right'} data-marca={state === 'right' ? 'certa' : state === 'wrong' ? 'errada' : undefined} data-apagada={state === 'dim'}
               className={cx('sq-op text-[17px] leading-6 text-ink-100', state === 'right' && picked === k && 'sq-correct', state === 'wrong' && 'animate-shake')}>
               <Bubble>{String.fromCharCode(65 + k)}</Bubble>
@@ -523,7 +534,7 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
         <div className="animate-fade-up mt-5">
           <div className={cx('font-titulo text-[22px] font-extrabold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? t('Isso mesmo!') : t('Não exatamente.')}</div>
           {check.explanation && <div className="mt-1 text-[17px] leading-7 text-ink-200"><InlineMd inherit>{check.explanation}</InlineMd></div>}
-          {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => setPicked(null)}>{t('Tentar de novo')}</button>}
+          {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => pick(null)}>{t('Tentar de novo')}</button>}
         </div>
       )}
     </NoCopy>
@@ -542,7 +553,7 @@ function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; resu
         <h1 className="text-[36px] font-extrabold leading-none tracking-[-0.025em] sm:text-[42px]">{result.passed ? (boss ? t('Desafio vencido!') : t('Etapa concluída!')) : t('Quase lá')}</h1>
         <p className="mt-3 text-[16px] leading-relaxed text-ink-300">
           {result.answered ? t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct, correct: result.correct, answered: result.answered }) : t('Leitura concluída.')}
-          {!result.passed && <> {t('É preciso {pct}% para avançar. Revise os pontos em que errou e tente de novo — as questões podem vir diferentes.', { pct: Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100) })}</>}
+          {!result.passed && <> {t('É preciso {pct}% para avançar. Revise os pontos em que errou e tente de novo. As questões podem mudar.', { pct: Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100) })}</>}
         </p>
         <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 font-titulo">
           <span className="animate-pop text-[34px] font-extrabold leading-none tracking-[-0.02em] text-xp-400">+{result.xp + result.bonus} XP</span>

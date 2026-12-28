@@ -78,6 +78,7 @@ export function Dashboard() {
           <div className="space-y-12">
             <section>
               <SectionTitle action={(() => {
+                if (!todayItems.length) return null;
                 const planned = summaries.find((s) => s.plan);
                 const label = t('{tempo} planejados', { tempo: fmtMin(todayItems.reduce((s, i) => s + i.minutes, 0)) });
                 return planned
@@ -353,8 +354,9 @@ function recommendations(summaries: TrackSummary[], reviewDue: number) {
   for (const s of summaries) {
     if (s.status?.needsReplan)
       out.push({ text: t('"{trilha}": há atividades atrasadas que não cabem no prazo atual.', { trilha: s.track.title }), link: { to: `/trilha/${s.track.id}/plano`, label: t('Reorganizar plano') } });
-    if (!s.plan && s.completed < s.lessons)
-      out.push({ text: t('Defina prazo e disponibilidade para "{trilha}".', { trilha: s.track.title }), link: { to: `/trilha/${s.track.id}/plano`, label: t('Criar plano') } });
+    // Um convite por vez: com várias trilhas sem plano, a mesma frase aparecia quatro vezes.
+    if (!s.plan && s.completed < s.lessons && !out.some((x) => x.link?.label === t('Criar plano')))
+      out.push({ text: t('Quer terminar "{trilha}" até quando? Monte um plano.', { trilha: s.track.title }), link: { to: `/trilha/${s.track.id}/plano`, label: t('Criar plano') } });
   }
   if (reviewDue >= 5) out.push({ text: t('Revisar agora ajuda a fixar o que você aprendeu antes de esquecer.'), link: { to: '/revisar', label: t('Fazer revisão') } });
   return out.slice(0, 4);

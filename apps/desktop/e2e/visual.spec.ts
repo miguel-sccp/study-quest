@@ -88,7 +88,8 @@ for (const [name, viewport, mode] of [
     await page.getByRole('button', { name: /Praticar/ }).last().click();
 
     await expect(page.locator('[data-choice]')).toHaveCount(4);
-    await expect(page.getByText('Estas questões foram escritas por IA')).toBeVisible();
+    // O aviso de IA já apareceu na leitura: não repete nas questões da lição.
+    await expect(page.getByText('Estas questões foram escritas por IA')).toHaveCount(0);
     await shot('7-questao');
     let first = true;
     for (let k = 0; k < 4 && (await page.getByText('Etapa concluída!').count()) + (await page.getByText('Quase lá').count()) === 0; k++) {
@@ -99,7 +100,6 @@ for (const [name, viewport, mode] of [
       if (first) await shot('8-questao-certa');
       await page.getByRole('button', { name: 'Continuar' }).last().click();
       await page.waitForTimeout(400);
-      if (first) await expect(page.getByText('Estas questões foram escritas por IA')).toHaveCount(0);
       first = false;
     }
     await expect(page.getByText('Etapa concluída!')).toBeVisible();
@@ -142,3 +142,53 @@ for (const [name, viewport, mode] of [
     await page.screenshot({ path: `${SHOTS}visual-${name}-t-racas.jpg`, type: 'jpeg', quality: 70 });
   });
 }
+
+/** O que o conselho apontou em 27/12/2026: provas cortadas no celular, abertura de lição sempre igual e lição sem gato. */
+test('provas com histórico cabe no celular, e a lição antiga abre sem a frase de sempre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await page.evaluate(async () => {
+    type Repo = { createSubject(n: string, c: string): Promise<{ id: string }>; saveTrackTree(t: unknown): Promise<void>; saveExam(e: unknown): Promise<void>; saveMockExam(m: unknown): Promise<void> };
+    const { repo, flush } = (window as unknown as { __sq: { repo: Repo; flush?: () => Promise<void> } }).__sq;
+    const now = new Date().toISOString();
+    const long = 'Revisão geral de Biologia para a prova do quarto bimestre com cadeia alimentar e ciclos';
+    await repo.saveExam({ id: 'exm-1', name: long, subjectId: null, date: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), time: '07:30', unitIds: [], materialIds: [], estQuestions: 20, difficulty: 3, targetPct: 70, notes: long, createdAt: now });
+    for (const n of [1, 2]) await repo.saveMockExam({ id: `mck-${n}`, name: `${long} ${n}`, config: { trackIds: [], unitIds: [], count: 0, difficulty: 'any', timeLimitMin: 30, targetPct: 70 }, questionIds: [], answers: {}, result: n === 1 ? { score: 0.8, correct: 8, total: 10, timeMs: 1000, perQuestion: [] } : null, startedAt: null, finishedAt: null, createdAt: now });
+    const sub = await repo.createSubject('Biologia', '#4ade80');
+    const text = 'Uma **cadeia alimentar** mostra quem come quem, do capim até a onça.';
+    await repo.saveTrackTree({
+      track: { id: 'trk-b', subjectId: sub.id, materialId: null, title: 'Cadeia alimentar', description: '', status: 'active', origin: 'ai', createdAt: now },
+      units: [{ id: 'unt-b', trackId: 'trk-b', ord: 1, title: 'Começo', summary: '', difficulty: 2, importance: 3, estMinutes: 20, prerequisiteIds: [], sourceRefs: [] }],
+      concepts: [], questions: [],
+      lessons: [{ id: 'les-b', unitId: 'unt-b', ord: 1, kind: 'lesson', title: 'O que é cadeia alimentar', conceptIds: [], estMinutes: 8, status: 'ready', origin: 'ai', sections: [
+        { kind: 'intro', title: 'Objetivo da lição', body: `Nesta lição você vai aprender o que é uma cadeia alimentar. ${text}` },
+        { kind: 'explanation', title: 'Quem produz', body: text },
+        { kind: 'check', body: '', check: { prompt: 'Quem ocupa o primeiro nível trófico?', options: ['Os produtores', 'Os herbívoros', 'Os predadores'], correct: 0, explanation: 'As plantas fazem o próprio alimento.' } },
+      ] }],
+    });
+    await flush?.();
+  });
+  await page.reload();
+  await page.goto('#/provas');
+  await expect(page.getByText('Histórico de simulados')).toBeVisible();
+  await page.waitForTimeout(700);
+  // "main" esconde o que passa da borda: por isso mede cada pedaço, e não a rolagem da página.
+  const cut = await page.locator('main *').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1; }).map((e) => e.className.toString().slice(0, 60)));
+  await page.screenshot({ path: `${SHOTS}conselho-provas.jpg`, type: 'jpeg', quality: 80, fullPage: true });
+  expect(cut, 'cortado na direita').toEqual([]);
+
+  await page.goto('#/licao/les-b');
+  await expect(page.getByText('mostra quem come quem')).toBeVisible();
+  await expect(page.getByText(/Nesta lição você vai aprender|Objetivo da lição/)).toHaveCount(0);
+  await expect(page.locator('.sq-canto')).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${SHOTS}conselho-licao-abertura.jpg`, type: 'jpeg', quality: 80 });
+  const next = page.getByRole('button', { name: /^Continuar$/ }).last();
+  await next.click();
+  await expect(page.locator('.sq-canto')).toHaveCount(0);
+  await next.click();
+  await page.getByRole('radio').first().click();
+  await expect(page.locator('.sq-canto .sq-humor-feliz')).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${SHOTS}conselho-licao-pergunta.jpg`, type: 'jpeg', quality: 80 });
+});

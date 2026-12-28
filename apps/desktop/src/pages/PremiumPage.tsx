@@ -155,7 +155,7 @@ function InsightsView({ d }: { d: Insights }) {
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div className="font-semibold">{t('Minutos por dia')}</div>
-          {d.bestWeekday && <div className="text-xs text-ink-400">{t('Você rende mais na {dia}', { dia: t(d.bestWeekday) })}</div>}
+          {d.bestWeekday && <div className="text-xs text-ink-400">{t('Seu melhor dia: {dia}', { dia: t(d.bestWeekday) })}</div>}
         </div>
         <div className="flex h-32 items-end gap-[3px]" role="img" aria-label={t('Minutos estudados em cada um dos últimos 30 dias')}>
           {d.days.map((x) => (
