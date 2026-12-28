@@ -234,7 +234,7 @@ function CatDetail({ stats }: { stats: HomeDetailStats }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <TalkingCat streak={count} size={104} breed={breed} bubbleSide="right" />
+        <TalkingCat streak={count} size={104} breed={breed} idle bubbleSide="right" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-ink-400">{custom ? t('Raça') : t('Cor de agora')}</div>
           <div className="text-[20px] font-semibold tracking-tight">{custom ? t(breed.label) : t(CAT_COLOR_LABEL[p.color])}</div>

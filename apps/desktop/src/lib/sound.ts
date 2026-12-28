@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react';
  * Sons do Study Quest, feitos na hora pelo próprio navegador (Web Audio), sem arquivos de áudio.
  * - abertura: começa baixinho, vai crescendo e termina num "pim";
  * - clique: um toque curto e leve nos botões;
- * - ofensiva: um brilho quando o foguinho acende.
+ * - ofensiva: um brilho quando o foguinho acende;
+ * - miado: o susto do Otto quando cutucam demais.
  * Tudo pode ser desligado em Configurações → Aparência e sons.
  */
 
@@ -131,6 +132,41 @@ export function playFire() {
   const c = audio();
   if (!c) return;
   [659.3, 880, 1318.5].forEach((f, i) => tone(c, { freq: f, start: i * 0.09, dur: 0.35, gain: 0.08, type: 'triangle' }));
+}
+
+/** Miado curto do susto do Otto: "mi-au" subindo e descendo, em volume parecido com o do foguinho (bom de fone). */
+export function playMeow() {
+  const c = audio();
+  if (!c) return;
+  scheduleMeow(c, c.destination, c.currentTime);
+}
+
+export function scheduleMeow(c: BaseAudioContext, out: AudioNode, t0: number) {
+  const end = t0 + 0.55;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.05);
+  g.gain.setValueAtTime(0.16, t0 + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  // Duas ressonâncias, como uma boca que abre no "a" e fecha no "u".
+  for (const [q, a, b, z] of [[4, 500, 1150, 480], [7, 2500, 1900, 900]] as const) {
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(a, t0);
+    f.frequency.exponentialRampToValueAtTime(b, t0 + 0.2);
+    f.frequency.exponentialRampToValueAtTime(z, end);
+    f.connect(g);
+    const osc = c.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(520, t0);
+    osc.frequency.exponentialRampToValueAtTime(820, t0 + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(430, end);
+    osc.connect(f);
+    osc.start(t0);
+    osc.stop(end + 0.05);
+  }
+  g.connect(out);
 }
 
 /**

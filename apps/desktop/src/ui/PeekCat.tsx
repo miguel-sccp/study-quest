@@ -6,10 +6,10 @@ import { randomCatPhrase } from '../lib/catPhrases';
 import { isChristmasSeason } from '../lib/season';
 import { t } from '../lib/i18n';
 import { cx } from './kit';
+import { SwatPaw } from './SwatPaw';
+import { reducedMotion, toDrawing, useCatPokes, type CatPoke } from './useCatPokes';
 
 export type CatMood = 'normal' | 'feliz' | 'calmo';
-
-const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** As pupilas acompanham o mouse (ou o dedo). Parado com "reduzir movimento". */
 function useEyes<T extends HTMLElement>(ref: React.RefObject<T | null>, on: boolean) {
@@ -35,7 +35,9 @@ function useEyes<T extends HTMLElement>(ref: React.RefObject<T | null>, on: bool
  * O gatinho espiando por cima de uma folha: só a cabeça, o rabo e as patas (as patas ficam na frente da folha).
  * As cores são as mesmas do gatinho de corpo inteiro (ui/Cat.tsx): ofensiva, raça, gato de fogo e Natal.
  */
-function PeekHead({ streak, breed, festive }: { streak: number; breed?: CatBreed; festive: boolean }) {
+function PeekHead({ streak, breed, festive, svgRef, tapTo }: {
+  streak: number; breed?: CatBreed; festive: boolean; svgRef?: React.Ref<SVGSVGElement>; tapTo?: { x: number; y: number };
+}) {
   const { resolved: theme } = useTheme();
   const level = catLevel(streak);
   const b = breed ? breedCatColors(breed, theme) : null;
@@ -46,7 +48,7 @@ function PeekHead({ streak, breed, festive }: { streak: number; breed?: CatBreed
   // Sobra em cima para o gorrinho e as chamas.
   const top = festive || level >= 1 ? -40 : 0;
   return (
-    <svg viewBox={`0 ${top} 360 ${236 - top}`} aria-hidden="true" className="sq-peek" style={b && level <= 0 ? { filter: 'saturate(0.45)' } : undefined}>
+    <svg ref={svgRef} viewBox={`0 ${top} 360 ${236 - top}`} aria-hidden="true" className="sq-peek" style={b && level <= 0 ? { filter: 'saturate(0.45)' } : undefined}>
       <defs>
         <clipPath id="sq-olho-e"><ellipse cx="113" cy="128" rx="22" ry="26" /></clipPath>
         <clipPath id="sq-olho-d"><ellipse cx="207" cy="128" rx="22" ry="26" /></clipPath>
@@ -80,6 +82,7 @@ function PeekHead({ streak, breed, festive }: { streak: number; breed?: CatBreed
         <path d="M172 190 L178 202 L183 187 Z" fill="#fff" stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
         <path d="M150 166 H170 Q172 170 160 179 Q148 170 150 166 Z" fill="#f28482" stroke={c.line} strokeWidth="3" strokeLinejoin="round" />
         <path d="M160 179 V184 M160 184 Q150 196 136 189 M160 184 Q172 198 192 182" fill="none" stroke={c.line} strokeWidth="5" strokeLinecap="round" />
+        <ellipse className="sq-peek-bocao" cx="160" cy="203" rx="19" ry="17" fill="#7a1f2b" stroke={c.line} strokeWidth="5" />
         <path d="M88 170 L22 160 M88 184 L26 192 M232 170 L298 160 M232 184 L294 192" stroke={c.line} strokeWidth="3.5" strokeLinecap="round" />
         {festive && (
           <g transform="translate(-68 -46) scale(3.8)" strokeLinejoin="round" stroke={c.line} strokeWidth="1.6">
@@ -89,74 +92,80 @@ function PeekHead({ streak, breed, festive }: { streak: number; breed?: CatBreed
           </g>
         )}
       </g>
+      {tapTo && <SwatPaw to={tapTo} bases={PAW_BASES} k={1} max={235} fur={c.fur} paw={b?.points ?? b?.white ?? c.fur} line={c.line} />}
     </svg>
   );
 }
 
+/** De onde sai o braço do tapinha: atrás das duas patas apoiadas na folha. */
+const PAW_BASES = [{ x: 85, y: 246 }, { x: 235, y: 246 }];
 const HEAD = 'M42 146 C38 118 42 96 51 78 L45 22 Q45 7 58 15 L106 46 C123 41 141 39 160 39 C179 39 197 41 214 46 L262 15 Q275 7 275 22 L269 78 C278 96 282 118 278 146 C276 202 218 232 160 232 C102 232 44 202 42 146 Z';
 
 function Eye({ x, side, eye, fur, line }: { x: number; side: 'e' | 'd'; eye: string; fur: string; line: string }) {
   // A pálpebra desce para o lado do nariz: é o que dá a cara de quem está tramando.
   const lid = side === 'e' ? 'M84 88 H142 V119 L84 106 Z' : 'M236 88 H178 V119 L236 106 Z';
   return (
-    <>
+    <g className={`sq-peek-olho-${side}`}>
       <g clipPath={`url(#sq-olho-${side})`}>
         <rect x={x - 25} y="100" width="50" height="56" fill={eye} />
         <g className="sq-peek-pupila"><ellipse cx={x} cy="130" rx="8" ry="19" fill="#141414" /><circle cx={x + 5} cy="125" r="5" fill="#fff" /></g>
         <path className="sq-peek-palpebra" d={lid} fill={fur} stroke={line} strokeWidth="5" />
       </g>
       <ellipse cx={x} cy="128" rx="22" ry="26" fill="none" stroke={line} strokeWidth="5" />
-    </>
+    </g>
   );
 }
 
-function Paws({ streak, breed }: { streak: number; breed?: CatBreed }) {
+function Paws({ streak, breed, up }: { streak: number; breed?: CatBreed; up?: number }) {
   const { resolved: theme } = useTheme();
   const b = breed ? breedCatColors(breed, theme) : null;
   const c = b ?? catColors(catLevel(streak), theme);
   return (
     <svg viewBox="0 0 360 52" aria-hidden="true">
       <g fill={b?.points ?? b?.white ?? c.fur} stroke={c.line} strokeWidth="6" strokeLinecap="round">
-        <rect x="50" y="4" width="70" height="44" rx="22" /><rect x="200" y="4" width="70" height="44" rx="22" />
-        <path d="M75 30 V44 M95 30 V44 M225 30 V44 M245 30 V44" strokeWidth="4.5" />
+        {[50, 200].map((x, i) => up !== i && (
+          <g key={x}><rect x={x} y="4" width="70" height="44" rx="22" /><path d={`M${x + 25} 30 V44 M${x + 45} 30 V44`} strokeWidth="4.5" /></g>
+        ))}
       </g>
     </svg>
   );
 }
 
 /**
- * Cena do gatinho: ele aparece por trás da folha, com o balão de fala do lado. Tocar nele troca a fala.
- * `phrase` fixa a fala (acerto, erro, fim da lição); sem ela, é uma das falas aprovadas, sorteada.
+ * Cena do Otto: ele aparece por trás da folha, com o balão de fala do lado. Clicar nele é cutucar (ver lib/catPokes.ts):
+ * às vezes ele só faz um gesto, às vezes reclama, e no fim se esconde atrás da folha.
+ * `phrase` fixa a fala de quando ninguém cutuca (acerto, erro, fim da lição); sem ela, é uma das falas aprovadas, sorteada.
  */
 export function PeekScene({ streak, breed, mood = 'normal', phrase, talk = true, className, children }: {
   streak: number; breed?: CatBreed; mood?: CatMood; phrase?: string; talk?: boolean; className?: string; children: ReactNode;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
   useEyes(btn, true);
   const festive = isChristmasSeason();
-  const [said, setSaid] = useState<{ text: string; n: number }>(() => ({ text: randomCatPhrase(), n: 0 }));
-  const [touched, setTouched] = useState(false);
-  useEffect(() => {
-    if (!touched) return;
-    const id = setTimeout(() => setTouched(false), 900);
-    return () => clearTimeout(id);
-  }, [touched, said.n]);
-  const text = said.n === 0 && phrase ? phrase : said.text;
+  const { move, line, awake, onClick } = useCatPokes();
+  const [general, setGeneral] = useState(() => randomCatPhrase());
+  // Enquanto ele reage, o balão geral some; quando se acalma, volta com outra fala geral.
+  useEffect(() => { if (awake) setGeneral((last) => randomCatPhrase(last)); }, [awake]);
+  const text = line?.text ?? (awake ? null : phrase ?? general);
+  const tapTo = tapPoint(move, svg.current);
+  const up = tapTo && (Math.abs(tapTo.x - PAW_BASES[0]!.x) <= Math.abs(tapTo.x - PAW_BASES[1]!.x) ? 0 : 1);
   return (
-    <div className={cx('sq-cena', className)}>
+    <div className={cx('sq-cena', className)} data-cutucada={move?.name}>
       <div className="sq-cena-topo">
-        {talk ? <div key={text} role="status" className="sq-balao">{text}</div> : <span />}
-        <button ref={btn} type="button" aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
-          onClick={() => { setTouched(true); setSaid((s) => ({ text: randomCatPhrase(text), n: s.n + 1 })); }}
-          className={cx('sq-peek-btn', `sq-humor-${touched ? 'feliz' : mood}`)}>
-          <PeekHead streak={streak} breed={breed} festive={festive} />
+        {talk && text ? <div key={text} role="status" className="sq-balao">{text}</div> : <span />}
+        <button ref={btn} type="button" aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')} onClick={onClick}
+          className={cx('sq-peek-btn', `sq-humor-${move ? 'normal' : mood}`)}>
+          <PeekHead streak={streak} breed={breed} festive={festive} svgRef={svg} tapTo={tapTo} />
         </button>
       </div>
-      <div className="sq-patas"><Paws streak={streak} breed={breed} /></div>
+      <div className="sq-patas"><Paws streak={streak} breed={breed} up={up} /></div>
       <div className="sq-folha">{children}</div>
     </div>
   );
 }
+
+const tapPoint = (move: CatPoke | null, svg: SVGSVGElement | null) => (move?.name === 'tapa' ? toDrawing(svg, move.at) ?? { x: 200, y: 110 } : undefined);
 
 /** Só o gatinho, espiando por cima da barra da correção (sem balão próprio e sem toque). */
 export function PeekCorner({ streak, breed, mood, phrase, onTap }: { streak: number; breed?: CatBreed; mood: CatMood; phrase?: string; onTap?: () => void }) {

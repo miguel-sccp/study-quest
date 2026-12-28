@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { CatBreed } from '../lib/catBreeds';
 import { randomCatPhrase } from '../lib/catPhrases';
 import { t } from '../lib/i18n';
-import { CAT_TRICK_MS, Cat, randomCatTrick, randomIdleTrick, type CatTrick } from './Cat';
+import { CAT_TRICK_MS, Cat, randomIdleTrick, type CatTrick } from './Cat';
 import { cx } from './kit';
+import { reducedMotion, toDrawing, useCatPokes } from './useCatPokes';
 
 const BUBBLE_MS = 3600;
-const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Gatinho que reage: tocar nele faz uma das seis gracinhas e ele fala uma frase num balãozinho.
+ * O Otto de corpo inteiro. Clicar nele é cutucar: ora um gesto, ora uma reclamação, até ele se esconder (lib/catPokes.ts).
  * Com `idle`, ele respira quietinho e, de vez em quando, faz uma gracinha sozinho (às vezes um cochilo)
  * e de vez em quando fala também. Nada disso roda com a aba escondida ou com "reduzir movimento".
  */
@@ -22,6 +22,10 @@ export function TalkingCat({ streak, size, breed, idle = false, bubbleSide = 'to
   const bubbleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastPhrase = useRef<string | undefined>(undefined);
   const busy = useRef(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const poke = useCatPokes();
+  const poked = useRef(false);
+  poked.current = poke.awake;
 
   useEffect(() => () => { clearTimeout(trickTimer.current); clearTimeout(bubbleTimer.current); }, []);
 
@@ -46,7 +50,7 @@ export function TalkingCat({ streak, size, breed, idle = false, bubbleSide = 'to
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
       timer = setTimeout(() => {
-        if (document.visibilityState === 'visible' && !busy.current) {
+        if (document.visibilityState === 'visible' && !busy.current && !poked.current) {
           play(randomIdleTrick());
           if (Math.random() < 0.25) say();
         }
@@ -58,19 +62,22 @@ export function TalkingCat({ streak, size, breed, idle = false, bubbleSide = 'to
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idle]);
 
+  const move = poke.move;
+  const said = poke.line ?? (poke.awake ? null : bubble);
+  const tapTo = move?.name === 'tapa' ? toDrawing(box.current?.querySelector('svg') ?? null, move.at) ?? { x: 74, y: 44 } : undefined;
   return (
     <span className={cx('relative inline-block', className)}>
-      <button type="button" onClick={() => { play(randomCatTrick()); say(); }} aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
+      <button type="button" onClick={poke.onClick} aria-label={t('Tocar no gatinho')} title={t('Tocar no gatinho')}
         className="-m-1 rounded-xl p-1 transition-colors hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-brand-500">
-        <span className={cx(idle && 'sq-cat-breathe')}>
-          <Cat key={trick?.n ?? 0} streak={streak} size={size} trick={trick?.name} breed={breed} />
+        <span ref={box} className={cx(idle && !move && 'sq-cat-breathe')}>
+          <Cat key={move ? `c${move.n}` : trick?.n ?? 0} streak={streak} size={size} trick={move ? null : trick?.name} poke={move?.name} tapTo={tapTo} breed={breed} />
         </span>
       </button>
-      {bubble && (
-        <span key={bubble.n} role="status" aria-live="polite"
+      {said && (
+        <span key={said.n} role="status" aria-live="polite"
           className={cx('sq-cat-bubble pointer-events-none absolute z-20 w-max max-w-[190px] rounded-2xl border border-ink-600 bg-ink-900 px-3 py-2 text-[13px] font-medium leading-snug text-ink-100 shadow-lg',
             bubbleSide === 'top' ? 'bottom-[calc(100%+6px)] left-0' : 'left-[calc(100%+8px)] top-0')}>
-          {bubble.text}
+          {said.text}
           <span aria-hidden className={cx('absolute size-2.5 rotate-45 border-ink-600 bg-ink-900',
             bubbleSide === 'top' ? '-bottom-[6px] left-5 border-b border-r' : '-left-[6px] top-4 border-b border-l')} />
         </span>

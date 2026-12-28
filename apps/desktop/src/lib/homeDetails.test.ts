@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StudySession, XpEvent } from '@sq/core';
-import { randomCatTrick, CAT_TRICKS } from './cat';
+import { CAT_TRICKS } from './cat';
 import {
   OTHER_ACTIVITIES, OTHER_QUESTIONS, addMonths, bestFireStreak, catProgress, daysLeftInMonth, groupMinutes, groupXp, monthGoalPace, monthMinutes,
   monthWeeks, weekSummary, xpByDay,
@@ -54,10 +54,8 @@ describe('gatinho', () => {
     expect(catProgress(25)).toMatchObject({ color: 'strong', daysToFire: 5 });
     expect(catProgress(40)).toMatchObject({ color: 'fire', daysToFire: 0 });
   });
-  it('sorteia uma das seis gracinhas', () => {
+  it('são seis gracinhas', () => {
     expect(Object.keys(CAT_TRICKS)).toHaveLength(6);
-    expect(randomCatTrick(() => 0)).toBe('peek');
-    expect(randomCatTrick(() => 0.9999)).toBe('whip');
   });
 });
 
@@ -125,9 +123,8 @@ describe('falas do gatinho', () => {
     expect(breedPhrase('siames', 3)).toBe(breedPhrase('siames', 0));
     expect(breedPhrase('siames', 1)).not.toBe(breedPhrase('siames', 0));
   });
-  it('o cochilo só vem sozinho, nunca no toque', async () => {
-    const { randomCatTrick, randomIdleTrick, CAT_IDLE_TRICKS } = await import('./cat');
-    for (let i = 0; i < 20; i++) expect(randomCatTrick(() => i / 20)).not.toBe('nap');
+  it('sozinho ele cochila e não leva susto', async () => {
+    const { randomIdleTrick, CAT_IDLE_TRICKS } = await import('./cat');
     expect(CAT_IDLE_TRICKS).not.toContain('jump');
     expect(randomIdleTrick(() => 0)).toBe('nap');
   });

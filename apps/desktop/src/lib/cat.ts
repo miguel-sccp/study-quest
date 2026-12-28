@@ -55,7 +55,7 @@ export function breedCatColors(breed: CatBreed, theme: 'light' | 'dark') {
 }
 
 /**
- * Gracinhas do gatinho quando o aluno toca nele no Início (uma sorteada por toque), em milissegundos.
+ * Gracinhas que o gatinho faz sozinho, em milissegundos (o que ele faz no clique está em catPokes.ts).
  * Os movimentos ficam em styles.css (sq-trick-*).
  */
 export const CAT_TRICKS = {
@@ -69,9 +69,8 @@ export const CAT_TRICKS = {
 /** Duração de cada gracinha, incluindo o cochilo, que ele só faz sozinho. */
 export const CAT_TRICK_MS = { ...CAT_TRICKS, nap: 4200 } as const;
 export type CatTrick = keyof typeof CAT_TRICK_MS;
-/** O que ele faz sozinho de vez em quando no Início (o pulinho assustado fica só para o toque). */
+/** O que ele faz sozinho de vez em quando (o pulinho assustado fica de fora). */
 export const CAT_IDLE_TRICKS: CatTrick[] = ['nap', 'nap', 'peek', 'stretch', 'purr', 'lick', 'whip'];
-export const randomCatTrick = (rand = Math.random): CatTrick => pick(Object.keys(CAT_TRICKS) as CatTrick[], rand);
 export const randomIdleTrick = (rand = Math.random): CatTrick => pick(CAT_IDLE_TRICKS, rand);
 function pick<T>(all: T[], rand: () => number): T {
   return all[Math.min(all.length - 1, Math.floor(rand() * all.length))]!;
