@@ -76,6 +76,8 @@ function graphDue(f: Extract<Figure, { kind: 'graph' }>, said: string, textAnswe
     /coeficiente angular|inclinac|\bslope\b|pendiente/.test(said) && 'slope',
     /qual .{0,40}(?:funcao|lei|expressao|equacao|formula)|which .{0,40}(?:function|equation)|que .{0,30}(?:funcion|ecuacion)/.test(said) && textAnswer && 'formula',
   ].filter(Boolean);
+  // Parábola para cima não tem máximo, e para baixo não tem mínimo.
+  if (hits.length && f.a && /maxim|mais alto/.test(said) !== /minim|mais baixo/.test(said) && /maxim|mais alto/.test(said) !== f.a < 0) return null;
   // "Qual a função do gráfico que corta o eixo y em 3?": a pergunta é a fórmula.
   const ask = hits.includes('formula') ? 'formula' : hits.length === 1 ? hits[0] : null;
   switch (ask) {
@@ -186,7 +188,8 @@ function valuesOf(text: string): number[] {
   return first ? all.filter((v) => numbersIn(first[0]).some((w) => Math.abs(v - w) < 1e-9)) : [];
 }
 
-const near = (a: number, b: number, slack = 0) => Math.abs(a - b) <= Math.max(slack, Math.abs(b) * 0.006, 1e-6);
+/** Valor inteiro (ano, contagem, medida exata) tem que ser igual; só o quebrado aceita arredondamento. */
+const near = (a: number, b: number, slack = 0) => Math.abs(a - b) <= (Math.abs(b - Math.round(b)) < 1e-9 ? 1e-6 : Math.max(slack, Math.abs(b) * 0.006, 1e-6));
 /** Mesmo nome, sem contar artigo, maiúscula, acento e parênteses: "Sapo" e "O sapo (anfíbio)". */
 function sameName(a: string, b: string): boolean {
   const x = normalizeText(a.replace(/[$*_`]/g, '')).replace(/\s*\([^)]*\)/g, '');
