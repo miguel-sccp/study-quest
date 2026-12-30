@@ -24,7 +24,7 @@ const fmtDay = (d: string) => fmtDate(d.slice(0, 10), { day: 'numeric', month: '
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const TEACHER_FEATURES = [
-  tk('Turmas sem limite e sem limite de alunos'),
+  tk('Até 1.000 turmas, sem limite de alunos'),
   tk('Atividades com nota (trabalho, prova...) somadas por bimestre'),
   tk('Tarefas com prazo: o app avisa o aluno'),
   tk('Simulado com as suas próprias questões'),
