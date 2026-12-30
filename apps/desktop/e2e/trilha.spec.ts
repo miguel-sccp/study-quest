@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 /** A trilha em caminho: o Otto espera na etapa da vez e anda até a próxima na volta da lição. As fotos vão no artefato do CI. */
 const SHOTS = fileURLToPath(new URL('../test-results/previas-iphone/', import.meta.url));
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 120_000 });
 
 const UNITS = [
   { id: 'vel', title: 'Velocidade', lessons: ['Velocidade média', 'Gráficos do movimento', 'Aceleração'] },
@@ -42,6 +42,7 @@ async function finish(page: Page, scores: [string, number][]) {
     const { tree } = await study.trackView('trk');
     for (const [id, score] of all) await study.completeLesson(tree.lessons.find((l) => l.id === id)!, score);
   }, scores);
+  await page.waitForTimeout(5_200); // o app só relê a trilha depois de 5 s (na lição de verdade ele relê na hora)
   await page.goto('#/trilha/trk');
 }
 
