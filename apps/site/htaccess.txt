@@ -10,3 +10,11 @@ RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteCond %{REQUEST_URI} !^/app(/|$)
 RewriteRule ^ https://studyquestapp.com.br%{REQUEST_URI} [R=301,L]
 </IfModule>
+# Proteções do navegador: só abrir por HTTPS, não deixar outro site mostrar o nosso dentro dele (truque de clique),
+# não adivinhar o tipo do arquivo e não contar o endereço completo da página para outros sites.
+<IfModule mod_headers.c>
+Header always set Strict-Transport-Security "max-age=31536000"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

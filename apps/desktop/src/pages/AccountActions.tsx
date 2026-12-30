@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { deleteAccount, signOut } from '../lib/cloud';
+import { removeProfilePhoto } from '../lib/photo';
 import { removeMyWorkFiles } from '../lib/workFile';
 import { Button, Card, ErrorBox, Modal } from '../ui/kit';
 import { t } from '../lib/i18n';
@@ -10,7 +11,15 @@ import { t } from '../lib/i18n';
 export function AccountActions({ name, email }: { name?: string; email?: string }) {
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
-  const del = useMutation({ mutationFn: async () => { await removeMyWorkFiles().catch(() => {}); await deleteAccount(); }, onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }) });
+  const del = useMutation({
+    mutationFn: async () => {
+      // O servidor apaga os registros junto com a conta, mas não os arquivos: a foto e as entregas saem antes.
+      await removeProfilePhoto().catch(() => {});
+      await removeMyWorkFiles().catch(() => {});
+      await deleteAccount();
+    },
+    onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }),
+  });
   return (
     <>
       <Card className="flex flex-wrap items-center gap-3">

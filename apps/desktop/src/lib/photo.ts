@@ -9,8 +9,9 @@ import { t, tk } from './i18n';
  */
 
 export type PhotoStatus = 'pendente' | 'aprovada' | 'recusada';
-export interface MyPhoto { status: PhotoStatus; url: string | null }
-export interface PendingPhoto { userId: string; url: string | null; reports: number; updatedAt: string; flagged: boolean; reasons: Record<ReportReason, number> }
+/** motivo: por que a IA recusou. canContest: ainda dá para pedir a nova análise desta foto. */
+export interface MyPhoto { status: PhotoStatus; url: string | null; reason: string | null; canContest: boolean }
+export interface ReportedPhoto { userId: string; url: string | null; reports: number; updatedAt: string; flagged: boolean; reasons: Record<ReportReason, number> }
 export type ReportReason = 'nudez' | 'nazismo' | 'racismo' | 'outro';
 /** O id vai para o servidor; o rótulo é marcado com tk(): na tela, t(r.label). */
 export const REPORT_REASONS: { id: ReportReason; label: string }[] = [
@@ -22,6 +23,26 @@ export const REPORT_REASONS: { id: ReportReason; label: string }[] = [
 
 const BUCKET = 'fotos';
 const SIZE = 256;
+/** Enquanto a IA não responde, o app pede de novo sozinho de tempos em tempos. */
+const RETRY_MS = 3 * 60_000;
+
+/** Motivos que a IA pode dar (veja PHOTO_POLICY em supabase/functions/moderar-foto/verdict.ts). Na tela: t(texto). */
+const REFUSAL_REASONS: Record<string, string> = {
+  nudez: tk('nudez ou pose sexual'),
+  violencia: tk('violência ou ferimento'),
+  arma: tk('arma'),
+  drogas: tk('droga, cigarro, bebida ou aposta'),
+  odio: tk('símbolo ou gesto de ódio'),
+  ofensa: tk('ofensa a alguém'),
+  dados: tk('dado pessoal, como documento ou telefone'),
+  propaganda: tk('propaganda ou link'),
+  ilegivel: tk('não deu para ver a imagem direito'),
+};
+/** O motivo escrito para a pessoa, a partir do que a IA respondeu; null quando ela não deu um motivo conhecido. */
+export function refusalReason(verdict: string | null | undefined): string | null {
+  const key = /"motivo"\s*:\s*"([a-z]+)"/.exec(verdict ?? '')?.[1];
+  return key && Object.hasOwn(REFUSAL_REASONS, key) ? REFUSAL_REASONS[key]! : null;
+}
 const URL_SECONDS = 60 * 60;
 const missingTable = (m: string) => /profile_photos|does not exist|schema cache|is_moderator|user_badges/i.test(m);
 
@@ -77,6 +98,14 @@ async function retryModeration(current: PhotoStatus): Promise<PhotoStatus> {
   return status === 'aprovada' || status === 'recusada' ? status : current;
 }
 
+/** Pede à IA uma nova análise da foto recusada (uma vez por foto). Devolve a decisão nova. */
+export async function contestPhoto(): Promise<PhotoStatus> {
+  const { data, error } = await cloud().functions.invoke('moderar-foto', { body: { contestar: true } });
+  const status = (data as { status?: string } | null)?.status;
+  if (error || (status !== 'aprovada' && status !== 'recusada')) throw new Error(t('A IA não respondeu agora. Tente de novo daqui a pouco.'));
+  return status;
+}
+
 export async function removeProfilePhoto(): Promise<void> {
   const { data: u } = await cloud().auth.getUser();
   if (!u.user) return;
@@ -91,15 +120,17 @@ export function useMyPhoto() {
     queryKey: ['photo', 'mine', session?.user.id],
     enabled: cloudConfigured && !!session,
     staleTime: 5 * 60_000,
+    refetchInterval: (q) => (q.state.data?.status === 'pendente' ? RETRY_MS : false),
     queryFn: async (): Promise<MyPhoto | null> => {
-      const { data, error } = await cloud().from('profile_photos').select('path, status').eq('user_id', session!.user.id).maybeSingle();
+      const read = () => cloud().from('profile_photos').select('path, status, ai_verdict, contested_at').eq('user_id', session!.user.id).maybeSingle();
+      let { data, error } = await read();
+      if (!error && data?.status === 'pendente' && (await retryModeration('pendente')) !== 'pendente') ({ data, error } = await read());
       if (error) {
         if (missingTable(error.message)) return null;
         throw cloudError(error);
       }
-      let row = data as { path: string; status: PhotoStatus } | null;
-      if (row?.status === 'pendente') row = { ...row, status: await retryModeration(row.status) };
-      return row ? { status: row.status, url: await signed(row.path) } : null;
+      const row = data as { path: string; status: PhotoStatus; ai_verdict: string | null; contested_at: string | null } | null;
+      return row ? { status: row.status, url: await signed(row.path), reason: refusalReason(row.ai_verdict), canContest: row.status === 'recusada' && !row.contested_at } : null;
     },
   });
 }
@@ -135,9 +166,9 @@ export function useIsModerator() {
   });
 }
 
-/** Fila do dono: fotos denunciadas (10 denúncias graves) primeiro, depois as que a IA não conseguiu decidir. */
-export async function listPendingPhotos(): Promise<PendingPhoto[]> {
-  const { data, error } = await cloud().from('profile_photos').select('user_id, path, reports, updated_at, flagged').eq('status', 'pendente').order('flagged', { ascending: false }).order('updated_at');
+/** Fotos que saíram do ar com 10 denúncias graves. Ninguém precisa decidir: é só para o moderador olhar se quiser. */
+export async function listReportedPhotos(): Promise<ReportedPhoto[]> {
+  const { data, error } = await cloud().from('profile_photos').select('user_id, path, reports, updated_at, flagged').eq('flagged', true).order('updated_at', { ascending: false });
   if (error) throw photoError(error);
   const counts = await cloud().rpc('photo_report_counts');
   const byUser = new Map<string, Record<ReportReason, number>>();

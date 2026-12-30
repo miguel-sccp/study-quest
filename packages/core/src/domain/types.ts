@@ -5,6 +5,8 @@
  *            → Question. Concepts are the knowledge components whose mastery is tracked.
  */
 
+import type { Figure } from './figure';
+
 export type ID = string;
 /** ISO-8601 timestamp (UTC). */
 export type Timestamp = string;
@@ -184,6 +186,8 @@ export interface QuestionBase {
   prompt: string;
   /** Optional context (text to interpret, real-world scenario…). */
   context?: string;
+  /** Imagem desenhada pelo app a partir destes dados (ver domain/figure.ts). */
+  figure?: Figure;
   /** Explanation shown after answering. */
   explanation: string;
   /** Hints revealed progressively. */

@@ -18,7 +18,7 @@ jobs:
       group: instaladores-no-site
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Enviar os instaladores (FTP)
         # Os mesmos segredos do site.yml. O GH_TOKEN é o da própria execução, só para ler a release pública.
         env:

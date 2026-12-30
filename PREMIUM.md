@@ -4,10 +4,8 @@
 
 Enquanto a venda não está ligada, o Premium é grátis: a migração
 `supabase/migrations/20261219000000_premium_gratis.sql` cria `premium_config` com `free_enabled = true`.
-No app, todo botão "Assinar/Torne-se Premium" abre um **checkout de teste** (`/premium/assinar`): plano,
-e-mail, telefone, CPF e forma de pagamento (crédito, débito, Pix, PayPal). A tela avisa que é teste e não
-cobra nada. Telefone, CPF e cartão só passam por uma conferência de formato no aparelho, não são salvos nem
-enviados, e são apagados ao confirmar. Depois disso o app só chama `claim_free_premium`, que libera 30 dias
+No app, todo botão "Assinar/Torne-se Premium" abre uma página com o botão **Ativar** (`/premium/assinar`), que não
+cobra nada e não pede telefone, CPF nem cartão: o app só chama `claim_free_premium`, que libera 30 dias
 de Premium para a conta (dá para repetir para estender).
 
 - Mudar os dias: `update public.premium_config set free_days = 60;`
@@ -30,7 +28,7 @@ Migração `20261219100000_foto_e_molduras.sql`:
   que um moderador aprova na tela **Moderação** (`/moderacao`). Colegas de turma podem denunciar: a foto
   volta para pendente até ser revista.
 - **Moderação por IA** (migração `20261219300000_moderacao_ia.sql` + função `moderar-foto`): logo depois do
-  envio, o app chama `moderar-foto`, que manda a foto ao Llama Guard 4 no Groq. Segura = aprovada, imprópria =
+  envio, o app chama `moderar-foto`, que manda a foto a um modelo que lê imagem no Groq (`qwen/qwen3.8-27b`). Segura = aprovada, imprópria =
   recusada; se a IA falhar, a foto fica pendente (escondida). Crie uma chave só para isso em
   console.groq.com → API Keys e cadastre em Supabase → Edge Functions → Secrets como `GROQ_MODERACAO_KEY`.
 - **Denúncias:** com motivo (nudez, nazismo, racismo, outro). Com 10 denúncias de pessoas diferentes por

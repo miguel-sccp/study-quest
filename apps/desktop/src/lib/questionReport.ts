@@ -1,6 +1,7 @@
 import {
   blankTemplateToMarkdown,
   buildQuestion,
+  describeFigure,
   expectedAnswerText,
   extractJson,
   parseEnemQuestions,
@@ -128,6 +129,7 @@ export function describeTarget(t: ReportTarget): string {
   const lines: string[] = [`TIPO: ${q.type}`];
   if (q.context) lines.push(`TEXTO DE APOIO: ${q.context}`);
   lines.push(`ENUNCIADO: ${q.prompt}`);
+  if (q.figure) lines.push(`IMAGEM QUE O ESTUDANTE VÊ (o app desenha): ${describeFigure(q.figure)}`);
   switch (q.type) {
     case 'multiple_choice':
       lines.push(...q.options.map((o, i) => `${LETTER(i)}) ${o.text}`));

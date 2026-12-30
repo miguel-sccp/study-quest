@@ -1,3 +1,5 @@
+import { readablePowers } from '../engine/answerText';
+
 /**
  * Revisão do texto que a IA devolve, antes de salvar: deixa as contas no formato que o app desenha
  * ($...$ e $$...$$) e conserta o JSON quando a IA escreve LaTeX sem escapar a barra.
@@ -195,6 +197,8 @@ export function tidyMath(text: string): string {
   // Dinheiro: "R$ 10" e "US$ 10" não podem abrir uma fórmula (e dentro de código fica como está).
   s = s.replace(/```[\s\S]*?(?:```|$)|(?<!`)`[^`\n]+`(?!`)|(?:R|US)\$(?=\s?\d)/g, (m) => (/^(?:R|US)\$$/.test(m) ? m.replace('$', '\\$') : m));
   s = mapPlainText(s, (plain) => wrapBareLatex(plain));
+  // "5^{2}+12^{2}" sem cifrão: potência de número lê-se 5²+12².
+  s = mapPlainText(s, readablePowers);
   // Espaço fino do LaTeX fora da fórmula ("942\,cm³") vira espaço, não vírgula.
   s = mapPlainText(s, (plain) => plain.replace(/(?<!\\)\\[,;:!](?=\S)/g, '\u202f'));
   return s.replace(/\n{3,}/g, '\n\n').trim();
@@ -260,7 +264,8 @@ export function normalizeBlankTemplate(template: string, blankCount?: number): s
   return s;
 }
 
-function pushText(out: BlankSegment[], text: string) {
+function pushText(out: BlankSegment[], raw: string) {
+  const text = readablePowers(raw);
   if (!text) return;
   const last = out[out.length - 1];
   if (last?.kind === 'text') last.text += text;
