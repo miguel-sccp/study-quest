@@ -27,12 +27,31 @@ internacional (art. 33), papel da escola (controladora ou não) no plano Profess
      <p><a href="{{ .ConfirmationURL }}">Ver o pedido e autorizar ou não</a></p>
      <p>Se você não conhece esse pedido, é só ignorar este e-mail.</p>
      ```
-5. Conferir se o envio de e-mails do login usa um SMTP próprio (Authentication → Emails → SMTP Settings). O envio padrão
-   do Supabase só entrega para e-mails da equipe do projeto e tem limite baixo por hora; sem SMTP próprio, o
-   e-mail não chega aos pais.
-6. Testar com uma conta nova marcando "Tenho menos de 12" e um e-mail seu como responsável.
+5. SMTP próprio (Authentication → Emails → SMTP Settings): o Miguel ligou o Brevo em 30/12/2026, ainda sem teste.
+   Sem ele, o envio padrão do Supabase só entrega para e-mails da equipe do projeto.
+6. Teste com e-mail de verdade, logo depois de publicar: no app web, criar uma conta nova (e-mail A), escolher aluno,
+   "Tenho menos de 12" e um outro e-mail seu (B) como responsável. Abrir o e-mail em B (olhar o spam), tocar no link,
+   marcar "Sou pai, mãe ou responsável" e "Autorizo". Voltar ao app e tocar em "Já autorizou? Conferir": a conta abre.
+   Depois, excluir a conta de teste no app.
 
 Quem já tem conta (aluno ou "só quero estudar") vai ver uma vez a pergunta "Você tem 12 anos ou mais?".
+
+## O que a lei pede e o rascunho ainda não faz (lido em 30/12/2026)
+
+Fontes: LGPD (Lei 13.709/2018, texto compilado no Planalto) e ECA Digital (Lei 15.211/2025, texto atualizado na Câmara).
+
+- **LGPD art. 14, §3º:** sem o consentimento, o dado de criança só pode ser coletado para contatar os pais,
+  "utilizados uma única vez e sem armazenamento". O rascunho guarda a conta da criança e o e-mail do responsável
+  enquanto espera a resposta. Proposta: apagar sozinho, depois de 7 dias, a conta de menor de 12 sem autorização
+  (precisa de uma tarefa agendada no banco).
+- **LGPD art. 14, §5º:** "todos os esforços razoáveis" para conferir que quem autorizou é mesmo o responsável. Hoje é
+  o link no e-mail mais a caixa "sou pai, mãe ou responsável". Um advogado diz se basta.
+- **LGPD art. 14, §1º:** consentimento "específico e em destaque": a página dos pais mostra o pedido sozinho, com a
+  caixa e os dois botões.
+- **ECA Digital art. 17, §4º, II:** a supervisão dos pais deve limitar recompensas e notificações que estendem o uso
+  (o app tem XP, ofensiva e notificações). Não há controle dos pais no app.
+- **ECA Digital art. 24:** contas até 16 anos ligadas à conta de um responsável. O artigo está no capítulo das redes
+  sociais; o rascunho liga só até 12 anos. Um advogado diz se vale pro Study Quest (tem amigos e ranking).
 
 ## Onde o código ainda não bate com a política
 
@@ -45,9 +64,10 @@ Quem já tem conta (aluno ou "só quero estudar") vai ver uma vez a pergunta "Vo
 4. **Marcação de empenho:** o aluno não vê no app. Pedidos de acesso (art. 18) precisam incluir essa marcação.
 5. **Aviso ao entrar na turma** (`apps/desktop/src/lib/teacherPlan.ts`): não cita que o professor vê quando o aluno
    estudou pela última vez nem a marcação de empenho.
-6. **Checkout de teste:** pede CPF e dados de cartão a estudantes, mesmo sem salvar nem enviar. Melhor tirar esses campos.
-7. **Sem link no app:** o app não tem link para a política (abrir links externos no app pede permissão no Tauri).
-8. **Google Fonts na página inicial:** manda o IP de quem visita ao Google. Dá para servir a fonte pelo próprio site.
+6. **Arquivos entregues nos trabalhos** (bucket `entregas`) ficam no armazenamento depois que a conta é excluída.
+7. **Função `frases-gatinho`** não confere a autorização do responsável (só `ia` e `executar` conferem).
+8. **Sem link no app:** o app não tem link para a política (abrir links externos no app pede permissão no Tauri).
+9. **Google Fonts na página inicial:** manda o IP de quem visita ao Google. Dá para servir a fonte pelo próprio site.
 
 ## ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026)
 
