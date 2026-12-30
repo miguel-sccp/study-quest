@@ -2060,5 +2060,15 @@
  "O Otto ficou com a caixa.": "Otto got the box.",
  "Voltar pro Otto": "Back to Otto",
  "refaça pra abrir o desafio": "redo it to open the challenge",
- "você tirou {pct}%, precisa de {min}%": "you got {pct}%, you need {min}%"
+ "você tirou {pct}%, precisa de {min}%": "you got {pct}%, you need {min}%",
+ "Anúncio": "Ad",
+ "do próprio Study Quest": "from Study Quest itself",
+ "{mes} por mês ou {ano} por ano": "{mes} per month or {ano} per year",
+ "Vídeo do Otto sobre o Premium": "Otto's video about Premium",
+ "Ver o vídeo, com som": "Watch the video, with sound",
+ "Lição feita. Agora, um anúncio meu.": "Lesson done. Now, an ad of mine.",
+ "Ver o Premium": "See Premium",
+ "Menor de 18 anos: quem assina é o responsável.": "Under 18: a parent or guardian has to subscribe.",
+ "Voz do Otto feita com IA.": "Otto's voice is made with AI.",
+ "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Heads-up: on the free plan, the app now shows an ad for its own Premium every 3 lessons. None of your data goes to other companies because of it."
 }

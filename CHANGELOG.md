@@ -6,6 +6,8 @@
 - Trilhas em caminho: cada etapa é uma bolinha do cartão-resposta e o Otto anda até a próxima quando o aluno termina uma lição, deixando patinhas.
 - Unidade pronta fica dobrada numa linha e abre no toque. No fim da trilha, o Otto ganha a caixa de papelão.
 - Quando o desafio não abre por causa da média, o Otto espera na lição de nota mais baixa, com o botão Refazer.
+- Questões com imagem: gráfico, triângulo, circuito, linha do tempo, cadeia alimentar e outros desenhos feitos pelo próprio app. O app refaz a conta, e a imagem que não bate com a resposta não aparece.
+- Conta grátis: a cada 3 lições concluídas aparece um anúncio do próprio Premium, com um vídeo do Otto. Dá para fechar na hora, e o vídeo só toca se você apertar. Não aparece nas trilhas de turma, para alunos até o 6º ano nem para quem não informou a série.
 
 ### Mudado
 - A página de assinar não tem mais campos de telefone, CPF e cartão: a compra é sempre no site, pela Kiwify.
