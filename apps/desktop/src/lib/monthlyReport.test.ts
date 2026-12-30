@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { monthKey, summarize } from './monthlyReport';
+import { computeMonthlyReport, monthKey, summarize } from './monthlyReport';
+import type { Repo } from '@sq/core';
 
 describe('relatório do mês', () => {
   it('ordena da matéria com mais erros para a com menos', () => {
@@ -20,5 +21,31 @@ describe('relatório do mês', () => {
   });
   it('chave do mês', () => {
     expect(monthKey(new Date(2026, 11, 20))).toBe('2026-12');
+  });
+});
+
+describe('computeMonthlyReport: só as trilhas da turma', () => {
+  const fake = () => {
+    const calls: { sql: string; params: unknown[] }[] = [];
+    const repo = { db: { select: async (sql: string, params: unknown[]) => { calls.push({ sql, params }); return []; } }, getSetting: async <T,>(_k: string, d: T) => d } as unknown as Repo;
+    return { repo, calls };
+  };
+  it('sem filtro, conta todas as trilhas (relatório do próprio aluno)', async () => {
+    const { repo, calls } = fake();
+    await computeMonthlyReport(repo, new Date(2026, 11, 30));
+    expect(calls[0]!.sql).not.toContain('t.id IN');
+    expect(calls[0]!.params).toHaveLength(1);
+  });
+  it('com as trilhas da turma, filtra por elas', async () => {
+    const { repo, calls } = fake();
+    await computeMonthlyReport(repo, new Date(2026, 11, 30), ['trk_a', 'trk_b']);
+    expect(calls[0]!.sql).toContain('t.id IN (?,?)');
+    expect(calls[0]!.params.slice(1)).toEqual(['trk_a', 'trk_b']);
+  });
+  it('turma sem trilha: nenhuma matéria vai para o professor', async () => {
+    const { repo, calls } = fake();
+    const r = await computeMonthlyReport(repo, new Date(2026, 11, 30), []);
+    expect(calls[0]!.sql).toContain("t.id IN ('')");
+    expect(r.subjects).toEqual([]);
   });
 });
