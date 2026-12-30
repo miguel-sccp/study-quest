@@ -16,7 +16,7 @@
 // Foto (redação por foto): o app manda "image" (data URL JPEG/PNG/WebP, até ~4 MB). A foto vai só para o
 // Groq ler o texto e não é guardada.
 
-import { fallbackMaxTokens, isBusy } from './limite.ts';
+import { fallbackMaxTokens, isBusy, promptTokens, refusedJson } from './limite.ts';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -167,11 +167,23 @@ Deno.serve(async (request) => {
     const chars = (req.system?.length ?? 0) + req.messages.reduce((n, m) => n + m.content.length, 0);
     const room = fallbackMaxTokens(chars, req.maxTokens);
     if (!req.image && room !== null && (isBusy(res.status) || res.status === 503) && FALLBACK && FALLBACK !== MODEL) {
+      console.log('ia: principal no limite', res.status, '- usando o reserva');
       await res.body?.cancel();
       res = await callGroq(FALLBACK, { ...req, maxTokens: room }, key);
       model = FALLBACK;
     }
     const data = await res.json().catch(() => null);
+    const refused = res.ok ? null : refusedJson(data);
+    if (refused !== null) {
+      // O Groq não diz quanto gastou neste erro: conta por alto, para a cota do dia não ficar de graça.
+      const out = Math.ceil(String(data?.error?.failed_generation ?? '').length / 3.5);
+      tokens = promptTokens(chars) + out;
+      console.error('groq', res.status, 'json_validate_failed', model, refused ? 'aproveitado' : 'cortado ou vazio');
+      // 'invalid_response' faz o app pedir a lição mais uma vez sozinho.
+      if (!refused) return fail(502, 'invalid_response', 'A resposta da IA veio em formato inválido.', { usage });
+      ok = true;
+      return reply(200, { text: refused, tokensIn: promptTokens(chars), tokensOut: out, model, usage });
+    }
     if (!res.ok) {
       // Nem no reserva cabe: esperar não resolve, o texto é que tem que diminuir.
       const tooBig = res.status === 413 && room === null;

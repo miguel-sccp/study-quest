@@ -14,3 +14,15 @@ export function fallbackMaxTokens(chars: number, wanted: number, limit = FALLBAC
 
 /** 413 "Request too large ... tokens per minute" é limite de uso, e não pedido errado. */
 export const isBusy = (status: number) => status === 429 || status === 413;
+
+/**
+ * Às vezes a IA escreve um JSON com erro pequeno (uma barra de fórmula sem escape) e o Groq recusa a resposta
+ * inteira com 400 "json_validate_failed", mandando junto o texto que ela escreveu. O app sabe consertar isso.
+ * null = o erro é outro. '' = o texto veio cortado ou vazio, e só pedindo de novo.
+ */
+export function refusedJson(data: unknown): string | null {
+  const e = (data as { error?: { code?: unknown; failed_generation?: unknown } } | null)?.error;
+  if (e?.code !== 'json_validate_failed') return null;
+  const text = typeof e.failed_generation === 'string' ? e.failed_generation.trim() : '';
+  return text.startsWith('{') && text.endsWith('}') ? text : '';
+}
