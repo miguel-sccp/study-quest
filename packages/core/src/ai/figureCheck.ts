@@ -222,12 +222,16 @@ function shown(f: Figure): { unit: string; values: number[] }[] {
   }
 }
 
+const statementOf = (q: Question): string => `${q.context ?? ''} ${q.type === 'fill_blank' ? `${q.prompt} ${q.template}` : q.prompt}`;
+/** O enunciado sem LaTeX, com as medidas como se leem: "6\text{ cm}" vira "6 cm". */
+export const flatStatement = (q: Question): string => unifySymbols(statementOf(q)).replace(/\\text\s*\{([^{}]*)\}/g, '$1').replace(/\\,|\\;|~|\$/g, ' ').replace(/\\Omega/g, 'Ω').replace(/\{,\}/g, ',').replace(/\^\s*\{?\\circ\}?/g, '°');
+
 /** Por que esta figura não pode aparecer com esta questão, ou null se está tudo certo. `lesson` = texto da lição. */
 export function figureProblem(f: Figure, q: Question, lesson = ''): string | null {
   const key = keyAnswer(q);
   if (!key) return 'neste tipo de questão o app não confere a imagem';
-  const said = `${q.context ?? ''} ${q.type === 'fill_blank' ? `${q.prompt} ${q.template}` : q.prompt}`;
-  const flat = unifySymbols(said).replace(/\\text\s*\{([^{}]*)\}/g, '$1').replace(/\\,|\\;|~|\$/g, ' ').replace(/\\Omega/g, 'Ω').replace(/\{,\}/g, ',').replace(/\^\s*\{?\\circ\}?/g, '°');
+  const said = statementOf(q);
+  const flat = flatStatement(q);
   for (const { unit, values } of shown(f)) {
     const re = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d²³^/])`, 'gu');
     for (const m of flat.matchAll(re)) if (!values.some((v) => near(Number(m[1]!.replace(',', '.')), v))) return `o enunciado diz ${m[0].trim()} e a imagem mostra outra medida`;

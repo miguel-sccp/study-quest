@@ -16,6 +16,8 @@
 // Foto (redação por foto): o app manda "image" (data URL JPEG/PNG/WebP, até ~4 MB). A foto vai só para o
 // Groq ler o texto e não é guardada.
 
+import { fallbackMaxTokens, isBusy } from './limite.ts';
+
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -162,19 +164,26 @@ Deno.serve(async (request) => {
     let res = await callGroq(main, req, key);
     let model = main;
     // Limite do Groq no modelo principal: o modelo reserva tem uma cota separada (só para texto).
-    if (!req.image && (res.status === 429 || res.status === 503) && FALLBACK && FALLBACK !== MODEL) {
+    const chars = (req.system?.length ?? 0) + req.messages.reduce((n, m) => n + m.content.length, 0);
+    const room = fallbackMaxTokens(chars, req.maxTokens);
+    if (!req.image && room !== null && (isBusy(res.status) || res.status === 503) && FALLBACK && FALLBACK !== MODEL) {
       await res.body?.cancel();
-      res = await callGroq(FALLBACK, req, key);
+      res = await callGroq(FALLBACK, { ...req, maxTokens: room }, key);
       model = FALLBACK;
     }
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      const code = res.status === 429 ? 'rate_limit' : res.status >= 500 ? 'server' : 'bad_request';
-      const message = res.status === 429
-        ? 'A IA do Study Quest está muito usada agora. Tente de novo em alguns minutos.'
-        : res.status >= 500 ? 'A IA do Study Quest está com instabilidade. Tente de novo.' : 'A IA recusou o pedido.';
+      // Nem no reserva cabe: esperar não resolve, o texto é que tem que diminuir.
+      const tooBig = res.status === 413 && room === null;
+      const busy = isBusy(res.status) && !tooBig;
+      const code = busy ? 'rate_limit' : res.status >= 500 ? 'server' : 'bad_request';
+      const message = tooBig
+        ? 'Texto grande demais para a IA do Study Quest. Divida a lição em partes menores.'
+        : busy
+          ? 'A IA do Study Quest está muito usada agora. Tente de novo em alguns minutos.'
+          : res.status >= 500 ? 'A IA do Study Quest está com instabilidade. Tente de novo.' : 'A IA recusou o pedido.';
       console.error('groq', res.status, JSON.stringify(data?.error ?? data).slice(0, 300));
-      return fail(res.status === 429 ? 429 : 502, code, message, { usage });
+      return fail(busy ? 429 : 502, code, message, { usage });
     }
     tokens = Number(data?.usage?.prompt_tokens ?? 0) + Number(data?.usage?.completion_tokens ?? 0);
     const choice = data?.choices?.[0];

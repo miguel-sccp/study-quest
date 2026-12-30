@@ -1,7 +1,7 @@
 import { blankTemplateToMarkdown, healLatexControls, latexToReadable, normalizeBlankTemplate, repairLatexEscapes, tidyMath } from './mathText';
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
-import { hasKeyword } from '../engine/answerText';
+import { hasKeyword, readablePowers } from '../engine/answerText';
 import { asSelfCheck, isUnfairShortAnswer } from '../engine/openQuestion';
 import { perMoleculeSlip } from '../engine/reactions';
 import { sameList } from '../engine/options';
@@ -11,6 +11,7 @@ import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, 
 import { withoutStockOpening } from './opening';
 import { describeFigure, parseFigure } from './figure';
 import { asksForFigure, figureProblem, mentionsFigure } from './figureCheck';
+import { addMissingFigures } from './figureGuess';
 import { pointsAtOthers, provenWrong, statedVerdict, taughtRubric, trophicSlip, weakReason, withoutTrophicSlip } from './questionRules';
 import type { AiRequest } from './types';
 
@@ -71,7 +72,7 @@ function figureGuide(ctx: LessonGenContext): string {
   const guess = found.length ? found : area(`${ctx.trackTitle} ${ctx.unitTitle} ${ctx.lesson.title}`);
   const areas = guess.length ? guess : ['soc'];
   const kinds = FIGURE_KINDS.filter((k) => areas.some((a) => k.for.test(a)));
-  return `IMAGEM: ponha "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer) quando um destes desenhos servir ao assunto. O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto).
+  return `IMAGEM: se um destes desenhos servir ao assunto, é obrigatório pôr "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer). O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto).
 ${kinds.map((k) => `- ${k.text}`).join('\n')}`;
 }
 
@@ -208,7 +209,7 @@ const proses = (v: unknown, max = 500): string[] => strs(v, max).map(tidyMath);
 const typeableAnswers = (xs: string[]): string[] => {
   const out: string[] = [];
   for (const x of xs) {
-    const plain = /[\\$]/.test(x) ? latexToReadable(x.replace(/^\$+|\$+$/g, '')) : x;
+    const plain = readablePowers(/[\\$]/.test(x) ? latexToReadable(x.replace(/^\$+|\$+$/g, '')) : x);
     for (const v of [plain, x]) if (v && !out.includes(v)) out.push(v);
   }
   return out;
@@ -294,14 +295,15 @@ export function dropWeakSections(sections: LessonSection[]): void {
 }
 
 /** O mínimo que uma lição precisa ter para valer a pena estudar. Lista vazia = ok. */
-export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean } = {}): string[] {
+export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean; lenient?: boolean } = {}): string[] {
   const p: string[] = [];
   const teaching = sections.filter((s) => TEACHING.includes(s.kind));
   const total = teaching.reduce((n, s) => n + words(sectionText(s)), 0);
   const longest = Math.max(0, ...sections.filter((s) => s.kind === 'explanation' || s.kind === 'intro').map((s) => words(s.body)));
   const minTotal = opts.compact ? 90 : 150;
   if (total < minTotal) p.push(`pouco conteúdo (${total} palavras explicando; o mínimo é ${minTotal})`);
-  if (longest < (opts.compact ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
+  // Na última tentativa, uma explicação um pouco curta vale mais do que o aluno ficar sem a lição.
+  if (longest < (opts.compact || opts.lenient ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
   if (teaching.length < 2) p.push('poucas seções de ensino (precisa de introdução, explicação e resumo)');
   if (questions.length < (opts.compact ? 2 : 3)) p.push(`poucas questões válidas (${questions.length})`);
   return p;
@@ -397,7 +399,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
       questions.splice(i, 1);
     }
   }
-  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
+  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact, lenient: opts.lenient });
   const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
@@ -417,7 +419,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   const sums = sections.flatMap((s) => (s.kind === 'common_mistake' || s.kind === 'source_text' ? [] : wrongSums(s.body)));
   if (sums.length) problems.push(`conta errada na lição (${sums[0]})`);
   if (problems.length) throw new LessonQualityError(problems);
-  return { sections, newConcepts, conceptIds: [...conceptIds], questions, rejected };
+  return { sections, newConcepts, conceptIds: [...conceptIds], questions: addMissingFigures(questions, lessonText), rejected };
 }
 
 /** Explicação de verdade da questão. As antigas sem explicação guardavam "Resposta: X", que não explica nada. */

@@ -143,6 +143,21 @@ describe('parseGeneratedLesson', () => {
     expect(g.newConcepts[0]!.unitId).toBe('u1');
   });
 
+  it('explicação um pouco curta: pede de novo na primeira vez e aceita na segunda', () => {
+    const say = (what: string) => `A mitocôndria ${what} para a célula continuar viva, porque sem energia nada nela funciona, do transporte de substâncias até a divisão, e é por isso que o músculo, que gasta muito, tem tantas delas trabalhando ao mesmo tempo.`;
+    const raw = {
+      sections: [
+        { kind: 'explanation', title: 'Energia', body: say('quebra a glicose com oxigênio e guarda a energia no ATP') },
+        { kind: 'explanation', title: 'Onde', body: say('trabalha sem parar dentro do citoplasma') },
+        { kind: 'example', title: 'Corrida', body: say('acelera durante uma corrida e produz mais ATP') },
+        { kind: 'example', title: 'Coração', body: say('do coração nunca descansa e produz ATP o dia todo') },
+      ],
+      questions: ['produz ATP', 'usa oxigênio', 'fica no citoplasma', 'dá energia'].map((x) => ({ type: 'true_false', prompt: `A mitocôndria ${x}.`, answer: true, explanation: 'Está na lição.' })),
+    };
+    expect(() => parseGeneratedLesson(raw, ctx())).toThrow(/nenhuma explicação de verdade/);
+    expect(parseGeneratedLesson(raw, ctx(), { lenient: true }).sections).toHaveLength(4);
+  });
+
   it('recusa lição vazia, genérica ou repetida e diz o que faltou', () => {
     const weak = {
       sections: [
