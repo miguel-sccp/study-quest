@@ -1,5 +1,12 @@
 # Changelog
 
+## Não lançado
+
+### Novo
+- Trilhas em caminho: cada etapa é uma bolinha do cartão-resposta e o Otto anda até a próxima quando o aluno termina uma lição, deixando patinhas.
+- Unidade pronta fica dobrada numa linha e abre no toque. No fim da trilha, o Otto ganha a caixa de papelão.
+- Quando o desafio não abre por causa da média, o Otto espera na lição de nota mais baixa, com o botão Refazer.
+
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
 
 ### Novo

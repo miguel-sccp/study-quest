@@ -2056,5 +2056,17 @@
  "Isso aí é a minha barriga.": "That's my belly.",
  "De novo? Vai estudar.": "Again? Go study.",
  "Você vai se arrepender se clicar mais uma vez.": "Click one more time and you'll regret it.",
- "Eu avisei.": "I warned you."
+ "Eu avisei.": "I warned you.",
+ "Abrir": "Open",
+ "Abrir {nome}": "Open {nome}",
+ "Fechar {nome}": "Close {nome}",
+ "Bloqueada": "Locked",
+ "Praticar": "Practice",
+ "Fim da trilha": "End of the track",
+ "Trilha completa": "Track complete",
+ "O Otto quer essa caixa.": "Otto wants that box.",
+ "O Otto ficou com a caixa.": "Otto got the box.",
+ "Voltar pro Otto": "Back to Otto",
+ "refaça pra abrir o desafio": "redo it to open the challenge",
+ "você tirou {pct}%, precisa de {min}%": "you got {pct}%, you need {min}%"
 }

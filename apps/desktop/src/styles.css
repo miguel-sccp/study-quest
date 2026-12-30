@@ -504,3 +504,59 @@ h1, h2, h3 { font-family: var(--font-titulo); }
   .sq-balao, .sq-peek, .sq-peek *, .sq-patas, .sq-patas svg { animation: none !important; transition: none !important; }
   .sq-bola path { transition: none !important; }
 }
+
+/* ---- Trilha em caminho, "Pegadas" (ui/TrackPath.tsx): bolinhas do cartão-resposta e o Otto andando entre elas ---- */
+.sq-trilha { position: relative; overflow-x: clip; }
+.sq-pegadas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sq-pegadas circle { fill: var(--color-ink-600); transition: opacity 200ms; }
+.sq-pegadas use { fill: var(--color-brand-500); transition: opacity 200ms; }
+.sq-pegadas defs circle { fill: inherit; }
+.sq-pegadas [data-pisada='false'] > use, .sq-pegadas [data-pisada='true'] > circle { opacity: 0; }
+/* A faixa da unidade fica na frente do caminho: o Otto passa por trás dela. */
+.sq-faixa { position: absolute; z-index: 4; inset-inline: 0; display: flex; align-items: center; gap: 14px; padding-inline: 16px; background: var(--color-ink-850); border-block: 1px solid var(--color-ink-700); }
+.sq-faixa-acao { flex: none; display: inline-flex; min-height: 44px; align-items: center; font: 600 16px var(--font-titulo); color: var(--color-brand-400); }
+.sq-faixa-acao:hover { text-decoration: underline; text-underline-offset: 4px; }
+.sq-passo { position: absolute; z-index: 2; }
+.sq-passo-alvo { display: flex; width: 100%; align-items: flex-start; gap: 14px; text-align: left; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+.sq-passo[data-lado='direita'] .sq-passo-alvo { flex-direction: row-reverse; text-align: right; }
+.sq-passo[data-lado='meio'] .sq-passo-alvo { flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.sq-passo-texto { min-width: 0; padding: 3px 4px; border-radius: 6px; background: var(--color-ink-900); }
+.sq-passo:not([data-lado='meio']) .sq-passo-texto { max-width: calc(100% - 68px); }
+.sq-passo-alvo:hover .font-titulo { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sq-passo[data-situacao='locked'] .sq-passo-alvo { cursor: default; }
+.sq-passo[data-situacao='locked'] .font-titulo { color: var(--color-ink-400); text-decoration: none; }
+.sq-passo-botao { margin-top: 8px; animation: sq-balao 220ms ease-out both; }
+.sq-passo[data-lado='esquerda'] .sq-passo-botao { margin-left: 72px; }
+.sq-passo[data-lado='direita'] .sq-passo-botao { display: flex; margin-left: auto; margin-right: 72px; }
+.sq-passo[data-lado='meio'] .sq-passo-botao { display: flex; margin-inline: auto; }
+.sq-passo .sq-bola { width: 54px; height: 54px; border-width: 3px; background: var(--color-ink-900); font-size: 23px; font-weight: 800; }
+.sq-passo .sq-bola > svg:last-child { inset: -5px; width: 58px; height: 58px; }
+.sq-passo[data-situacao='locked'] .sq-bola { border: 2.5px dashed var(--color-ink-500); color: var(--color-ink-400); }
+.sq-passo[data-desafio] .sq-bola { width: 60px; height: 60px; border-radius: 16px; }
+.sq-passo[data-desafio] .sq-bola > svg:last-child { width: 64px; height: 64px; }
+.sq-passo[data-desafio]:not([data-situacao='locked']) .sq-bola { border-color: var(--color-boss-500); color: var(--color-boss-400); }
+.sq-passo[data-desafio] .sq-etapa[data-feita='true'] .sq-bola > svg:last-child path { stroke: var(--color-boss-500); }
+.sq-passo[data-pintando] .sq-etapa[data-feita='true'] path { animation: sq-pinta 550ms ease-out both; }
+.sq-treme { animation: sq-treme 350ms; }
+.sq-otto { position: absolute; z-index: 3; left: 0; top: 0; width: 0; height: 0; }
+.sq-otto > button { position: absolute; display: block; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.sq-otto[data-caixa='true'] { z-index: 0; }
+.sq-otto[data-caixa='true'] > button > svg { clip-path: inset(-60px -40px 15%); }
+.sq-otto[data-anda='false'] > button > svg { transform-origin: 50% 100%; }
+.sq-otto-fala { position: absolute; width: max-content; padding: 8px 12px; border-radius: 12px; background: var(--color-campo); color: #fff; font: 600 15px/1.25 var(--font-titulo); animation: sq-balao 220ms ease-out both; }
+.sq-otto-fala::after { content: ''; position: absolute; bottom: 14px; border: solid transparent; border-width: 6px 11px; }
+.sq-otto-fala[data-lado='direita']::after { left: -20px; border-right-color: var(--color-campo); }
+.sq-otto-fala[data-lado='esquerda']::after { right: -20px; border-left-color: var(--color-campo); }
+.sq-volta { position: sticky; z-index: 6; top: calc(100% - 64px); height: 0; display: flex; justify-content: flex-end; padding-right: 14px; }
+.sq-volta button { display: flex; height: 48px; flex: none; align-items: center; gap: 8px; padding: 0 16px 0 8px; border: 1px solid var(--color-ink-600); border-radius: 12px; background: var(--color-ink-900); box-shadow: 0 8px 20px -8px rgba(3, 26, 15, 0.5); font: 700 16px var(--font-titulo); }
+.sq-anda-perna { transform-box: fill-box; transform-origin: 50% 0; animation: sq-anda-perna 240ms ease-in-out infinite alternate; }
+.sq-anda-perna[data-par='b'] { animation-direction: alternate-reverse; }
+.sq-anda-corpo { animation: sq-anda-corpo 240ms ease-in-out infinite alternate; }
+.sq-anda-rabo { transform-origin: 32px 74px; animation: sq-anda-rabo 500ms ease-in-out infinite alternate; }
+@keyframes sq-pinta { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sq-treme { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes sq-anda-perna { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
+@keyframes sq-anda-corpo { to { transform: translateY(-2.5px); } }
+@keyframes sq-anda-rabo { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
+@media (min-width: 640px) { .sq-faixa { padding-inline: 40px; } }
+@media (prefers-reduced-motion: reduce) { .sq-otto-fala, .sq-passo-botao, .sq-passo[data-pintando] path, .sq-treme { animation: none !important; } }
