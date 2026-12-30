@@ -1,0 +1,7 @@
+# Quem vende os planos pagos. Aparece nos Termos de Uso, seção 1 (termos.html).
+# Preencha depois do ":" e salve. Enquanto algum campo estiver vazio, o teste
+# "Vendedor dos Termos preenchido" fica vermelho e o site não é publicado.
+# ATENÇÃO: o repositório é público. O que for digitado aqui já pode ser lido por qualquer pessoa.
+nome:
+cnpj:
+endereco:
