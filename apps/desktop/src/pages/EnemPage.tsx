@@ -8,7 +8,7 @@ import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { completeEnemMock, createEnemMock, enemScore, missingInMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
-import { blockedToolExams, classExamLimits, examTimeLeft, submitClassExam } from '../lib/teacher';
+import { applyGabarito, blockedToolExams, classExamLimits, examTimeLeft, submitClassExam } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { NoCopy } from '../ui/NoCopy';
@@ -283,16 +283,21 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     if (ended.current) return;
     ended.current = true;
     const done = { ...mock, startedAt, questions, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
-    await saveEnemMock(repo, done);
+    let result = done;
     if (done.classExamId) {
-      const correct = done.questions.filter((q, k) => done.answers[k] === q.correct).length;
-      await submitClassExam(done.classExamId, correct).then(
-        () => toast(t('Nota enviada para o professor.')),
-        (e) => toast(t('A nota não foi enviada: {erro} Abra o simulado de novo com internet para tentar outra vez.', { erro: (e as Error).message }), 'danger'),
-      );
+      // A nota é contada no servidor a partir das respostas. O gabarito só volta agora (na prova, as
+      // questões vêm sem ele) e é preenchido de volta para a tela de correção.
+      try {
+        const r = await submitClassExam(done.classExamId, done.answers);
+        result = { ...done, questions: applyGabarito(done.questions, r.gabarito) };
+        toast(t('Nota enviada para o professor.'));
+      } catch (e) {
+        toast(t('A nota não foi enviada: {erro} Abra o simulado de novo com internet para tentar outra vez.', { erro: (e as Error).message }), 'danger');
+      }
     }
+    await saveEnemMock(repo, result);
     await refresh();
-    onDone(done);
+    onDone(result);
   }
 
   if (mock.classExamId && limits.isLoading) return <div className="p-8"><Spinner /></div>;

@@ -88,7 +88,25 @@ export const setClassExamTime = (examId: string, minutes: number | null) => call
 /** Quanto falta (ms) num simulado com tempo limite. O relógio conta desde a primeira vez que o aluno abriu, mesmo com o app fechado. */
 export const examTimeLeft = (startedAt: string, limitMin: number, now = Date.now()) => Math.max(0, Date.parse(startedAt) + limitMin * 60_000 - now);
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });
-export const submitClassExam = (examId: string, correct: number) => call<void>('submit_class_exam', { p_exam: examId, p_correct: correct });
+
+/** A nota do simulado da turma é contada no servidor. O app manda as respostas que o aluno marcou (uma
+ * por questão, na ordem; o índice da alternativa ou null) e recebe de volta os acertos e o gabarito
+ * (para a tela de correção). Vale a primeira entrega. */
+export async function submitClassExam(examId: string, answers: (number | null)[]): Promise<{ correct: number; total: number; gabarito: (number | null)[] }> {
+  const rows = await call<{ correct: number; total: number; gabarito: (number | null)[] | null }[]>('submit_class_exam', { p_exam: examId, p_answers: answers });
+  const r = rows?.[0];
+  return { correct: r?.correct ?? 0, total: r?.total ?? answers.length, gabarito: r?.gabarito ?? [] };
+}
+
+/**
+ * Durante o simulado da turma, as questões vêm do servidor sem o gabarito. Quando o aluno entrega, o
+ * servidor devolve o gabarito (o índice certo de cada questão) e esta função o preenche de volta nas
+ * questões, para a tela de correção. Gabarito vazio (entrega não enviada) devolve as questões como estão.
+ */
+export function applyGabarito<T extends { correct: number }>(questions: T[], gabarito: (number | null)[]): T[] {
+  if (!gabarito.length) return questions;
+  return questions.map((q, k) => (gabarito[k] == null ? q : { ...q, correct: gabarito[k]! }));
+}
 
 /** Simulado da turma vira um simulado no aparelho do aluno, com as mesmas questões para todos. */
 export function classExamToMock(e: ClassExam): EnemMockRecord {
