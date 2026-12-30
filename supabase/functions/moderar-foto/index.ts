@@ -1,18 +1,18 @@
 // Study Quest — moderação de foto de perfil por IA.
 // O app chama esta função logo depois de enviar a foto. Ela baixa a foto da própria pessoa (bucket privado "fotos"),
-// pergunta ao Llama Guard 4 (no Groq) se a imagem é segura e grava: segura = aprovada; imprópria ou resposta
-// estranha = recusada. A decisão é só da IA, ninguém precisa moderar à mão.
+// pergunta a um modelo que lê imagem (no Groq) se ela segue as regras de verdict.ts e grava: aprovada, ou recusada quando
+// é imprópria ou a resposta vem estranha. A decisão é só da IA, ninguém precisa moderar à mão.
 // Se a IA falhar ou faltar a chave, a foto continua pendente (escondida), o erro fica gravado e o app tenta de novo.
 //
 // Segredos (Painel → Edge Functions → Secrets):
 //   GROQ_MODERACAO_KEY   obrigatório: uma chave do Groq só para a moderação (console.groq.com → API Keys)
-//   SQ_MODERACAO_MODEL   opcional (padrão meta-llama/llama-guard-4-12b)
+//   SQ_MODERACAO_MODEL   opcional (padrão qwen/qwen3.8-27b; precisa ler imagem e responder em JSON)
 
-import { verdictToStatus } from './verdict.ts';
+import { PHOTO_POLICY, verdictToStatus } from './verdict.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const MODEL = Deno.env.get('SQ_MODERACAO_MODEL') || 'meta-llama/llama-guard-4-12b';
+const MODEL = Deno.env.get('SQ_MODERACAO_MODEL') || 'qwen/qwen3.8-27b';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -57,7 +57,10 @@ Deno.serve(async (request) => {
     return json({ status: 'pendente', error: 'Falta o segredo GROQ_MODERACAO_KEY.' }, 503);
   }
 
-  const file = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos/${userId}/foto.jpg`, {
+  // Versão do arquivo antes de baixar: a decisão só vale para esta foto, não para outra enviada no meio.
+  const version = await rpc('photo_file_version', { p_user: userId });
+  // A versão no endereço evita que a cópia guardada da foto anterior venha no lugar desta.
+  const file = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos/${userId}/foto.jpg?v=${encodeURIComponent(String(version))}`, {
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
   });
   if (!file.ok) return json({ status: 'pendente', error: 'Foto não encontrada.' }, 404);
@@ -71,11 +74,13 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         model: MODEL,
         temperature: 0,
-        max_tokens: 20,
-        messages: [{
+        max_completion_tokens: 200,
+        reasoning_effort: 'none',
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: PHOTO_POLICY }, {
           role: 'user',
           content: [
-            { type: 'text', text: 'Foto de perfil enviada por um estudante num app de estudos usado por menores de idade.' },
+            { type: 'text', text: 'Foto de perfil para moderar. Responda em JSON.' },
             { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64(img)}` } },
           ],
         }],
@@ -90,6 +95,6 @@ Deno.serve(async (request) => {
   }
 
   const status = verdictToStatus(verdict);
-  const saved = await rpc('ai_review_photo', { p_user: userId, p_status: status, p_verdict: verdict });
+  const saved = await rpc('ai_review_photo_file', { p_user: userId, p_status: status, p_verdict: verdict, p_version: version });
   return json({ status: saved ?? status });
 });

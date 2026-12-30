@@ -28,7 +28,7 @@ Migração `20261219100000_foto_e_molduras.sql`:
   que um moderador aprova na tela **Moderação** (`/moderacao`). Colegas de turma podem denunciar: a foto
   volta para pendente até ser revista.
 - **Moderação por IA** (migração `20261219300000_moderacao_ia.sql` + função `moderar-foto`): logo depois do
-  envio, o app chama `moderar-foto`, que manda a foto ao Llama Guard 4 no Groq. Segura = aprovada, imprópria =
+  envio, o app chama `moderar-foto`, que manda a foto a um modelo que lê imagem no Groq (`qwen/qwen3.8-27b`). Segura = aprovada, imprópria =
   recusada; se a IA falhar, a foto fica pendente (escondida). Crie uma chave só para isso em
   console.groq.com → API Keys e cadastre em Supabase → Edge Functions → Secrets como `GROQ_MODERACAO_KEY`.
 - **Denúncias:** com motivo (nudez, nazismo, racismo, outro). Com 10 denúncias de pessoas diferentes por

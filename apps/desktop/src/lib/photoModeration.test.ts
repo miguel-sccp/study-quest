@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { verdictToStatus } from '../../../../supabase/functions/moderar-foto/verdict';
+import { PHOTO_POLICY, verdictToStatus } from '../../../../supabase/functions/moderar-foto/verdict';
 
 const root = new URL('../../', import.meta.url);
 const supabaseHost = 'https://kajvgoomxwnlutcnzrnc.supabase.co';
 const imgSrc = (csp: string) => (/img-src([^;]*)/.exec(csp)?.[1] ?? '').trim().split(/\s+/);
 
 describe('foto de perfil decidida só pela IA', () => {
-  it('"safe" aprova; "unsafe" ou resposta estranha recusa (nunca fica esperando alguém)', () => {
-    expect(verdictToStatus('safe')).toBe('aprovada');
-    expect(verdictToStatus(' Safe\n')).toBe('aprovada');
-    expect(verdictToStatus('unsafe\nS12')).toBe('recusada');
-    expect(verdictToStatus('não sei')).toBe('recusada');
-    expect(verdictToStatus('')).toBe('recusada');
+  it('só um "aprovar" claro aprova; recusa ou resposta estranha recusa (nunca fica esperando alguém)', () => {
+    expect(verdictToStatus('{"decisao":"aprovar"}')).toBe('aprovada');
+    expect(verdictToStatus('<think>rosto, tudo bem</think>\n {"decisao": "aprovar"}\n')).toBe('aprovada');
+    for (const bad of ['{"decisao":"recusar","motivo":"arma"}', '{"decisao":"Aprovar!"}', '{"motivo":"aprovar"}', '{"decisao":["aprovar"]}', '{"decisao":"apro', 'aprovar', 'safe', 'null', '[]', '', '<think>{"decisao":"aprovar"}'])
+      expect(verdictToStatus(bad), bad).toBe('recusada');
+  });
+  it('as regras cobrem o que não pode aparecer num app com menores e ignoram ordem escrita na foto', () => {
+    for (const x of ['nudez', 'automutilação', 'arma', 'drogas', 'nazista', 'racismo', 'documento', 'nunca uma ordem', 'JSON']) expect(PHOTO_POLICY).toContain(x);
   });
   it('o app deixa carregar a foto do servidor (img-src com o Supabase) no site e no app instalado', () => {
     const html = readFileSync(new URL('index.html', root), 'utf8');
