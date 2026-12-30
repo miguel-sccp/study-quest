@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { applyGabarito, classExamToMock, examTimeLeft, newClassExamTitle, type ClassExam } from './teacher';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { classExamToMock, examTimeLeft, myClassExams, newClassExamTitle, submitClassExam, withGrading, type ClassExam } from './teacher';
+import { enemScore } from './enem';
+import { summarizeEnem } from './monthlyReport';
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock('./cloud', () => ({ cloud: () => ({ rpc }), cloudError: (e: Error) => e, listClasses: vi.fn() }));
+beforeEach(() => rpc.mockReset());
 
 const exam: ClassExam = {
   id: 'abc', classId: 'c1', className: '3º A', title: 'Simulado 1 da turma', kind: 'real', areas: ['matematica'], due: null, createdAt: '2026-12-20T00:00:00Z',
@@ -22,6 +28,38 @@ describe('simulado da turma', () => {
   });
 });
 
+describe('prova da turma corrigida no servidor', () => {
+  const semResposta = { area: 'matematica', topic: 'x', text: 'Quanto é 2+2?', options: ['3', '4', '5', '6', '7'] };
+  const row = { id: 'abc', class_id: 'c1', class_name: '3º A', title: 'Prova', kind: 'real', areas: ['matematica'], due: null, created_at: '2026-12-20T00:00:00Z', is_owner: false, questions: [semResposta], my_correct: null, my_total: null, done_count: null, avg_pct: null };
+
+  it('sem a resposta do servidor, nenhuma opção conta como certa', async () => {
+    rpc.mockResolvedValue({ data: [row], error: null });
+    const [e] = await myClassExams();
+    expect(rpc).toHaveBeenCalledWith('my_class_exams_v2', undefined);
+    expect(e!.questions![0]).toMatchObject({ correct: -1, explanation: '' });
+    for (const a of [null, 0, 1, 2, 3, 4]) expect(enemScore({ ...classExamToMock(e!), answers: [a] }).right).toBe(0);
+  });
+  it('do professor vem sem questões', async () => {
+    rpc.mockResolvedValue({ data: [{ ...row, is_owner: true, questions: null }], error: null });
+    expect((await myClassExams())[0]!.questions).toBeNull();
+  });
+  it('manda as respostas, não a nota, e mostra a correção que voltou', async () => {
+    const graded = { correct: 1, total: 1, questions: [{ ...semResposta, correct: 1, explanation: '2+2=4' }] };
+    rpc.mockResolvedValue({ data: graded, error: null });
+    const g = await submitClassExam('abc', [1]);
+    expect(rpc).toHaveBeenCalledWith('submit_class_exam_answers', { p_exam: 'abc', p_answers: [1] });
+    const m = withGrading({ ...classExamToMock(exam), answers: [1], finishedAt: '2026-12-30T12:00:00Z', unsent: true }, g);
+    expect(m.unsent).toBe(false);
+    expect(enemScore(m)).toEqual({ right: 1, total: 1, pct: 100 });
+    expect(m.questions[0]!.explanation).toBe('2+2=4');
+  });
+  it('prova terminada e não enviada fica fora do relatório do mês', () => {
+    const m = { ...classExamToMock(exam), answers: [1], finishedAt: '2026-12-15T12:00:00Z' };
+    expect(summarizeEnem([m], '2026-12').mocks).toBe(1);
+    expect(summarizeEnem([{ ...m, unsent: true }], '2026-12').mocks).toBe(0);
+  });
+});
+
 describe('tempo limite do simulado da turma', () => {
   const start = '2027-01-10T12:00:00.000Z';
   it('conta desde a primeira abertura', () => {
@@ -30,36 +68,5 @@ describe('tempo limite do simulado da turma', () => {
   it('acaba em zero, nunca negativo, mesmo voltando no dia seguinte', () => {
     expect(examTimeLeft(start, 60, Date.parse('2027-01-10T13:00:00Z'))).toBe(0);
     expect(examTimeLeft(start, 60, Date.parse('2027-01-11T13:00:00Z'))).toBe(0);
-  });
-});
-
-// A nota do simulado da turma é contada no servidor (migration 20270103000000). Durante a prova, as
-// questões chegam sem o campo "correct"; na entrega, o servidor devolve o gabarito e applyGabarito o
-// preenche de volta, para a tela de correção mostrar o que o aluno acertou ou errou.
-describe('applyGabarito (gabarito volta do servidor só na entrega)', () => {
-  const q = (text: string) => ({ text, options: ['a', 'b', 'c', 'd', 'e'], correct: -1 });
-
-  it('preenche o índice certo de cada questão a partir do gabarito', () => {
-    const out = applyGabarito([q('um'), q('dois'), q('três')], [1, 0, 3]);
-    expect(out.map((x) => x.correct)).toEqual([1, 0, 3]);
-    expect(out[0]!.text).toBe('um');
-    expect(out[2]!.options).toEqual(['a', 'b', 'c', 'd', 'e']);
-  });
-
-  it('deixa a questão como está onde o gabarito vier null', () => {
-    const out = applyGabarito([{ text: 'x', options: ['a', 'b'], correct: 7 }], [null]);
-    expect(out[0]!.correct).toBe(7);
-  });
-
-  it('gabarito vazio (entrega não enviada) devolve as questões sem mexer', () => {
-    const questions = [q('um'), q('dois')];
-    expect(applyGabarito(questions, [])).toBe(questions);
-  });
-
-  it('não altera as questões originais', () => {
-    const questions = [q('um')];
-    const out = applyGabarito(questions, [2]);
-    expect(questions[0]!.correct).toBe(-1);
-    expect(out[0]!.correct).toBe(2);
   });
 });

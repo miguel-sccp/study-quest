@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ToolsDock } from '../ui/ToolsDock';
 import { useLocation } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, Crown, Flag, Lock, XCircle } from 'lucide-react';
 import { ENEM_AREAS, type EnemArea } from '@sq/core';
 import { useApp } from '../lib/app';
 import { aiErrorText, aiSupported, useAi } from '../lib/ai';
 import { completeEnemMock, createEnemMock, enemScore, missingInMock, FREE_PER_WEEK, saveEnemMock, useEnemMocks, useRefreshEnem, useWeeklyGate, type EnemMockRecord } from '../lib/enem';
 import { openPremiumSite } from '../lib/premium';
-import { applyGabarito, blockedToolExams, classExamLimits, examTimeLeft, submitClassExam } from '../lib/teacher';
+import { blockedToolExams, classExamLimits, examTimeLeft, submitClassExam, withGrading } from '../lib/teacher';
 import { createRealMock, FULL_PER_AREA, realCount, realMockSize, sourceLabel } from '../lib/realExams';
 import { InlineMd, Markdown } from '../ui/Markdown';
 import { NoCopy } from '../ui/NoCopy';
@@ -48,6 +48,7 @@ export function EnemPage() {
   if (current && !current.finishedAt && startShort !== current.id && missingInMock(current).length > 0 && current.answers.every((a) => a == null))
     return <EnemShort mock={current} onChange={setCurrent} onStart={() => setStartShort(current.id)} onBack={() => setCurrent(null)} />;
   if (current && !current.finishedAt) return <EnemRunner mock={current} onDone={setCurrent} />;
+  if (current?.unsent) return <EnemUnsent mock={current} onSent={setCurrent} onBack={() => setCurrent(null)} />;
   if (current) return <EnemResult mock={current} onBack={() => setCurrent(null)} />;
   return <EnemHome mocks={mocks.data ?? []} onOpen={setCurrent} />;
 }
@@ -157,7 +158,7 @@ function EnemHome({ mocks, onOpen }: { mocks: EnemMockRecord[]; onOpen: (m: Enem
               const ok = enemScore(m).right;
               return (
                 <button key={m.id} onClick={() => onOpen(m)} className="flex w-full items-center gap-4 border-b border-ink-700 px-1 py-3.5 text-left hover:bg-ink-850">
-                  <span className="w-20 shrink-0 font-bold tabular-nums">{m.finishedAt ? `${ok}/${m.questions.length}` : t('Continuar')}</span>
+                  <span className="w-20 shrink-0 font-bold tabular-nums">{m.unsent ? t('Enviar') : m.finishedAt ? `${ok}/${m.questions.length}` : t('Continuar')}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">{m.kind === 'turma' ? t('Turma · {titulo}', { titulo: m.title ?? t('Simulado') }) : m.kind === 'real' ? (m.title ? t('Provas reais ({titulo}) · {areas}', { titulo: m.title.toLowerCase(), areas: m.areas.map(label).join(', ') }) : t('Provas reais · {areas}', { areas: m.areas.map(label).join(', ') })) : m.areas.map(label).join(', ')}</span>
                   <span className="shrink-0 text-xs text-ink-400">{fmt(m.createdAt)}</span>
                 </button>
@@ -208,10 +209,50 @@ function EnemShort({ mock, onChange, onStart, onBack }: { mock: EnemMockRecord; 
   );
 }
 
+/** Entrega o simulado da turma. Sem conseguir, ele fica guardado como "não enviado" e o aluno tenta de novo depois. */
+function useDeliver() {
+  const { repo } = useApp();
+  const toast = useToast();
+  const refresh = useRefreshEnem();
+  const qc = useQueryClient();
+  return async (m: EnemMockRecord): Promise<EnemMockRecord> => {
+    let out: EnemMockRecord = { ...m, unsent: true };
+    // Guarda antes de enviar: se o app fechar no meio, as respostas não se perdem.
+    await saveEnemMock(repo, out);
+    try {
+      const g = await submitClassExam(m.classExamId!, m.answers);
+      out = withGrading(m, g);
+      await saveEnemMock(repo, out);
+      toast(enemScore(out).right === g.correct ? t('Nota enviada para o professor.') : t('Você já tinha entregado essa prova. Vale a primeira nota: {certas} de {total}.', { certas: g.correct, total: g.total }));
+    } catch (e) {
+      toast(t('A prova não foi enviada: {erro} Suas respostas estão guardadas.', { erro: (e as Error).message }), 'danger');
+    }
+    await Promise.all([refresh(), qc.invalidateQueries({ queryKey: ['cloud', 'class-exams'] })]);
+    return out;
+  };
+}
+
+/** Prova da turma terminada sem internet (ou com erro no servidor): só aparece a nota depois de enviar. */
+function EnemUnsent({ mock, onSent, onBack }: { mock: EnemMockRecord; onSent: (m: EnemMockRecord) => void; onBack: () => void }) {
+  const deliver = useDeliver();
+  const send = useMutation({ mutationFn: () => deliver(mock), onSuccess: onSent });
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      <Button variant="secondary" size="sm" disabled={send.isPending} onClick={onBack}><ArrowLeft className="size-4" /> {t('Simulados')}</Button>
+      <Card className="space-y-4">
+        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Falta enviar a prova')}</h1>
+        <p className="text-sm text-ink-300">{t('Suas respostas estão guardadas neste aparelho. Com internet, envie para o professor receber a nota e você ver a correção.')}</p>
+        <Button loading={send.isPending} onClick={() => send.mutate()}>{t('Enviar agora')}</Button>
+      </Card>
+    </div>
+  );
+}
+
 function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMockRecord) => void }) {
   const { repo } = useApp();
   const toast = useToast();
   const refresh = useRefreshEnem();
+  const deliver = useDeliver();
   const [answers, setAnswers] = useState(mock.answers);
   // Questão criada pela IA que foi reportada e refeita entra no lugar. Oficiais e do professor não mudam.
   const [questions, setQuestions] = useState(mock.questions);
@@ -283,21 +324,10 @@ function EnemRunner({ mock, onDone }: { mock: EnemMockRecord; onDone: (m: EnemMo
     if (ended.current) return;
     ended.current = true;
     const done = { ...mock, startedAt, questions, answers, finishedAt: new Date().toISOString(), timeMs: mock.timeMs + (Date.now() - started.current) };
-    let result = done;
-    if (done.classExamId) {
-      // A nota é contada no servidor a partir das respostas. O gabarito só volta agora (na prova, as
-      // questões vêm sem ele) e é preenchido de volta para a tela de correção.
-      try {
-        const r = await submitClassExam(done.classExamId, done.answers);
-        result = { ...done, questions: applyGabarito(done.questions, r.gabarito) };
-        toast(t('Nota enviada para o professor.'));
-      } catch (e) {
-        toast(t('A nota não foi enviada: {erro} Abra o simulado de novo com internet para tentar outra vez.', { erro: (e as Error).message }), 'danger');
-      }
-    }
-    await saveEnemMock(repo, result);
+    if (done.classExamId) return onDone(await deliver(done));
+    await saveEnemMock(repo, done);
     await refresh();
-    onDone(result);
+    onDone(done);
   }
 
   if (mock.classExamId && limits.isLoading) return <div className="p-8"><Spinner /></div>;

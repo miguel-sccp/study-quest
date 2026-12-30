@@ -121,7 +121,7 @@ export function describeTarget(t: ReportTarget): string {
   }
   if (t.kind === 'enem') {
     const q = t.q;
-    return [`QUESTÃO (estilo ENEM, ${q.topic || q.area}):`, q.text, ...q.options.map((o, i) => `${LETTER(i)}) ${o}`), `RESPOSTA CADASTRADA COMO CERTA: ${LETTER(q.correct)}`, q.explanation ? `EXPLICAÇÃO: ${q.explanation}` : '']
+    return [`QUESTÃO (estilo ENEM, ${q.topic || q.area}):`, q.text, ...q.options.map((o, i) => `${LETTER(i)}) ${o}`), q.correct >= 0 ? `RESPOSTA CADASTRADA COMO CERTA: ${LETTER(q.correct)}` : 'RESPOSTA CADASTRADA: não informada (prova da turma em andamento)', q.explanation ? `EXPLICAÇÃO: ${q.explanation}` : '']
       .filter(Boolean)
       .join('\n');
   }

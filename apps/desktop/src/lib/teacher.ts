@@ -26,6 +26,7 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   if (error) {
     if (/not_owner/.test(error.message)) throw new Error(t('Só o professor da turma vê isso.'));
     if (/not_member/.test(error.message)) throw new Error(t('Você não está nessa turma.'));
+    if (/answers_mismatch/.test(error.message)) throw new Error(t('O professor mudou essa prova. Fale com ele antes de entregar.'));
     if (/too_many_exams/.test(error.message)) throw new Error(t('A turma chegou ao limite de 100 simulados. Apague alguns antigos.'));
     throw cloudError(error);
   }
@@ -42,14 +43,17 @@ export async function classSubjects(classId: string): Promise<ClassSubject[]> {
   return (rows ?? []).map((r) => ({ ...r, answered: Number(r.answered), wrong: Number(r.wrong), students: Number(r.students), wrongPct: Number(r.answered) ? Number(r.wrong) / Number(r.answered) : 0 }));
 }
 
+/** Antes da entrega o servidor não manda resposta nem explicação: `correct: -1` quer dizer "ainda não sei". */
+const withoutKey = (q: EnemMockRecord['questions'][number]): EnemMockRecord['questions'][number] => ({ ...q, correct: q.correct ?? -1, explanation: q.explanation ?? '' });
+
 export async function myClassExams(): Promise<ClassExam[]> {
   const rows = await call<{
     id: string; class_id: string; class_name: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; due: string | null; created_at: string;
     is_owner: boolean; questions: EnemMockRecord['questions'] | null; my_correct: number | null; my_total: number | null; done_count: number | null; avg_pct: number | null;
-  }[]>('my_class_exams');
+  }[]>('my_class_exams_v2');
   return (rows ?? []).map((r) => ({
     id: r.id, classId: r.class_id, className: r.class_name, title: r.title, kind: r.kind, areas: r.areas, due: r.due, createdAt: r.created_at,
-    isOwner: r.is_owner, questions: r.questions, myCorrect: r.my_correct, myTotal: r.my_total,
+    isOwner: r.is_owner, questions: r.questions && r.questions.map(withoutKey), myCorrect: r.my_correct, myTotal: r.my_total,
     doneCount: r.done_count == null ? null : Number(r.done_count), avgPct: r.avg_pct == null ? null : Number(r.avg_pct),
   }));
 }
@@ -88,25 +92,11 @@ export const setClassExamTime = (examId: string, minutes: number | null) => call
 /** Quanto falta (ms) num simulado com tempo limite. O relógio conta desde a primeira vez que o aluno abriu, mesmo com o app fechado. */
 export const examTimeLeft = (startedAt: string, limitMin: number, now = Date.now()) => Math.max(0, Date.parse(startedAt) + limitMin * 60_000 - now);
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });
-
-/** A nota do simulado da turma é contada no servidor. O app manda as respostas que o aluno marcou (uma
- * por questão, na ordem; o índice da alternativa ou null) e recebe de volta os acertos e o gabarito
- * (para a tela de correção). Vale a primeira entrega. */
-export async function submitClassExam(examId: string, answers: (number | null)[]): Promise<{ correct: number; total: number; gabarito: (number | null)[] }> {
-  const rows = await call<{ correct: number; total: number; gabarito: (number | null)[] | null }[]>('submit_class_exam', { p_exam: examId, p_answers: answers });
-  const r = rows?.[0];
-  return { correct: r?.correct ?? 0, total: r?.total ?? answers.length, gabarito: r?.gabarito ?? [] };
-}
-
-/**
- * Durante o simulado da turma, as questões vêm do servidor sem o gabarito. Quando o aluno entrega, o
- * servidor devolve o gabarito (o índice certo de cada questão) e esta função o preenche de volta nas
- * questões, para a tela de correção. Gabarito vazio (entrega não enviada) devolve as questões como estão.
- */
-export function applyGabarito<T extends { correct: number }>(questions: T[], gabarito: (number | null)[]): T[] {
-  if (!gabarito.length) return questions;
-  return questions.map((q, k) => (gabarito[k] == null ? q : { ...q, correct: gabarito[k]! }));
-}
+export interface GradedClassExam { correct: number; total: number; questions: EnemMockRecord['questions'] }
+/** Entrega as respostas; quem corrige é o servidor, que devolve a nota e as questões com a resposta certa. Vale a primeira entrega. */
+export const submitClassExam = (examId: string, answers: (number | null)[]) => call<GradedClassExam>('submit_class_exam_answers', { p_exam: examId, p_answers: answers });
+/** Simulado entregue: troca as questões pelas corrigidas, para o aluno ver a correção. */
+export const withGrading = (m: EnemMockRecord, g: GradedClassExam): EnemMockRecord => ({ ...m, questions: g.questions.map(withoutKey), unsent: false });
 
 /** Simulado da turma vira um simulado no aparelho do aluno, com as mesmas questões para todos. */
 export function classExamToMock(e: ClassExam): EnemMockRecord {

@@ -19,7 +19,7 @@ export interface MonthlyReport {
 
 /** Soma os simulados ENEM terminados no mês, por área. Questão em branco conta como erro. */
 export function summarizeEnem(mocks: EnemMockRecord[], month: string): MonthlyReport['enem'] {
-  const done = mocks.filter((m) => m.finishedAt && monthKey(new Date(m.finishedAt)) === month);
+  const done = mocks.filter((m) => m.finishedAt && !m.unsent && monthKey(new Date(m.finishedAt)) === month);
   const by = new Map<EnemArea, { answered: number; right: number }>();
   for (const m of done)
     m.questions.forEach((q, i) => {

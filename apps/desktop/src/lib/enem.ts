@@ -20,6 +20,8 @@ export interface EnemMockRecord {
   title?: string;
   /** Quando o aluno abriu pela primeira vez (para o tempo limite do simulado da turma). */
   startedAt?: string;
+  /** Simulado da turma terminado, mas com as respostas ainda sem chegar ao servidor (é ele que corrige). */
+  unsent?: boolean;
   questions: (EnemQuestion & { source?: { exam: string; year: number; booklet?: string; number: number; url: string } })[];
   answers: (number | null)[]; finishedAt: string | null; timeMs: number;
 }

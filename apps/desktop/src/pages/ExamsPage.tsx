@@ -142,7 +142,7 @@ function EnemRow({ m }: { m: EnemMockRecord }) {
           <div className="truncate text-sm font-semibold">{t('Simulado ENEM')}{m.title ? ` · ${m.title}` : ''}</div>
           <div className="truncate text-xs text-ink-400">{fmtDay(m.createdAt)} · {t('{n} questões', { n: m.questions.length })} · {m.areas.map((a) => t(ENEM_AREAS.find((x) => x.id === a)!.label)).join(', ')}</div>
         </div>
-        {m.finishedAt ? <Badge tone={s.pct >= 60 ? 'brand' : 'danger'}>{t('{certas} de {total}', { certas: s.right, total: s.total })}</Badge> : <Badge tone="info">{t('não concluído')}</Badge>}
+        {m.unsent ? <Badge tone="danger">{t('não enviado')}</Badge> : m.finishedAt ? <Badge tone={s.pct >= 60 ? 'brand' : 'danger'}>{t('{certas} de {total}', { certas: s.right, total: s.total })}</Badge> : <Badge tone="info">{t('não concluído')}</Badge>}
       </Card>
     </Link>
   );
