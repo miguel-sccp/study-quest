@@ -11,7 +11,7 @@ import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { nameProblem } from '../lib/names';
 import { AVATARS, FRAMES, HIDDEN_FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
-import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
+import { contestPhoto, removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
@@ -245,7 +245,7 @@ function FramePicker() {
   );
 }
 
-const PHOTO_STATUS = { pendente: tk('A IA de moderação ainda vai conferir a foto. Só você vê a foto até ela aprovar.'), aprovada: tk('Aprovada: aparece para os colegas de turma.'), recusada: tk('Recusada pela IA de moderação. Envie outra foto.') } as const;
+const PHOTO_STATUS = { pendente: tk('A IA de moderação não respondeu ainda. O app tenta de novo sozinho, e só você vê a foto até lá.'), aprovada: tk('Aprovada: aparece para os colegas de turma.'), recusada: tk('Foto recusada pela IA de moderação, então ela não aparece para ninguém. Envie outra foto.') } as const;
 
 function PhotoSettings() {
   const { session } = useSession();
@@ -256,7 +256,12 @@ function PhotoSettings() {
   const input = useRef<HTMLInputElement>(null);
   const send = useMutation({
     mutationFn: (f: File) => uploadProfilePhoto(f),
-    onSuccess: async () => { await refresh(); toast(t('Foto enviada. Ela aparece depois da aprovação.')); },
+    onSuccess: async () => { await refresh(); toast(t('Foto enviada. A decisão da IA está logo abaixo da foto.')); },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  const contest = useMutation({
+    mutationFn: contestPhoto,
+    onSuccess: async (status) => { await refresh(); toast(status === 'aprovada' ? t('A IA olhou de novo e aprovou a foto.') : t('A IA olhou de novo e manteve a recusa.')); },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   const remove = useMutation({
@@ -278,7 +283,12 @@ function PhotoSettings() {
       </div>
       <p className="mt-2 text-xs text-ink-400">
         {photo.data ? t(PHOTO_STATUS[photo.data.status]) : t('A IA de moderação confere a foto antes de ela aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.')}
+        {photo.data?.status === 'recusada' && photo.data.reason && <> {t('Motivo: {motivo}.', { motivo: t(photo.data.reason) })}</>}
+        {photo.data?.status === 'recusada' && !photo.data.canContest && <> {t('Esta foto já teve a nova análise.')}</>}
       </p>
+      {photo.data?.canContest && (
+        <Button size="sm" variant="ghost" className="mt-1" loading={contest.isPending} onClick={() => contest.mutate()}>{t('Discorda? Pedir nova análise')}</Button>
+      )}
     </Field>
   );
 }

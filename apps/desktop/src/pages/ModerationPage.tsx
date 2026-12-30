@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Crown, Flag, RotateCcw, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
-import { listPendingPhotos, moderatePhoto, useIsModerator } from '../lib/photo';
+import { listReportedPhotos, moderatePhoto, useIsModerator } from '../lib/photo';
 import {
   addModerator, listModerators, listQuestionReports, lookupAccount, ownerSetPlan, questionSummary, removeModerator,
   reviewQuestionReport, STAFF_PLANS, TRIAGE, useIsOwner, type StaffAccount, type StaffPlan,
@@ -56,7 +56,7 @@ export function ModerationPage() {
         ))}
       </div>
       {tab === 'questoes' && <ReportQueue />}
-      {tab === 'fotos' && <PhotoQueue enabled={!!mod.data} />}
+      {tab === 'fotos' && <ReportedPhotos enabled={!!mod.data} />}
       {tab === 'dono' && owner.data && <OwnerPanel />}
     </div>
   );
@@ -195,7 +195,7 @@ function OwnerPanel() {
 
       <Card className="space-y-3 p-4">
         <div className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4 text-brand-400" /> {t('Moderadores')}</div>
-        <p className="text-xs text-ink-400">{t('Moderador vê as questões reportadas e as fotos, e troca só o próprio plano. Para adicionar, busque a conta acima.')}</p>
+        <p className="text-xs text-ink-400">{t('Moderador vê as questões reportadas e as fotos denunciadas, e troca só o próprio plano. Para adicionar, busque a conta acima.')}</p>
         {mods.isLoading && <Spinner />}
         {mods.data?.map((m) => (
           <div key={m.userId} className="flex items-center gap-3 text-sm">
@@ -211,25 +211,25 @@ function OwnerPanel() {
   );
 }
 
-/** Fila de fotos de perfil para aprovar ou recusar. */
-function PhotoQueue({ enabled }: { enabled: boolean }) {
+/** Fotos tiradas do ar pelas denúncias. A IA decide todas as fotos sozinha; aqui ninguém precisa aprovar nada. */
+function ReportedPhotos({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const pending = useQuery({ queryKey: ['photo', 'pending'], queryFn: listPendingPhotos, enabled });
+  const pending = useQuery({ queryKey: ['photo', 'reported'], queryFn: listReportedPhotos, enabled });
   const decide = useMutation({
     mutationFn: ({ userId, status }: { userId: string; status: 'aprovada' | 'recusada' }) => moderatePhoto(userId, status),
     onSuccess: async (_r, v) => {
       await qc.invalidateQueries({ queryKey: ['photo'] });
-      toast(v.status === 'aprovada' ? t('Foto aprovada.') : t('Foto recusada.'));
+      toast(v.status === 'aprovada' ? t('A foto voltou.') : t('A foto continua fora.'));
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-ink-400">{t('Aqui ficam as fotos com 10 denúncias de nudez, nazismo ou racismo (primeiro) e as que a IA não conseguiu decidir. Elas já estão escondidas. Se for nudez de menor de idade, não baixe nem repasse: recuse e denuncie na SaferNet (denuncie.org.br).')}</p>
+      <p className="text-sm text-ink-400">{t('A IA aprova ou recusa as fotos sozinha, então aqui não tem nada para você aprovar. Só aparecem as que saíram do ar com 10 denúncias de nudez, nazismo ou racismo, caso você queira olhar. Se for nudez de menor de idade, não baixe nem repasse: mantenha fora e denuncie na SaferNet (denuncie.org.br).')}</p>
       {pending.isLoading && <Spinner />}
-      {pending.data?.length === 0 && <Empty title={t('Nada para revisar')}>{t('Quando alguém enviar ou denunciar uma foto, ela aparece aqui.')}</Empty>}
+      {pending.data?.length === 0 && <Empty title={t('Nenhuma foto denunciada')}>{t('A IA cuida das fotos enviadas.')}</Empty>}
       <div className="grid gap-3 sm:grid-cols-2">
         {pending.data?.map((p) => (
           <Card key={p.userId} className="flex items-center gap-4 p-4">
@@ -243,8 +243,8 @@ function PhotoQueue({ enabled }: { enabled: boolean }) {
                 </div>
               )}
               <div className="flex gap-2">
-                <Button size="sm" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'aprovada'} onClick={() => decide.mutate({ userId: p.userId, status: 'aprovada' })}><Check className="size-3.5" /> {t('Aprovar')}</Button>
-                <Button size="sm" variant="danger" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'recusada'} onClick={() => decide.mutate({ userId: p.userId, status: 'recusada' })}><X className="size-3.5" /> {t('Recusar')}</Button>
+                <Button size="sm" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'aprovada'} onClick={() => decide.mutate({ userId: p.userId, status: 'aprovada' })}><Check className="size-3.5" /> {t('Pôr de volta')}</Button>
+                <Button size="sm" variant="danger" loading={decide.isPending && decide.variables?.userId === p.userId && decide.variables.status === 'recusada'} onClick={() => decide.mutate({ userId: p.userId, status: 'recusada' })}><X className="size-3.5" /> {t('Manter fora')}</Button>
               </div>
             </div>
           </Card>
