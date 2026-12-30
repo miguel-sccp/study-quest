@@ -16,6 +16,11 @@ describe('a IA não mandou imagem, mas o enunciado traz as medidas', () => {
     ['Qual é a área de um círculo de raio 5 cm? Use π = 3,14.', 78.5, { kind: 'circle', radius: 5, unit: 'cm' }],
     ['Um triângulo tem ângulos de 50° e 60°. Quanto mede o terceiro ângulo?', 70, { kind: 'angles', values: [50, 60, null] }],
     ['Dois resistores de 4 Ω e 2 Ω estão ligados em série a uma fonte de 12 V. Qual é a corrente?', 2, { kind: 'circuit', mode: 'series', ohms: [4, 2], volts: 12 }],
+    ['Calcule o coeficiente angular da reta que passa pelos pontos (‑1,3) e (3,‑5).', -2, { kind: 'graph', a: 0, b: -2, c: 1 }],
+    ['Qual é o coeficiente linear da função y = 4x + 7?', 7, { kind: 'graph', a: 0, b: 4, c: 7 }],
+    ['Dada a função $f(x) = 2x - 6$, qual é a raiz?', 3, { kind: 'graph', a: 0, b: 2, c: -6 }],
+    ['Na reta y = -0,5x + 1, qual é o valor de f(2)?', 0, { kind: 'graph', a: 0, b: -0.5, c: 1 }],
+    ['Qual é o valor mínimo de f(x) = x^2 - 4x + 3?', -1, { kind: 'graph', a: 1, b: -4, c: 3 }],
   ])('desenha: %s', (prompt, answer, figure) => {
     expect(figureFromStatement(num(prompt, answer))).toEqual(figure);
   });
@@ -27,6 +32,13 @@ describe('a IA não mandou imagem, mas o enunciado traz as medidas', () => {
     ['três medidas e pergunta de sim ou não', make({ type: 'multiple_choice', prompt: 'A combinação 5 cm, 12 cm e 13 cm forma um triângulo retângulo?', options: ['Sim', 'Não'], correct: [0] })],
     ['volume não é figura plana', num('Um cilindro tem base circular de raio 5 cm. Qual é a área da base?', 78.54, { tolerance: 0.1 })],
     ['número que não é medida', num('Comprei 3 cadernos de 8 reais. Quanto paguei?', 24)],
+    ['gráfico: gabarito que não bate', num('Qual é o coeficiente linear da função y = 4x + 7?', 4)],
+    ['gráfico: duas funções', num('Dadas as retas y = 2x + 1 e y = 3x + 1, qual é o coeficiente linear das duas?', 1)],
+    ['gráfico: expressão que o app não lê', num('Qual é o coeficiente angular da reta y = 3x/2 + 1?', 3)],
+    ['gráfico: conta depois da fórmula', num('Qual é o coeficiente angular da reta y = x * 3 + 1?', 1)],
+    ['gráfico: falta uma letra', num('A reta y = 3x + b passa por (1,5). Qual é o coeficiente linear?', 2)],
+    ['gráfico: reta em pé', num('Qual é a inclinação da reta que passa pelos pontos (2,1) e (2,5)?', 0)],
+    ['gráfico: pontos sem reta', num('Qual é a distância entre os pontos (0,0) e (3,4)?', 5)],
     ['ângulo externo', num('Um triângulo tem ângulos de 50° e 60°. Quanto mede o ângulo externo do terceiro vértice?', 110)],
   ])('não desenha: %s', (_, q) => {
     expect(figureFromStatement(q)).toBeNull();
@@ -59,4 +71,10 @@ describe('potência em LaTeX sem cifrão', () => {
     expect(tidyMath('$a^{2}$ e `x^{2}`')).toBe('$a^{2}$ e $x^{2}$');
     expect(tidyMath('O íon Ca^{2+}')).toContain('^{2+}');
   });
+});
+
+it('resposta da IA com hífen que não quebra linha aceita o menos do teclado', () => {
+  const q = make({ type: 'fill_blank', prompt: 'Complete:', template: '2 - 7 = {{0}}', blanks: [['\u20115']] });
+  expect(grade(q, { type: 'fill_blank', values: ['-5'] }).correct).toBe(true);
+  expect(grade(q, { type: 'fill_blank', values: ['5'] }).correct).toBe(false);
 });

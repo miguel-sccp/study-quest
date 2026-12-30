@@ -21,7 +21,8 @@ export function unifySymbols(s: string): string {
   return s
     .replace(/[\u00a0\u2000-\u200a\u202f]/g, ' ')
     .replace(/[\u200b-\u200d\ufeff]/g, '')
-    .replace(/\u2212/g, '-')
+    // Menos de verdade e os hífens que não quebram linha ("‑5"), que a IA escreve e ninguém tem no teclado.
+    .replace(/[\u2010\u2011\u2212]/g, '-')
     // Travessão só vale como menos quando está colado num número ou numa letra sozinha ("–4", "–x").
     .replace(/(^|[\s(=+*/^,;:])[–—]\s?(?=\d|[a-z]\b)/gi, '$1-')
     .replace(/[×∙·⋅]/g, '*')

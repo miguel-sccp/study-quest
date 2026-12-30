@@ -2,6 +2,8 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { useEffect, useState } from 'react';
 import { checkPackage, packTrack, SHARED_TRACK_MAX_CHARS, type SharedTrackPackage, type TrackTree } from '@sq/core';
 import { CLOUD_KEY, CLOUD_URL } from '../cloud-config';
+import { SITE_URL } from '../platform/env';
+import { RECOVERY_PARAM, type RecoveryLink } from './recovery';
 import { t, tk } from './i18n';
 
 /**
@@ -37,6 +39,12 @@ const MESSAGES: [RegExp, string][] = [
   [/email not confirmed/i, tk('Confirme seu e-mail pelo link que enviamos antes de entrar.')],
   [/user already registered/i, tk('Já existe uma conta com este e-mail. Use "Entrar".')],
   [/password should be at least/i, tk('A senha precisa ter pelo menos 6 caracteres.')],
+  [/only request this after/i, tk('Você acabou de pedir um e-mail. Espere um minuto e tente de novo.')],
+  [/email rate limit/i, tk('Muitos e-mails foram pedidos agora. Tente de novo daqui a uma hora.')],
+  [/email address.*not authorized|error sending .*email/i, tk('Não conseguimos mandar o e-mail agora. Tente de novo mais tarde.')],
+  [/different from the old password/i, tk('A senha nova precisa ser diferente da antiga.')],
+  [/known to be weak/i, tk('Essa senha é fácil de adivinhar. Escolha outra.')],
+  [/invalid or has expired|expired or is invalid|auth session missing/i, tk('Este link não vale mais. Peça outro.')],
   [/rate limit|too many/i, tk('Muitas tentativas seguidas. Espere alguns minutos e tente de novo.')],
   [/class_not_found/i, tk('Nenhuma turma com esse código. Confira as letras e números.')],
   [/too_many_classes/i, tk('Você chegou ao limite de turmas.')],
@@ -91,6 +99,34 @@ export async function signIn(login: string, password: string): Promise<void> {
   const tokens = data as { access_token?: string; refresh_token?: string } | null;
   if (!tokens?.access_token || !tokens.refresh_token) throw new Error(t('Não foi possível entrar agora. Tente de novo.'));
   await run(cloud().auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }));
+}
+
+// ── Esqueci minha senha ─────────────────────────────────────────────────────
+/** Manda o link por e-mail. O servidor não diz se a conta existe, para ninguém descobrir quem tem conta. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await run(cloud().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${SITE_URL}app/?${RECOVERY_PARAM}=1` }));
+}
+/**
+ * Usa o link do e-mail numa sessão à parte: não mexe em quem já está na conta neste navegador e nada fica guardado.
+ * Ao salvar, o servidor desconecta os outros aparelhos. Devolve o e-mail da conta.
+ */
+export function openRecovery(link: RecoveryLink): { save(password: string): Promise<string> } {
+  const auth = createClient(CLOUD_URL, CLOUD_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sq-nova-senha' },
+  }).auth;
+  let opened = false;
+  return {
+    async save(password) {
+      if (!opened) {
+        if (link.kind === 'session') await run(auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken }));
+        else await run(auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' }));
+        opened = true;
+      }
+      const { user } = await run(auth.updateUser({ password }));
+      await auth.signOut({ scope: 'local' }).catch(() => {});
+      return user?.email ?? '';
+    },
+  };
 }
 
 export async function getMyUsername(): Promise<string | null> {
