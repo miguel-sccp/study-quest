@@ -27,6 +27,9 @@ function trophics(s: string): Trophic[] {
   });
 }
 
+/** Os níveis citados no texto, com o número do livro e sem repetir (produtor = 1). */
+export const trophicRanks = (s: string): number[] => [...new Set(trophics(unifySymbols(s)).map((t) => t.n))];
+
 /** O que liga o nível a quem está nele: "é", "ocupam o", "(". "Para", "e" e "do" são outra coisa. */
 const LINK = /^(?:\s|[(,:=–—-]|(?<!\p{L})(?:é|são|está|estão|fica|ficam|ocupa|ocupam|forma|formam|pertence|pertencem|representa|representam|corresponde|correspondem|ocupado|formado|composto|constituído|representado|ou seja|isto é|que|onde|temos|no|ao|aos|a|o|os|pelo|pelos|por)(?!\p{L}))*$/iu;
 
@@ -81,7 +84,7 @@ const close = (a: number, b: number, slack = 0) => Math.abs(a - b) <= Math.max(s
 const N = String.raw`-?\d+(?:[.,]\d+)*`;
 
 /** Todos os números de um texto, com fração, π e potência de 10; "1.500" vale como 1500 e como 1,5. */
-function numbersIn(text: string): number[] {
+export function numbersIn(text: string): number[] {
   const s = unifySymbols(text).replace(/\{,\}/g, ',').replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)(?![a-zA-Z])|×|·/g, '*').replace(/\\pi(?![a-zA-Z])/g, 'π').replace(/\\[,;:! ]|\$/g, '').replace(/(\d)\s(?=\d{3}(?!\d))/g, '$1');
   const read = (x: string) => [amount(x), Number(x.replace(/\./g, '').replace(',', '.')), Number(x.replace(',', '.'))].filter(Number.isFinite);
   const out = [...s.matchAll(new RegExp(N, 'g'))].flatMap((m) => read(m[0]));
@@ -180,13 +183,15 @@ const rightOption = (q: Extract<Question, { type: 'multiple_choice' }>) => q.opt
 export function weakReason(q: Question, lesson: string, checks: { prompt: string; answer: string }[], before: Question[]): string | null {
   const given = `${lesson} ${q.context ?? ''} ${q.prompt}`;
   const missing = (accepted: string[]) => accepted.every((a) => taughtShare(a, given) === 0);
+  // "Qual é a hipotenusa da figura?" em dois triângulos diferentes são duas questões.
+  const sameFigure = (b: Question) => JSON.stringify(b.figure) === JSON.stringify(q.figure);
   if (q.type === 'short_answer' && missing(q.accepted)) return 'a resposta não aparece na lição';
   if (q.type === 'fill_blank' && q.blanks.some((b) => missing(b.accepted))) return 'a resposta não aparece na lição';
   if (q.type === 'true_false' && !q.answer && /(?<!\p{L})(?:o|a) únic[oa] (?:fonte|causa|forma|raz[ãa]o|motivo|fun[çc][ãa]o|fator|respons[áa]vel|maneira|jeito)/iu.test(q.prompt)) return '"a única" em verdadeiro ou falso é discutível';
   if (q.type === 'multiple_choice') {
     const all = `${q.prompt} ${rightOption(q)}`;
     if (checks.some((c) => sameQuestion(all, `${c.prompt} ${c.answer}`))) return 'repete a pergunta rápida da lição';
-    if (before.some((b) => b.type === 'multiple_choice' && sameQuestion(all, `${b.prompt} ${rightOption(b)}`))) return 'pergunta repetida';
-  } else if (q.type !== 'fill_blank' && before.some((b) => b.type === q.type && sameQuestion(q.prompt, b.prompt))) return 'pergunta repetida';
+    if (before.some((b) => b.type === 'multiple_choice' && sameFigure(b) && sameQuestion(all, `${b.prompt} ${rightOption(b)}`))) return 'pergunta repetida';
+  } else if (q.type !== 'fill_blank' && before.some((b) => b.type === q.type && sameFigure(b) && sameQuestion(q.prompt, b.prompt))) return 'pergunta repetida';
   return null;
 }

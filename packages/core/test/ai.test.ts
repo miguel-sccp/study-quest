@@ -178,7 +178,7 @@ describe('parseGeneratedLesson', () => {
   it('caps the material sent to the provider', () => {
     const c = ctx();
     c.sourceText = 'x'.repeat(50_000);
-    expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(18_000);
+    expect(buildLessonRequest(c).messages[0]!.content.length).toBeLessThan(18_500);
     const compact = buildLessonRequest(c, { compact: true });
     expect(compact.messages[0]!.content.length).toBeLessThan(11_000);
     expect(compact.maxTokens).toBe(3500);

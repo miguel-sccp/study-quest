@@ -493,6 +493,9 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 /* Etapas da trilha: a mesma bolinha, pintada quando feita. */
 .sq-etapa[data-feita='true'] path { visibility: visible; stroke-dashoffset: 0; stroke: var(--color-brand-500); }
 
+/* Imagem da questão (ui/Figure.tsx): um quadro discreto, sem borda, da largura da folha. */
+.sq-figura { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--color-ink-850); padding: 18px 14px; }
+
 /* Lousa: a fórmula em branco no campo verde. */
 .sq-lousa { background: var(--color-campo); color: #fff; }
 
