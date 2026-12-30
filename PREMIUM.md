@@ -4,10 +4,8 @@
 
 Enquanto a venda não está ligada, o Premium é grátis: a migração
 `supabase/migrations/20261219000000_premium_gratis.sql` cria `premium_config` com `free_enabled = true`.
-No app, todo botão "Assinar/Torne-se Premium" abre um **checkout de teste** (`/premium/assinar`): plano,
-e-mail, telefone, CPF e forma de pagamento (crédito, débito, Pix, PayPal). A tela avisa que é teste e não
-cobra nada. Telefone, CPF e cartão só passam por uma conferência de formato no aparelho, não são salvos nem
-enviados, e são apagados ao confirmar. Depois disso o app só chama `claim_free_premium`, que libera 30 dias
+No app, todo botão "Assinar/Torne-se Premium" abre uma página com o botão **Ativar** (`/premium/assinar`), que não
+cobra nada e não pede telefone, CPF nem cartão: o app só chama `claim_free_premium`, que libera 30 dias
 de Premium para a conta (dá para repetir para estender).
 
 - Mudar os dias: `update public.premium_config set free_days = 60;`

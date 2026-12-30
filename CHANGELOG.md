@@ -7,6 +7,12 @@
 - Unidade pronta fica dobrada numa linha e abre no toque. No fim da trilha, o Otto ganha a caixa de papelão.
 - Quando o desafio não abre por causa da média, o Otto espera na lição de nota mais baixa, com o botão Refazer.
 
+### Mudado
+- A página de assinar não tem mais campos de telefone, CPF e cartão: a compra é sempre no site, pela Kiwify.
+- Excluir a conta apaga também o arquivo da foto de perfil.
+- Site: cabeçalhos de segurança (só HTTPS, sem abrir dentro de outro site).
+- As ferramentas usadas para montar e publicar o app ficam presas numa versão exata.
+
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
 
 ### Novo
