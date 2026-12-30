@@ -45,7 +45,7 @@ function animals(s: string): Living[] {
 }
 
 /** O texto mostra de quem o rato se alimenta, ou uma cadeia montada? Então o lugar dele depende dela. */
-const ratMayVary = (all: string): boolean => /→|->|➔|insetos?|larvas?|gafanhoto|minhocas? (?:e|é|s[ãa]o)|quando/i.test(all) || /cadeia[^.?]{0,25}:/i.test(all);
+const ratMayVary = (all: string): boolean => /→|->|➔|esquema|figura|imagem|diagrama|insetos?|larvas?|gafanhoto|minhocas? (?:e|é|s[ãa]o)|quando/i.test(all) || /cadeia[^.?]{0,25}:/i.test(all);
 
 const WHO = ['', 'produtor', 'consumidor primário', 'consumidor secundário', 'consumidor terciário', 'consumidor quaternário'];
 const misplaced = (a: Living, n: number, all: string): string | null =>
@@ -101,6 +101,8 @@ const PLAIN_ASK = new Set('qual quais quem e sao dos das de do da um uma o a os 
 export function optionSlip(prompt: string, options: string[], right: number[], explanation = ''): string | null {
   const s = unifySymbols(prompt).replace(/\*\*|__/g, '');
   if (DOUBT.test(s.replace(/\?\s*$/, ''))) return null;
+  // Cadeia desenhada: o lugar de cada um vem do desenho, e figureCheck.ts já confere.
+  if (/esquema|figura|imagem|diagrama|desenho|ilustra/i.test(s)) return null;
   const all = `${s}\n${unifySymbols(explanation)}`;
   const levels = trophics(s);
   const said = animals(s);

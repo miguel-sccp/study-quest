@@ -32,6 +32,7 @@ const CERTAS: Raw[] = [
   mc('Qual animal come o consumidor primário na cadeia capim, coelho e raposa?', ['Raposa', 'Coelho'], 0),
   mc('Quem serve de alimento para o consumidor secundário?', ['Coelho', 'Águia'], 0),
   mc('Quem come o coelho ocupa qual nível trófico?', ['Consumidor secundário', 'Consumidor primário'], 0),
+  { ...mc('No esquema, quem é o consumidor secundário?', ['Rato', 'Gafanhoto', 'Cobra'], 0, 'O rato é o consumidor secundário.'), figure: { kind: 'chain', items: ['Milho', 'Gafanhoto', 'Rato', 'Cobra'], hide: null } },
   mc('Na savana, qual animal é um consumidor primário?', ['Zebra', 'Leão', 'Hiena'], 0),
   mc('Qual destes é um consumidor primário?', ['Coelho', 'Cobra', 'Capim'], 0, 'Produtor: capim, consumidor primário: coelho, consumidor secundário: cobra.'),
   mc('Qual destes NÃO é um consumidor secundário?', ['Coelho', 'Cobra', 'Sapo'], 0),
