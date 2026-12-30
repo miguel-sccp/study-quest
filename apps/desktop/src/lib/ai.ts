@@ -165,6 +165,8 @@ export async function testProvider(router: AiRouter, p: AiProviderRecord): Promi
 }
 
 export function aiErrorText(e: unknown): string {
+  // O motivo técnico serve para a IA tentar de novo, e não para o aluno.
+  if (e instanceof AiError && e.message.includes('A lição gerada veio incompleta')) return t('A IA mandou uma lição incompleta. Espere um minuto e tente de novo.');
   if (e instanceof AiError) {
     const attempts = (e as AiError & { attempts?: { providerName: string; message: string }[] }).attempts;
     if (attempts && attempts.length > 1) return attempts.map((a) => `${a.providerName}: ${t(a.message)}`).join('\n');

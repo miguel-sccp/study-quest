@@ -294,14 +294,15 @@ export function dropWeakSections(sections: LessonSection[]): void {
 }
 
 /** O mínimo que uma lição precisa ter para valer a pena estudar. Lista vazia = ok. */
-export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean } = {}): string[] {
+export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean; lenient?: boolean } = {}): string[] {
   const p: string[] = [];
   const teaching = sections.filter((s) => TEACHING.includes(s.kind));
   const total = teaching.reduce((n, s) => n + words(sectionText(s)), 0);
   const longest = Math.max(0, ...sections.filter((s) => s.kind === 'explanation' || s.kind === 'intro').map((s) => words(s.body)));
   const minTotal = opts.compact ? 90 : 150;
   if (total < minTotal) p.push(`pouco conteúdo (${total} palavras explicando; o mínimo é ${minTotal})`);
-  if (longest < (opts.compact ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
+  // Na última tentativa, uma explicação um pouco curta vale mais do que o aluno ficar sem a lição.
+  if (longest < (opts.compact || opts.lenient ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
   if (teaching.length < 2) p.push('poucas seções de ensino (precisa de introdução, explicação e resumo)');
   if (questions.length < (opts.compact ? 2 : 3)) p.push(`poucas questões válidas (${questions.length})`);
   return p;
@@ -397,7 +398,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
       questions.splice(i, 1);
     }
   }
-  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
+  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact, lenient: opts.lenient });
   const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
