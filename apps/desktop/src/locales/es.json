@@ -2056,5 +2056,17 @@
  "Isso aí é a minha barriga.": "Esa es mi barriga.",
  "De novo? Vai estudar.": "¿Otra vez? Ve a estudiar.",
  "Você vai se arrepender se clicar mais uma vez.": "Te vas a arrepentir si haces clic una vez más.",
- "Eu avisei.": "Te lo advertí."
+ "Eu avisei.": "Te lo advertí.",
+ "Abrir": "Abrir",
+ "Abrir {nome}": "Abrir {nome}",
+ "Fechar {nome}": "Cerrar {nome}",
+ "Bloqueada": "Bloqueada",
+ "Praticar": "Practicar",
+ "Fim da trilha": "Fin de la ruta",
+ "Trilha completa": "Ruta completa",
+ "O Otto quer essa caixa.": "Otto quiere esa caja.",
+ "O Otto ficou com a caixa.": "Otto se quedó con la caja.",
+ "Voltar pro Otto": "Volver con Otto",
+ "refaça pra abrir o desafio": "repítela para abrir el desafío",
+ "você tirou {pct}%, precisa de {min}%": "sacaste {pct}%, necesitas {min}%"
 }
