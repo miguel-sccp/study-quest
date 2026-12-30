@@ -2,6 +2,7 @@ import type { Question } from '../domain/types';
 import { hasTwoAnswers } from '../engine/options';
 import { unifySymbols } from '../engine/answerText';
 import { stripAccents } from '../engine/text';
+import { animalSlip, fillSlip, matchSlip, optionSlip, trophics, type Trophic } from './foodChain';
 
 /**
  * Regras das questões que o app confere sozinho, sem gastar outro pedido de IA: gabarito que não bate com
@@ -10,22 +11,6 @@ import { stripAccents } from '../engine/text';
  */
 
 // ── Níveis tróficos ──────────────────────────────────────────────────────────
-
-const ORDINALS = ['primeir', 'segund', 'terceir', 'quart', 'quint'];
-const RANKS = ['primari', 'secundari', 'terciari', 'quaternari'];
-
-/** Um nível ("3º nível trófico") ou quem fica nele ("consumidores secundários"), com o número do livro: produtor é o 1º. */
-interface Trophic { kind: 'level' | 'who'; n: number; from: number; to: number }
-
-const TROPHIC = /(?:(primeir|segund|terceir|quart|quint)o|([1-5])\s*[ºo°])\s+n[ií]vel(?!\s+de\s+consum)(?:\s+tr[óo]fico)?|n[ií]vel(?:\s+tr[óo]fico)?\s+([1-5])(?![\d.,]*\d|\s*[º°])|(produtor(?:es)?(?!\p{L}))|consumidor(?:es)?\s+(prim[áa]ri|secund[áa]ri|terci[áa]ri|quatern[áa]ri)os?|(herb[íi]voros?)/giu;
-
-function trophics(s: string): Trophic[] {
-  return [...s.matchAll(TROPHIC)].map((m) => {
-    const word = m[1] ? ORDINALS.indexOf(m[1].toLowerCase()) + 1 : Number(m[2] ?? m[3] ?? 0);
-    const n = word || (m[4] ? 1 : m[6] ? 2 : RANKS.indexOf(stripAccents(m[5]!).toLowerCase()) + 2);
-    return { kind: word ? 'level' : 'who', n, from: m.index, to: m.index + m[0].length };
-  });
-}
 
 /** Os níveis citados no texto, com o número do livro e sem repetir (produtor = 1). */
 export const trophicRanks = (s: string): number[] => [...new Set(trophics(unifySymbols(s)).map((t) => t.n))];
@@ -52,9 +37,10 @@ export function trophicSlip(text: string): string | null {
   return null;
 }
 
-/** O texto sem as frases que trocam o nível trófico. */
+/** O texto sem as frases que trocam o nível trófico ou põem um animal no nível errado. */
 export function withoutTrophicSlip(text: string): string {
-  return trophicSlip(text) ? text.split(/((?<=[.!?;])\s+|\n+)/).filter((part) => !trophicSlip(part)).join('').replace(/ {2,}/g, ' ').trim() : text;
+  const wrong = (s: string) => trophicSlip(s) ?? animalSlip(s, text);
+  return wrong(text) ? text.split(/((?<=[.!?;])\s+|\n+)/).filter((part) => !wrong(part)).join('').replace(/ {2,}/g, ' ').trim() : text;
 }
 
 const amount = (s: string) => Number((/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(s) ? s.replace(/\./g, '') : s).replace(',', '.'));
@@ -120,15 +106,20 @@ export function provenWrong(q: Question): string | null {
   if (q.type === 'true_false') {
     const v = statedVerdict(q.explanation);
     if (v != null && v !== q.answer) return 'o gabarito diz uma coisa e a explicação diz outra';
-    return q.answer ? trophicSlip(said) : null;
+    return q.answer ? (trophicSlip(said) ?? animalSlip(said, q.explanation)) : null;
   }
-  const slip = trophicSlip(said) ?? trophicSlip(q.explanation);
+  const slip = trophicSlip(said) ?? trophicSlip(q.explanation) ?? animalSlip(said) ?? animalSlip(q.explanation, said);
   if (slip) return slip;
+  if (q.type === 'short_answer') return optionSlip(said, [q.accepted[0] ?? ''], [0], q.explanation);
+  if (q.type === 'fill_blank') return fillSlip(q.template, q.blanks.map((b) => b.accepted[0] ?? ''), said);
+  if (q.type === 'matching') return matchSlip(q.pairs, said);
   if (q.type === 'multiple_choice') {
     const options = q.options.map((o) => o.text);
     const right = q.options.flatMap((o, i) => (q.correctOptionIds.includes(o.id) ? [i] : []));
     if (hasTwoAnswers(said, options, right)) return 'mais de uma opção está certa';
     if (pointsAtOthers(options, right)) return 'uma alternativa depende das outras';
+    const animal = optionSlip(said, options, right, q.explanation);
+    if (animal) return animal;
     const due = tenPercentAnswer(said);
     const one = right.length === 1 ? new RegExp(`^\\s*\\$?(${N})`).exec(unifySymbols(options[right[0]!]!)) : null;
     if (due != null && one && !numbersIn(one[1]!).some((v) => close(v, due))) return `pela regra dos 10% chegam ${String(+due.toPrecision(6)).replace('.', ',')}`;
