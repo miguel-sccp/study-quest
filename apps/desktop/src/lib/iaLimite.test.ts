@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AiError } from '@sq/core';
-import { FALLBACK_TPM, fallbackMaxTokens, isBusy, promptTokens } from '../../../../supabase/functions/ia/limite';
+import { AiError, extractJson } from '@sq/core';
+import { FALLBACK_TPM, fallbackMaxTokens, isBusy, promptTokens, refusedJson } from '../../../../supabase/functions/ia/limite';
 import { aiErrorText } from './ai';
 
 describe('IA no limite do Groq', () => {
@@ -21,5 +21,24 @@ describe('IA no limite do Groq', () => {
   it('o aluno não vê o motivo técnico da lição recusada', () => {
     const e = new AiError('invalid_response', 'A resposta da IA veio em formato inválido. A lição gerada veio incompleta: nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras).');
     expect(aiErrorText(e)).toBe('A IA mandou uma lição incompleta. Espere um minuto e tente de novo.');
+  });
+});
+
+describe('JSON recusado pelo Groq', () => {
+  const refused = (gen: unknown, code = 'json_validate_failed') => ({ error: { message: 'Failed to generate JSON.', code, failed_generation: gen } });
+
+  it('texto inteiro com barra de fórmula errada é aproveitado, e o app conserta', () => {
+    const text = refusedJson(refused('{"sections":[{"body":"use \\sqrt{2}"}]}\n'));
+    expect(() => JSON.parse(text!)).toThrow(); // o Groq recusou por isto
+    expect(extractJson(text!)).toEqual({ sections: [{ body: 'use \\sqrt{2}' }] });
+  });
+  it('texto cortado, vazio ou sem JSON volta como resposta inválida, que o app tenta de novo', () => {
+    expect(refusedJson(refused('{"sections":[{"body":"Já percebeu'))).toBe('');
+    expect(refusedJson(refused(''))).toBe('');
+    expect(refusedJson(refused(undefined))).toBe('');
+  });
+  it('outros erros não são confundidos com esse', () => {
+    expect(refusedJson(refused('{}', 'rate_limit_exceeded'))).toBeNull();
+    expect(refusedJson(null)).toBeNull();
   });
 });

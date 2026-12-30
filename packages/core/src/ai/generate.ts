@@ -72,7 +72,7 @@ function figureGuide(ctx: LessonGenContext): string {
   const guess = found.length ? found : area(`${ctx.trackTitle} ${ctx.unitTitle} ${ctx.lesson.title}`);
   const areas = guess.length ? guess : ['soc'];
   const kinds = FIGURE_KINDS.filter((k) => areas.some((a) => k.for.test(a)));
-  return `IMAGEM: se um destes desenhos servir ao assunto, é obrigatório pôr "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer). O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto).
+  return `IMAGEM: se um destes desenhos servir ao assunto, é obrigatório pôr "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer). O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto). A imagem mostra o próprio assunto da lição: não ponha um triângulo numa lição que não é de triângulo.
 ${kinds.map((k) => `- ${k.text}`).join('\n')}`;
 }
 
