@@ -629,7 +629,7 @@
  "Entre no ranking para comparar seu XP com estudantes do Brasil e do seu estado. Aparecem seu apelido, estado, categoria, XP, avatar e sua foto, se ela já foi aprovada. Use um apelido, não o seu nome completo.": "Join the ranking to compare your XP with students across Brazil and your state. It shows your nickname, state, category, XP, avatar and your photo, if it's been approved. Use a nickname, not your full name.",
  "Entre no Study Quest": "Sign in to Study Quest",
  "entre ou crie sua conta em Turmas": "sign in or create your account in Classes",
- "Entre ou crie sua conta para usar o app. Seu progresso de estudo fica neste aparelho.": "Sign in or create your account to use the app. Your study progress stays on this device.",
+ "Entre ou crie sua conta para usar o app. Seu progresso fica neste aparelho e numa cópia na sua conta.": "Sign in or create your account to use the app. Your progress stays on this device, with a copy in your account.",
  "Entregar": "Turn in",
  "Entregar simulado": "Turn in practice exam",
  "Entregar simulado?": "Turn in practice exam?",
@@ -1644,7 +1644,7 @@
  "Tempo disponível": "Available time",
  "Tempo necessário": "Time needed",
  "Tempo por lição hoje": "Time per lesson today",
- "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que o servidor guarda só meu nome e e-mail; meu progresso fica neste aparelho.": "I'm 18 or older, or my parent/guardian has authorized it. I understand the server stores only my name and email; my progress stays on this device.",
+ "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "I'm 18 or older, or my parent/guardian has authorized it. I understand my account stores my name, my email and a copy of my progress, so it shows up on any device.",
  "Tenho um código": "I have a code",
  "Tenho uma prova": "I have an exam",
  "Tentar de novo": "Try again",
@@ -2107,5 +2107,6 @@
  "Menor de 18 anos: quem assina é o responsável.": "Under 18: a parent or guardian has to subscribe.",
  "Voz do Otto feita com IA.": "Otto's voice is made with AI.",
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Heads-up: on the free plan, the app now shows an ad for its own Premium every 3 lessons. None of your data goes to other companies because of it.",
- "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "The AI sent an incomplete lesson. Wait a minute and try again."
+ "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "The AI sent an incomplete lesson. Wait a minute and try again.",
+ "Ler a Política de Privacidade": "Read the Privacy Policy"
 }

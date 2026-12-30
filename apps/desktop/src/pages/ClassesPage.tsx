@@ -19,6 +19,8 @@ import {
 import { removeClassWorkFiles } from '../lib/workFile';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, cx, useToast } from '../ui/kit';
 import { fmtDate, t, tn } from '../lib/i18n';
+import { openLink } from '../lib/openLink';
+import { SITE_URL } from '../platform/env';
 
 /** Publicações feitas neste aparelho: id da trilha publicada → id da trilha local. */
 const PUBLISHED_KEY = 'classPublications';
@@ -100,8 +102,14 @@ export function AuthForm({ plain }: { plain?: boolean }) {
         {mode === 'up' && (
           <label className="flex items-start gap-2 text-sm text-ink-300">
             <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>{t('Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que o servidor guarda só meu nome e e-mail; meu progresso fica neste aparelho.')}</span>
+            <span>{t('Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.')}</span>
           </label>
+        )}
+        {mode === 'up' && (
+          // Abre no navegador (app instalado) ou numa aba nova: o que a pessoa já digitou continua aqui.
+          <p className="text-sm text-ink-400">
+            <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}privacidade.html`)}>{t('Ler a Política de Privacidade')}</button>
+          </p>
         )}
         {go.error && <ErrorBox error={go.error} />}
         <Button type="submit" size="lg" className="w-full" disabled={!valid} loading={go.isPending}>

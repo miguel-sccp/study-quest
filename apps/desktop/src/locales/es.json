@@ -629,7 +629,7 @@
  "Entre no ranking para comparar seu XP com estudantes do Brasil e do seu estado. Aparecem seu apelido, estado, categoria, XP, avatar e sua foto, se ela já foi aprovada. Use um apelido, não o seu nome completo.": "Entra en el ranking para comparar tu XP con estudiantes de Brasil y de tu estado. Aparecen tu apodo, estado, categoría, XP, avatar y tu foto, si ya fue aprobada. Usa un apodo, no tu nombre completo.",
  "Entre no Study Quest": "Entra en Study Quest",
  "entre ou crie sua conta em Turmas": "inicia sesión o crea tu cuenta en Clases",
- "Entre ou crie sua conta para usar o app. Seu progresso de estudo fica neste aparelho.": "Inicia sesión o crea tu cuenta para usar la app. Tu progreso de estudio queda en este dispositivo.",
+ "Entre ou crie sua conta para usar o app. Seu progresso fica neste aparelho e numa cópia na sua conta.": "Inicia sesión o crea tu cuenta para usar la app. Tu progreso queda en este dispositivo y en una copia en tu cuenta.",
  "Entregar": "Entregar",
  "Entregar simulado": "Entregar simulacro",
  "Entregar simulado?": "¿Entregar simulacro?",
@@ -1644,7 +1644,7 @@
  "Tempo disponível": "Tiempo disponible",
  "Tempo necessário": "Tiempo necesario",
  "Tempo por lição hoje": "Tiempo por lección hoy",
- "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que o servidor guarda só meu nome e e-mail; meu progresso fica neste aparelho.": "Tengo 18 años o más, o mi responsable lo autorizó. Entiendo que el servidor guarda solo mi nombre y correo; mi progreso queda en este dispositivo.",
+ "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "Tengo 18 años o más, o mi responsable lo autorizó. Entiendo que mi cuenta guarda mi nombre, mi correo y una copia de mi progreso, para que aparezca en cualquier dispositivo.",
  "Tenho um código": "Tengo un código",
  "Tenho uma prova": "Tengo un examen",
  "Tentar de novo": "Intentar de nuevo",
@@ -2107,5 +2107,6 @@
  "Menor de 18 anos: quem assina é o responsável.": "Menor de 18 años: quien se suscribe es el responsable.",
  "Voz do Otto feita com IA.": "Voz de Otto hecha con IA.",
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Aviso: en la cuenta gratis, la app ahora muestra un anuncio de su propio Premium cada 3 lecciones. Ningún dato tuyo va a otras empresas por eso.",
- "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "La IA envió una lección incompleta. Espera un minuto e inténtalo de nuevo."
+ "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "La IA envió una lección incompleta. Espera un minuto e inténtalo de nuevo.",
+ "Ler a Política de Privacidade": "Leer la Política de Privacidad"
 }
