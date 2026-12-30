@@ -60,6 +60,35 @@ function circuit(s: string, all: number[]): unknown {
   return ohms.length >= 2 && volts.length <= 1 && ohms.length + volts.length === all.length ? { kind: 'circuit', mode: series ? 'series' : 'parallel', ohms, volts: volts[0] ?? null } : null;
 }
 
+/** "4x + 7" ou "x^2 - 4x + 3" em { a, b, c }. Com qualquer outra coisa na conta (barra, outra letra), null. */
+function polynomial(text: string): { a: number; b: number; c: number } | null {
+  const out: Record<string, number> = {};
+  const rest = text.replace(/\s+/g, '').replace(/([+-]?)(\d+(?:,\d+)?)?(x\^\{?2\}?|x)?/g, (m, sign: string, n?: string, x?: string) => {
+    if (!n && !x) return m;
+    const key = !x ? 'c' : x === 'x' ? 'b' : 'a';
+    if (key in out) return '?'; // "2x + 3x": o app não simplifica
+    out[key] = (sign === '-' ? -1 : 1) * (n ? value(n) : 1);
+    return '';
+  });
+  return rest || !(out['a'] || out['b']) ? null : { a: out['a'] ?? 0, b: out['b'] ?? 0, c: out['c'] ?? 0 };
+}
+
+/** Reta ou parábola: pela fórmula ("y = 4x + 7") ou pela reta que passa por dois pontos. */
+function graph(s: string): unknown {
+  const laws = [...s.matchAll(/(?:\by|\bf\s*\(\s*x\s*\))\s*=\s*((?:\d+,\d|[-+\d\s]|x\^\{?2\}?|x)+)(.?)/g)];
+  if (laws.length > 1) return null;
+  if (laws.length) {
+    const [, law, next] = laws[0]!;
+    const f = /^[.,;:?!)]?$/.test(next!) || (/\s$/.test(law!) && /[a-z(]/.test(next!)) ? polynomial(law!) : null;
+    return f && { kind: 'graph', ...f };
+  }
+  const points = [...s.matchAll(/\(\s*(-?\d+)\s*[,;]\s*(-?\d+)\s*\)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  if (points.length !== 2 || !/\bretas?\b|\bline\b|\brecta\b/.test(s)) return null;
+  const [[x1, y1], [x2, y2]] = points as [readonly [number, number], readonly [number, number]];
+  const b = (y2 - y1) / (x2 - x1);
+  return Number.isFinite(b) ? { kind: 'graph', a: 0, b, c: y1 - b * x1 } : null;
+}
+
 /** O desenho que o próprio enunciado descreve, já conferido com o gabarito, ou null. */
 export function figureFromStatement(q: Question, lesson = ''): Figure | null {
   // π = 3,14 e "duas casas decimais" não são medidas da figura.
@@ -71,7 +100,7 @@ export function figureFromStatement(q: Question, lesson = ''): Figure | null {
   if (!all.length || all.length > 4 || units.length > 1) return null;
   const unit = units[0] ? { unit: units[0] } : {};
   const flat = all.length <= 2 ? (rightTriangle(s) ?? rectangle(s, all) ?? circle(s, all)) : null;
-  const raw = flat ? { ...(flat as object), ...unit } : (angles(s, all) ?? circuit(s, all));
+  const raw = flat ? { ...(flat as object), ...unit } : (angles(s, all) ?? circuit(s, all) ?? (units.length ? null : graph(s)));
   const figure = parseFigure(raw);
   return figure && !figureProblem(figure, q, lesson) ? figure : null;
 }
