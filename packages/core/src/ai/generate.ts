@@ -50,7 +50,7 @@ export const MAX_SOURCE_CHARS_LOCAL = 8_000;
 const FIGURE_KINDS: { for: RegExp; text: string }[] = [
   { for: /mat|fis|qui|bio|cie|geo|soc|eco|est/, text: '{"kind":"chart","style":"bars|line","title":"...","unit":"...","data":[["Jan",12],["Fev",8]]}: valor de um item, o maior, o menor, a diferença entre dois, a média ou o total. Dados inventados: diga que é exemplo.' },
   { for: /mat|fis/, text: '{"kind":"graph","a":1,"b":-2,"c":-3} (ax² + bx + c; reta: a = 0): raízes, vértice, corte no eixo y, f(2) ou qual é a função.' },
-  { for: /mat|fis/, text: '{"kind":"right_triangle","legs":[3,4],"hyp":null,"unit":"cm"} ou {"kind":"angles","values":[50,60,null]}: o que falta.' },
+  { for: /mat|fis/, text: '{"kind":"right_triangle","legs":[8,null],"hyp":17,"unit":"cm"} ou {"kind":"angles","values":[50,60,null]}: o que falta.' },
   { for: /mat/, text: '{"kind":"rectangle","width":8,"height":5,"unit":"m"} ou {"kind":"circle","radius":5,"unit":"cm"}: área, perímetro ou diagonal.' },
   { for: /mat/, text: '{"kind":"fraction","total":8,"filled":3}: fração pintada. {"kind":"number_line","from":-5,"to":5,"points":[["A",-3],["B",2]]}: valor de um ponto ou distância.' },
   { for: /fis|cie/, text: '{"kind":"circuit","mode":"series|parallel","volts":12,"ohms":[4,2]}: resistência equivalente, corrente ou potência total. {"kind":"forces","right":20,"left":8,"mass":4}: força resultante ou aceleração.' },
@@ -71,7 +71,7 @@ function figureGuide(ctx: LessonGenContext): string {
   const guess = found.length ? found : area(`${ctx.trackTitle} ${ctx.unitTitle} ${ctx.lesson.title}`);
   const areas = guess.length ? guess : ['soc'];
   const kinds = FIGURE_KINDS.filter((k) => areas.some((a) => k.for.test(a)));
-  return `IMAGEM: ponha "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer) quando um destes desenhos servir ao assunto. O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide".
+  return `IMAGEM: ponha "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer) quando um destes desenhos servir ao assunto. O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto).
 ${kinds.map((k) => `- ${k.text}`).join('\n')}`;
 }
 
