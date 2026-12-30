@@ -105,14 +105,14 @@ export function TutorPanel({ question, answer }: { question: Question; answer: A
       {chat.map((c, i) => (
         <div key={i} className="space-y-2">
           {c.q && <p className="rounded-xl bg-ink-800 px-4 py-2 text-ink-200">{t('Você: {texto}', { texto: c.q })}</p>}
-          <div className="rounded-xl border border-boss-500/30 bg-boss-500/5 px-4 py-3"><Markdown>{c.a}</Markdown></div>
+          <div className="rounded-xl border border-ink-700 bg-ink-850 px-4 py-3"><Markdown>{c.a}</Markdown></div>
         </div>
       ))}
       {error && <p className="whitespace-pre-line rounded-xl bg-danger-500/10 px-4 py-3 text-danger-300">{error}</p>}
       {canAi ? (
         chat.length === 0 ? (
           <div className="space-y-2">
-            <Button variant="boss" size="sm" loading={busy} onClick={() => ask()}>{t('Explicar meu erro')}</Button>
+            <Button size="sm" loading={busy} onClick={() => ask()}>{t('Explicar meu erro')}</Button>
             <p className="text-xs text-ink-400">
               {hasPage ? t('Enviamos para {ia}: a questão, sua resposta e o trecho da página do material.', { ia: t(ai!.name) }) : t('Enviamos para {ia}: a questão e sua resposta.', { ia: t(ai!.name) })}
               {ai!.kind === BUILTIN_AI_KIND && <> {t('Usa 1 pedido de IA do seu dia.')}</>}

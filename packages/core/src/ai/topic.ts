@@ -83,7 +83,7 @@ Gere um JSON com este formato:
   "title": "nome curto da trilha (até 60 caracteres)",
   "units": [
     { "title": "nome da unidade", "summary": "1 frase sobre a unidade", "difficulty": 1-5,
-      "lessons": [ { "title": "nome da lição", "goal": "o que o estudante vai saber fazer ao final (1 ou 2 frases)", "minutes": 10-20, "must": ["..."] } ] }
+      "lessons": [ { "title": "nome da lição", "goal": "o que o estudante vai saber fazer ao final (1 ou 2 frases simples, como se fala; sem começar com Compreender, Identificar ou Reconhecer)", "minutes": 10-20, "must": ["..."] } ] }
   ]
 }
 De ${sz.units[0]} a ${sz.units[1]} unidades, cada uma com ${sz.lessons[0]} a ${sz.lessons[1]} lições${input.size === 'short' ? ` (no máximo 4 lições no total, somando até ${SHORT_TRACK_MINUTES} minutos)` : ''}. Títulos em português, sem numeração.`;

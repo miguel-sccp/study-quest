@@ -56,7 +56,7 @@ export function ExamsPage() {
       <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Provas e simulados')}</h1>
-          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Cadastre suas provas e treine com simulados gerados a partir dos seus materiais.')}</p>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-400">{t('Marque o dia da prova e treine antes com um simulado.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/enem" className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink-800 px-4 text-sm font-semibold hover:bg-ink-700"><ClipboardCheck className="size-4" /> {t('Simulado ENEM')}</Link>
@@ -65,8 +65,9 @@ export function ExamsPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div>
+      {/* grid-cols-1: sem ele, no celular um nome comprido alargava a coluna e tudo saía cortado na direita. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="min-w-0">
           <SectionTitle>{t('Próximas provas')}</SectionTitle>
           {upcoming.length === 0 ? <Empty title={t('Nenhuma prova cadastrada')}>{t('Cadastre a data e o conteúdo para organizar seu cronograma.')}</Empty> : (
             <div className="space-y-3">
@@ -80,7 +81,7 @@ export function ExamsPage() {
             </details>
           )}
         </div>
-        <div>
+        <div className="min-w-0">
           <SectionTitle>{t('Histórico de simulados')}</SectionTitle>
           {history.length === 0 ? <Empty title={t('Nenhum simulado ainda')}>{t('Crie um simulado escolhendo conteúdos, quantidade de questões e tempo.')}</Empty> : (
             <div className="space-y-2">

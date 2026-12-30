@@ -149,8 +149,8 @@ function Classes() {
         <Card>
           <h2 className="mb-2 font-semibold">{t('Entrar numa turma')}</h2>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim().length >= 6) join.mutate(); }}>
-            <Input placeholder={t('Código (ex.: K7MP2Q)')} value={code} maxLength={8} onChange={(e) => setCode(e.target.value.toUpperCase())} className="font-mono uppercase tracking-widest" autoCapitalize="characters" />
-            <Button type="submit" disabled={code.trim().length < 6} loading={join.isPending}>{t('Entrar na turma')}</Button>
+            <Input placeholder={t('Ex.: K7MP2Q')} aria-label={t('Código da turma')} value={code} maxLength={8} onChange={(e) => setCode(e.target.value.toUpperCase())} className="font-mono uppercase tracking-widest" autoCapitalize="characters" />
+            <Button type="submit" className="shrink-0 whitespace-nowrap" disabled={code.trim().length < 6} loading={join.isPending}>{t('Entrar na turma')}</Button>
           </form>
           {join.error && <div className="mt-2"><ErrorBox error={join.error} /></div>}
           <p className="mt-2 flex gap-1.5 text-xs text-ink-400"><Info className="mt-0.5 size-3.5 shrink-0" /> {t(TEACHER_SEES)}</p>
