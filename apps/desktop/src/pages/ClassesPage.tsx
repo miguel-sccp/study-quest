@@ -97,7 +97,7 @@ export function AuthForm({ plain }: { plain?: boolean }) {
         {mode === 'up' && (
           <label className="flex items-start gap-2 text-sm text-ink-300">
             <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>{t('Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que o servidor guarda só meu nome e e-mail; meu progresso fica neste aparelho.')}</span>
+            <span>{t('Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.')}</span>
           </label>
         )}
         {go.error && <ErrorBox error={go.error} />}
