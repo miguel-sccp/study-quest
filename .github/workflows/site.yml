@@ -45,8 +45,8 @@ jobs:
       - name: Montar o site
         run: |
           cp apps/site/index.html site-out/index.html
-          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé).
-          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/legal.css apps/site/404.html site-out/
+          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé) e a de autorização do responsável (link do e-mail aos pais).
+          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/responsavel.html apps/site/legal.css apps/site/404.html site-out/
           cp apps/desktop/public/icon.svg site-out/icon.svg
           # Pro Google e pra prévia do link no WhatsApp/Instagram.
           cp apps/site/robots.txt apps/site/sitemap.xml apps/site/og-image.png site-out/
