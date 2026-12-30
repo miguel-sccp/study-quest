@@ -40,7 +40,7 @@
       <li>Os materiais que o aluno importa ficam no aparelho. Para usar o app é preciso ter conta.</li>
       <li>Não pedimos endereço, telefone, CPF nem data de nascimento do aluno.</li>
       <li>O professor vê o desempenho do aluno <b>na turma dele</b>, não o e-mail do aluno nem os materiais pessoais que o aluno importou.</li>
-      <li>Não há anúncios de outras empresas, não vendemos dados e não criamos perfil de alunos para propaganda. Na conta grátis, o app mostra um anúncio do próprio Premium a cada 3 lições, nunca nas trilhas de turma nem para alunos até o 6º ano. <a href="privacidade.html#anuncio">Como funciona</a>.</li>
+      <li>Não há anúncios de outras empresas, não vendemos dados e não criamos perfil de alunos para propaganda. Na conta grátis, o app mostra um anúncio do próprio Premium a cada 3 lições, nunca nas trilhas de turma, nem para alunos até o 6º ano ou que não informaram a série. <a href="privacidade.html#anuncio">Como funciona</a>.</li>
       <li>Contas de crianças com menos de 12 anos só podem ser usadas com o consentimento de um dos pais ou do responsável, pelo e-mail ou WhatsApp do canal no fim desta página.</li>
     </ul>
   </div>
@@ -50,15 +50,15 @@
     <thead><tr><th>Dado</th><th>Como coletamos</th><th>Para quê</th><th>Onde fica</th><th>Quem vê</th><th>Até quando</th></tr></thead>
     <tbody>
       <tr><td>E-mail e senha</td><td>O aluno digita ao criar a conta. A senha é guardada cifrada.</td><td>Login e recuperação da conta</td><td>Supabase (EUA)</td><td>Só o aluno. O professor e os colegas não veem o e-mail.</td><td>Até excluir a conta</td></tr>
-      <tr><td>Nome e nome de usuário</td><td>O aluno digita</td><td>Identificar o aluno na turma e entre amigos</td><td>Supabase (EUA)</td><td>Professor, colegas de turma e amigos</td><td>Até excluir a conta</td></tr>
+      <tr><td>Nome e nome de usuário</td><td>O aluno digita</td><td>Identificar o aluno na turma e entre amigos</td><td>Supabase (EUA)</td><td>Professor, colegas de turma e amigos. Também quem troca um pedido de amizade com o aluno e, se ele ligar a busca de amigos, quem procura o nome dele.</td><td>Até excluir a conta</td></tr>
       <tr><td>Série</td><td>O aluno escolhe depois de criar a conta</td><td>Ajustar o conteúdo ao nível do aluno</td><td>Supabase (EUA)</td><td>Só o aluno</td><td>Até excluir a conta</td></tr>
       <tr><td>Contato do responsável e o consentimento (menores de 12)</td><td>Um dos pais ou o responsável fala com a gente pelo canal de privacidade</td><td>Registrar o consentimento (LGPD, art. 14)</td><td>Na conversa com o canal de privacidade</td><td>Quem administra o Study Quest</td><td>Até excluir a conta da criança</td></tr>
-      <tr><td>Foto de perfil (opcional)</td><td>O aluno envia. O app reduz a foto e tira a localização.</td><td>Mostrar o rosto ou avatar para a turma</td><td>Supabase (EUA), armazenamento privado. Moderação automática no Groq (EUA).</td><td>Antes de aprovada: o aluno e os moderadores. Depois: colegas, amigos e, se ele entrar no ranking, outros usuários.</td><td>Até o aluno trocar a foto ou excluir a conta</td></tr>
+      <tr><td>Foto de perfil (opcional)</td><td>O aluno envia. O app reduz a foto e tira a localização.</td><td>Mostrar o rosto ou avatar para a turma</td><td>Supabase (EUA), armazenamento privado. Moderação automática no Groq (EUA).</td><td>Antes de aprovada: o aluno e os moderadores (quem aprova é a IA). Depois de aprovada: colegas, amigos e, se ele entrar no ranking, outros usuários.</td><td>Até o aluno trocar a foto ou excluir a conta</td></tr>
       <tr><td>Progresso de estudo (trilhas, lições, respostas, XP, conquistas, simulados, plano)</td><td>Gerado enquanto o aluno estuda</td><td>Ensinar, revisar no momento certo e sincronizar entre aparelhos</td><td>No aparelho. Com conta, uma cópia no Supabase (EUA).</td><td>Só o aluno</td><td>Até excluir a conta ou apagar do aparelho</td></tr>
       <tr><td>Turmas de que participa</td><td>O aluno entra com o código da turma</td><td>Funcionamento da turma</td><td>Supabase (EUA)</td><td>Professor e colegas da turma</td><td>Até sair da turma, o professor apagar a turma ou excluir a conta</td></tr>
-      <tr><td>XP da semana e quando estudou pela última vez</td><td>Calculado no aparelho e enviado ao servidor</td><td>Painel do professor, desafio entre amigos e ranking da turma</td><td>Supabase (EUA)</td><td>Professor. O XP também para amigos e, se o professor ligar o ranking da turma, colegas.</td><td>Até excluir a conta</td></tr>
+      <tr><td>XP por semana (o professor vê as últimas 8 semanas) e quando estudou pela última vez</td><td>Calculado no aparelho e enviado ao servidor</td><td>Painel do professor, desafio entre amigos e ranking da turma</td><td>Supabase (EUA)</td><td>Professor. O XP também para amigos e, se o professor ligar o ranking da turma, colegas.</td><td>Até excluir a conta</td></tr>
       <tr><td>Questões respondidas e erradas por matéria, por mês</td><td>Contado no aparelho e enviado, só de quem está em alguma turma</td><td>Mostrar ao professor em que matéria a turma precisa de reforço</td><td>Supabase (EUA)</td><td>Professor da turma</td><td>Até excluir a conta</td></tr>
-      <tr><td>Notas de simulados e atividades da turma</td><td>Simulados: corrigidos pelo app. Atividades: nota e comentário dados pelo professor.</td><td>Acompanhamento e boletim da turma</td><td>Supabase (EUA)</td><td>O aluno e o professor. Os colegas não.</td><td>Até o professor apagar a atividade ou a turma, ou excluir a conta</td></tr>
+      <tr><td>Notas de simulados e atividades da turma</td><td>Simulados: corrigidos pelo app. Atividades: nota e comentário dados pelo professor; numa atividade de simulado, a nota sai dos acertos, e o professor pode trocar.</td><td>Acompanhamento e boletim da turma</td><td>Supabase (EUA)</td><td>O aluno e o professor. Os colegas não.</td><td>Até o professor apagar a atividade ou a turma, ou excluir a conta</td></tr>
       <tr><td>Redações entregues e correção da IA</td><td>O aluno escreve ou fotografa a redação e entrega na atividade. A foto vai ao Groq só para ler o texto e não é guardada.</td><td>Correção e nota da atividade</td><td>Texto e correção no Supabase (EUA)</td><td>O aluno e o professor</td><td>Até o professor apagar a atividade ou a turma, ou excluir a conta</td></tr>
       <tr><td>Arquivos entregues nos trabalhos (opcional)</td><td>O aluno anexa um PDF, Word ou foto (até 10 MB). As fotos são refeitas no aparelho, sem a localização.</td><td>Entrega e correção da atividade</td><td>Supabase (EUA), armazenamento privado</td><td>O aluno e o professor</td><td>Até o aluno trocar o arquivo ou excluir a conta, ou o professor apagar a atividade ou a turma</td></tr>
       <tr><td>Marcação de empenho</td><td>O professor marca "empenhado", "não empenhado" ou "sem opinião"</td><td>Anotação pedagógica do professor</td><td>Supabase (EUA)</td><td>Só o professor da turma. O aluno ou o responsável pode pedir para ver pelo canal de privacidade.</td><td>Até o professor apagar a turma ou excluir a conta</td></tr>
@@ -78,7 +78,7 @@
     <li>O que o aluno pediu à IA fora das atividades da turma.</li>
     <li>Amizades e dados do ranking geral.</li>
   </ul>
-  <p>No app de Android, durante uma atividade da turma, o app bloqueia print e gravação de tela. Isso não coleta nenhum dado.</p>
+  <p>No app de Android, durante as lições das trilhas da turma, o app bloqueia print e gravação de tela. Isso não coleta nenhum dado.</p>
 
   <h2>Crianças e adolescentes</h2>
   <p>Tratamos os dados de alunos menores de 18 anos sempre no melhor interesse deles (art. 14 da LGPD e Estatuto da Criança e do Adolescente). Para <b>menores de 12 anos</b>, a conta precisa do consentimento específico de um dos pais ou do responsável legal, que pode dar, retirar ou pedir para apagar a conta pelo canal abaixo. Se soubermos de uma conta de criança sem esse consentimento, vamos apagá-la. Recursos que mostram o aluno a outras pessoas, como foto, amigos e ranking, são opcionais.</p>
@@ -88,7 +88,7 @@
 
   <h2>Como ver, corrigir ou apagar</h2>
   <ul>
-    <li><b>Excluir a conta:</b> no app, em Turmas, no quadro "Conta das turmas". Os dados da conta são apagados na hora. O arquivo da foto é apagado a pedido, pelo canal abaixo.</li>
+    <li><b>Excluir a conta:</b> no app, em Configurações ou em Turmas, no quadro "Conta do Study Quest", botão "Excluir conta". Os dados da conta são apagados na hora, incluindo o arquivo da foto e os arquivos entregues. Se algum arquivo ficar para trás, peça pelo canal abaixo.</li>
     <li><b>Dar ou retirar o consentimento (responsável):</b> pelo e-mail ou WhatsApp abaixo.</li>
     <li><b>Sair de uma turma, do ranking ou desfazer amizades:</b> no próprio app.</li>
     <li><b>Qualquer outro pedido</b> (ver todos os dados, inclusive o que o professor registrou, corrigir, receber uma cópia, retirar o consentimento): escreva para <a href="mailto:miguel.reis@hotmail.com.br">miguel.reis@hotmail.com.br</a> ou pelo WhatsApp <a href="https://wa.me/5511989393895">(11) 98939-3895</a>. Pais e responsáveis podem pedir em nome do filho ou da filha. Respondemos em até 15 dias.</li>
