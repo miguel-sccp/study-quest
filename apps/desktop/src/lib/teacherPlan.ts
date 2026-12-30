@@ -32,7 +32,7 @@ export const ENGAGEMENT_LABEL: Record<Engagement, string> = { empenhado: tk('Emp
 
 /** O que aparece para o aluno antes de entrar numa turma (marcado com tk(); na tela, t(TEACHER_SEES)). */
 export const TEACHER_SEES_PLUS = tk(
-  'O professor vê seu nome, seu XP da semana, as matérias em que você mais erra no mês, suas notas nos simulados e atividades da turma e as redações e os arquivos que você entregar. Se ele ligar o ranking da turma, os colegas veem seu nome e seu XP da semana. Suas notas só você e o professor veem.',
+  'O professor vê seu nome, seu XP de cada semana nas últimas 8 semanas, quando você estudou pela última vez, as matérias em que você mais erra no mês, suas notas nos simulados e atividades da turma, as redações e os arquivos que você entregar e uma marcação de empenho que ele mesmo faz. Se ele ligar o ranking da turma, os colegas veem seu nome e seu XP da semana. Suas notas só você e o professor veem.',
 );
 
 export interface Activity {
