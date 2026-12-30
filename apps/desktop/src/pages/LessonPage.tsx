@@ -32,6 +32,8 @@ import { VideoLessonButton } from '../ui/VideoLessons';
 import { Bubble } from '../ui/questions';
 import { PeekCorner, PeekScene, type CatMood } from '../ui/PeekCat';
 import { useCatBreed } from '../ui/CatBreedPicker';
+import { PremiumAd } from '../ui/PremiumAd';
+import { countLesson, takeAd, useAdAllowed } from '../lib/premiumAd';
 import { t, tk, tn } from '../lib/i18n';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
@@ -111,6 +113,9 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   // Trilha publicada pelo professor numa turma: no Android, sem print nem gravação de tela durante a lição.
   const classTracks = useQuery({ queryKey: ['class-track-ids'], queryFn: async () => new Set((await repo.listClassTracks()).map((l) => l.trackId)) });
   useSecureScreen(!!classTracks.data?.has(unit.trackId));
+  // Anúncio do próprio Premium: só depois de concluir, nunca em trilha de turma (veja lib/premiumAd.ts).
+  const adOk = useAdAllowed() && !!classTracks.data && !classTracks.data.has(unit.trackId);
+  const [ad, setAd] = useState<'no' | 'notice' | 'open'>('no');
 
   async function finish(r: QuizResult | null) {
     clearResume(lesson.id);
@@ -123,6 +128,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
     const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
     if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> {t('Meta diária cumprida! +{xp} XP', { xp: goalXp })}</span>, 'xp');
     setResult({ ...(r ?? { score: 1, answered: 0, correct: 0, xp: 0, newlyProficient: 0, wrongQuestionIds: [] }), passed: out.passed, bonus: out.xpGained + goalXp });
+    if (adOk && out.passed && countLesson().notice) setAd('notice');
     setPhase('done');
     await checkAchievements();
     void qc.invalidateQueries();
@@ -157,10 +163,11 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       />
     );
 
+  if (ad === 'open') return <PremiumAd onClose={exit} />;
   if (phase === 'done' && result)
     return (
       <Shell onExit={exit} title={lesson.title}>
-        <ResultCard boss={boss} result={result} onContinue={exit} onRetry={() => { setAgain(true); setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
+        <ResultCard boss={boss} result={result} adNotice={ad === 'notice'} onContinue={() => (adOk && result.passed && takeAd() ? setAd('open') : exit())} onRetry={() => { setAgain(true); setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
       </Shell>
     );
 
@@ -541,7 +548,7 @@ function QuickCheck({ check, onChecked }: { check: NonNullable<LessonSection['ch
   );
 }
 
-function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; result: QuizResult & { passed: boolean; bonus: number }; onContinue: () => void; onRetry: () => void }) {
+function ResultCard({ boss, result, adNotice, onContinue, onRetry }: { boss: boolean; result: QuizResult & { passed: boolean; bonus: number }; adNotice: boolean; onContinue: () => void; onRetry: () => void }) {
   const pct = Math.round(result.score * 100);
   const { study } = useApp();
   const breed = useCatBreed();
@@ -563,6 +570,7 @@ function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; resu
           <Button size="lg" className="sm:flex-1" onClick={onContinue}>{t('Continuar')}</Button>
           {!result.passed && <Button size="lg" variant="secondary" className="sm:flex-1" onClick={onRetry}>{t('Tentar novamente')}</Button>}
         </div>
+        {adNotice && <p className="mt-4 text-[14px] leading-snug text-ink-400">{t('Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.')}</p>}
       </PeekScene>
     </div>
   );

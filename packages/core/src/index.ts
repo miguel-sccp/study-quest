@@ -1,4 +1,5 @@
 export * from './domain/types';
+export * from './domain/figure';
 export * from './engine/text';
 export * from './engine/answerText';
 export * from './engine/options';
@@ -30,3 +31,5 @@ export * from './ai/mathText';
 export * from './ai/checks';
 export * from './ai/questionRules';
 export * from './ai/opening';
+export * from './ai/figure';
+export * from './ai/figureCheck';

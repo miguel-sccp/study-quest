@@ -5,6 +5,7 @@ import { InlineMd, Markdown } from './Markdown';
 import { renderMathFragment } from './mathFragment';
 import { cx, Input, Select, Textarea, dialogOpen } from './kit';
 import { NoCopy } from './NoCopy';
+import { QuestionFigure } from './Figure';
 import { t, tk } from '../lib/i18n';
 
 /** Deterministic shuffle so options keep their order while a question is on screen. */
@@ -57,6 +58,7 @@ export function QuestionInput({ q, locked, initial, onChange, onSubmit }: Questi
       )}
       {q.type !== 'fill_blank' && <Markdown className="font-titulo text-[25px] font-bold leading-[1.22] tracking-[-0.01em] text-ink-100">{q.prompt}</Markdown>}
       {q.type === 'fill_blank' && <div className="font-titulo text-[20px] font-bold leading-snug text-ink-100"><InlineMd inherit>{blankIntro}</InlineMd></div>}
+      {q.figure && <QuestionFigure figure={q.figure} />}
       <Body key={q.id} q={q} locked={locked} initial={initial} onChange={onChange} onSubmit={onSubmit} />
     </NoCopy>
   );

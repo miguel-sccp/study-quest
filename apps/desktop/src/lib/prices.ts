@@ -12,7 +12,7 @@ export const priceLabel = (v: number) => v.toLocaleString('pt-BR', { style: 'cur
 /** Quanto sai por mês no anual (para "a partir de ..."). */
 export const perMonth = (year: number) => Math.round((year / 12) * 100) / 100;
 
-/** Abre o checkout de teste do plano Professor (enquanto a venda não está ligada, não cobra nada). */
+/** Abre a página de assinar o plano Professor (CheckoutPage), que leva ao site de venda. */
 export function openTeacherCheckout() {
   window.location.hash = '#/premium/assinar?plano=professor';
 }
