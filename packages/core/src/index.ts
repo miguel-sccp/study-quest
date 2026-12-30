@@ -33,3 +33,4 @@ export * from './ai/questionRules';
 export * from './ai/opening';
 export * from './ai/figure';
 export * from './ai/figureCheck';
+export * from './ai/figureGuess';

@@ -10,6 +10,12 @@ import { levenshtein, normalizeText, stripAccents, typoBudget, type TextMatch } 
 const SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 
+/** Expoente em LaTeX sem os cifrões: "a^{2}" vira "a²", que é como se lê. Entre $...$ fica: ali o app desenha a fórmula. */
+export function readablePowers(s: string): string {
+  if (s.includes('$')) return s;
+  return s.replace(/(?<=[\p{L}\d)\]])\^\{\s*([-−]?)(\d+)\s*\}/gu, (_, sign: string, n: string) => (sign ? '⁻' : '') + [...n].map((d) => SUPER[Number(d)]).join(''));
+}
+
 /** Sinais iguais escritos com caracteres diferentes (−, –, ×, ·, x², espaço duro) viram um só. */
 export function unifySymbols(s: string): string {
   return s
@@ -26,7 +32,7 @@ export function unifySymbols(s: string): string {
 /** Normaliza para comparar: símbolos, maiúsculas, acentos e os espaços em volta dos sinais da conta. */
 export function normalizeAnswer(s: string, caseSensitive = false): string {
   // Carga escrita em cima da linha (H⁺, e⁻) é a mesma que se digita no teclado (H+, e-).
-  let t = unifySymbols(s).replace(/⁺/g, '+').replace(/⁻/g, '-').replace(/^\s*\$+|\$+\s*$/g, '');
+  let t = unifySymbols(readablePowers(s)).replace(/⁺/g, '+').replace(/⁻/g, '-').replace(/^\s*\$+|\$+\s*$/g, '');
   // Só mexe nos espaços se o texto parece conta (tem número ou "=" junto de um sinal).
   if (/[\d=]/.test(t)) t = t.replace(/\s*([=+*/^<>≤≥≠-])\s*/g, '$1');
   return normalizeText(t, { caseSensitive });
