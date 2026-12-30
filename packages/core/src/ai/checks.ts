@@ -209,7 +209,7 @@ const SUBJECT_FACTS: { when: RegExp; fact: string }[] = [
   },
   {
     when: /cadeia alimentar|teia alimentar|trofic|piramide ecolog|fluxo de energia|ecossistema|ecologia/,
-    fact: 'Os produtores são o 1º nível trófico, os consumidores primários (herbívoros) o 2º, os secundários o 3º e os terciários o 4º: consumidor terciário não é terceiro nível. Pela regra dos 10%, cada nível passa cerca de um décimo da energia ao seguinte: 10 000 kcal nos produtores viram 1 000 nos primários, 100 nos secundários e 10 nos terciários. A energia vai num sentido só e se perde como calor; quem circula é a matéria. Decompositores são fungos e bactérias; minhoca é detritívora.',
+    fact: 'Os produtores são o 1º nível trófico, os consumidores primários (herbívoros) o 2º, os secundários o 3º e os terciários o 4º: consumidor terciário não é terceiro nível. Coelho, gafanhoto, boi e rato são exemplos de consumidor primário; sapo, cobra e aranha, de secundário. Pela regra dos 10%, cada nível passa cerca de um décimo da energia ao seguinte: 10 000 kcal nos produtores viram 1 000 nos primários, 100 nos secundários e 10 nos terciários. A energia vai num sentido só e se perde como calor; quem circula é a matéria. Decompositores são fungos e bactérias; minhoca é detritívora.',
   },
   {
     when: /historia do brasil|brasil colon|economia colonial|acucar/,

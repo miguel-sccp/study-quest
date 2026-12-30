@@ -8,6 +8,7 @@ import { sameList } from '../engine/options';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
 import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { animalSlip, optionSlip } from './foodChain';
 import { withoutStockOpening } from './opening';
 import { describeFigure, parseFigure } from './figure';
 import { asksForFigure, figureProblem, mentionsFigure } from './figureCheck';
@@ -255,7 +256,7 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
     const explanation = prose(c['explanation'], 800) || undefined;
     // Duas opções certas ou fato trocado: melhor a lição sem esta pergunta.
-    if (sharedAnswer(prompt, options, [correct]) || pointsAtOthers(options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length || trophicSlip(prompt) || trophicSlip(explanation ?? '')) return null;
+    if (sharedAnswer(prompt, options, [correct]) || pointsAtOthers(options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length || trophicSlip(prompt) || trophicSlip(explanation ?? '') || animalSlip(explanation ?? '', prompt) || optionSlip(prompt, options, [correct], explanation)) return null;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
