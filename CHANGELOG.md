@@ -1,5 +1,10 @@
 # Changelog
 
+## Não lançado
+
+### Novo
+- Conta grátis: a cada 3 lições concluídas aparece um anúncio do próprio Premium, com um vídeo do Otto. Dá para fechar na hora, e o vídeo só toca se você apertar. Não aparece nas trilhas de turma, para alunos até o 6º ano nem para quem não informou a série.
+
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
 
 ### Novo
