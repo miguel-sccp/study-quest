@@ -39,8 +39,8 @@ export function TrackPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl">
-        <TrackPath key={tree.track.id} view={q.data} streak={streak} breed={breed} />
+      <div className="overflow-x-clip">
+        <div className="mx-auto max-w-5xl"><TrackPath key={tree.track.id} view={q.data} streak={streak} breed={breed} /></div>
       </div>
     </div>
   );

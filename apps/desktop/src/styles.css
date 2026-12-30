@@ -506,14 +506,14 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 }
 
 /* ---- Trilha em caminho, "Pegadas" (ui/TrackPath.tsx): bolinhas do cartão-resposta e o Otto andando entre elas ---- */
-.sq-trilha { position: relative; overflow-x: clip; }
+.sq-trilha { position: relative; }
 .sq-pegadas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sq-pegadas circle { fill: var(--color-ink-600); transition: opacity 200ms; }
 .sq-pegadas use { fill: var(--color-brand-500); transition: opacity 200ms; }
 .sq-pegadas defs circle { fill: inherit; }
 .sq-pegadas [data-pisada='false'] > use, .sq-pegadas [data-pisada='true'] > circle { opacity: 0; }
 /* A faixa da unidade fica na frente do caminho: o Otto passa por trás dela. */
-.sq-faixa { position: absolute; z-index: 4; inset-inline: 0; display: flex; align-items: center; gap: 14px; padding-inline: 16px; background: var(--color-ink-850); border-block: 1px solid var(--color-ink-700); }
+.sq-faixa { position: absolute; z-index: 4; inset-inline: -50vw; display: flex; align-items: center; gap: 14px; padding-inline: calc(50vw + 16px); background: var(--color-ink-850); border-block: 1px solid var(--color-ink-700); }
 .sq-faixa-acao { flex: none; display: inline-flex; min-height: 44px; align-items: center; font: 600 16px var(--font-titulo); color: var(--color-brand-400); }
 .sq-faixa-acao:hover { text-decoration: underline; text-underline-offset: 4px; }
 .sq-passo { position: absolute; z-index: 2; }
@@ -531,6 +531,9 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 .sq-passo[data-lado='meio'] .sq-passo-botao { display: flex; margin-inline: auto; }
 .sq-passo .sq-bola { width: 54px; height: 54px; border-width: 3px; background: var(--color-ink-900); font-size: 23px; font-weight: 800; }
 .sq-passo .sq-bola > svg:last-child { inset: -5px; width: 58px; height: 58px; }
+/* Espadas e cadeado: o desenho do risco (path da .sq-bola) não vale para eles. */
+.sq-passo .sq-bola > .lucide { position: static; width: 24px; height: 24px; }
+.sq-passo .sq-bola > .lucide path { visibility: visible; stroke: currentColor; stroke-width: 2; stroke-dasharray: none; }
 .sq-passo[data-situacao='locked'] .sq-bola { border: 2.5px dashed var(--color-ink-500); color: var(--color-ink-400); }
 .sq-passo[data-desafio] .sq-bola { width: 60px; height: 60px; border-radius: 16px; }
 .sq-passo[data-desafio] .sq-bola > svg:last-child { width: 64px; height: 64px; }
@@ -558,5 +561,5 @@ h1, h2, h3 { font-family: var(--font-titulo); }
 @keyframes sq-anda-perna { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
 @keyframes sq-anda-corpo { to { transform: translateY(-2.5px); } }
 @keyframes sq-anda-rabo { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
-@media (min-width: 640px) { .sq-faixa { padding-inline: 40px; } }
+@media (min-width: 640px) { .sq-faixa { padding-inline: calc(50vw + 40px); } }
 @media (prefers-reduced-motion: reduce) { .sq-otto-fala, .sq-passo-botao, .sq-passo[data-pintando] path, .sq-treme { animation: none !important; } }

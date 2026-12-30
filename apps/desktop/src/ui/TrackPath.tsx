@@ -130,6 +130,14 @@ function phraseFor(target: string, units: TrackView['units'], view: TrackView): 
   return l?.kind === 'boss' ? t('Respira. A questão não morde. Eu talvez.') : undefined;
 }
 
+/** Fala sorteada para o meio da trilha: a de quem terminou fica para o fim. */
+function midwayPhrase() {
+  const end = t('Você terminou! Eu nunca duvidei. Quase nunca.');
+  let p = randomCatPhrase();
+  while (p === end) p = randomCatPhrase(end);
+  return p;
+}
+
 /** Um trecho do caminho: pontinhos no que falta, patinhas no que já foi. */
 function Footprints({ edge, on }: { edge: PathEdge; on: boolean }) {
   return (
@@ -157,7 +165,7 @@ function Step({ n, width, wide, lesson, index, status, best, current, waiting, h
   const boss = lesson.kind === 'boss';
   const tried = status === 'available' && best > 0;
   const details = [
-    t(KIND_LABEL[lesson.kind]), t('{n} min', { n: lesson.estMinutes }),
+    lesson.title !== KIND_LABEL[lesson.kind] && t(KIND_LABEL[lesson.kind]), t('{n} min', { n: lesson.estMinutes }),
     status === 'completed' && best > 0 && t('melhor resultado {pct}%', { pct: pct(best) }),
     held && t('refaça pra abrir o desafio'),
     tried && t('você tirou {pct}%, precisa de {min}%', { pct: pct(best), min: pct(boss ? BOSS_PASS_SCORE : PASS_SCORE) }),
@@ -188,7 +196,7 @@ function Step({ n, width, wide, lesson, index, status, best, current, waiting, h
         <Link to={`/licao/${lesson.id}`} className="sq-passo-alvo" aria-label={`${lesson.title}. ${status === 'completed' ? t('Feita') : ''} ${details}`}>{marker}{text}</Link>
       )}
       {current && (
-        <Button className="sq-passo-botao" style={waiting ? { visibility: 'hidden' } : undefined} onClick={() => nav(`/licao/${lesson.id}`)}>
+        <Button size="lg" className="sq-passo-botao" style={waiting ? { visibility: 'hidden' } : undefined} onClick={() => nav(`/licao/${lesson.id}`)}>
           {status === 'completed' || tried ? t('Refazer') : boss ? t('Enfrentar') : t('Começar')}
         </Button>
       )}
@@ -296,7 +304,7 @@ function Walker({ nodes, order, edges, spot, target, width, wide, root, streak, 
 
   const move = poke.move;
   // Uma fala por parada.
-  const general = useMemo(() => phrase ?? randomCatPhrase(), [phrase, spot]);
+  const general = useMemo(() => phrase ?? midwayPhrase(), [phrase, spot]);
   const said = walking || spot !== target ? null : poke.line?.text ?? (poke.awake ? null : general);
   const left = wide ? at.x > width * 0.6 : at.side === 1;
   const room = wide ? 210 : width - (left ? width - at.x : at.x) - size / 2 - 30;

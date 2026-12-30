@@ -106,6 +106,14 @@ for (const [name, viewport, mode] of [
     await expect(step(page, 'Velocidade média')).toHaveCount(0);
     await page.waitForTimeout(700);
     await shot('4-meio');
+    // Longe do Otto aparece o botão que volta para ele.
+    await page.locator('main').evaluate((m) => m.scrollTo({ top: m.scrollHeight }));
+    if (viewport.width < 700) {
+      await page.waitForTimeout(400);
+      await shot('4b-longe');
+      await page.getByRole('button', { name: 'Voltar pro Otto' }).click();
+      await expect(page.locator('.sq-otto > button')).toBeInViewport({ ratio: 1 });
+    }
     await page.getByRole('button', { name: 'Abrir Velocidade' }).click();
     await expect(step(page, 'Velocidade média')).toBeVisible();
     await page.getByRole('button', { name: 'Fechar Velocidade' }).click();
@@ -114,6 +122,7 @@ for (const [name, viewport, mode] of [
     // Desafio, e depois a caixa no fim.
     await finish(page, [['for-1', 1], ['for-2', 1], ['for-3', 1]]);
     await sitsOn(page, 'Desafio da unidade');
+    await expect(page.locator('.sq-passo[data-desafio] .lucide path').first()).toBeVisible();
     await page.waitForTimeout(700);
     await shot('5-desafio');
     await finish(page, [['for-4', 1]]);
