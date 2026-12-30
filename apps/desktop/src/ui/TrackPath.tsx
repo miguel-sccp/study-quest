@@ -201,7 +201,7 @@ function Finish({ n, width, wide, done }: { n: PathNode; width: number; wide: bo
   return (
     <>
       <svg viewBox="0 0 120 120" width="112" height="112" className="pointer-events-none absolute z-[1]" style={{ left: n.x - 56, top: n.y - 104 }} aria-hidden="true"><CatBox /></svg>
-      <div className={cx('absolute', wide ? 'text-center' : n.side && 'text-right')} style={wide ? { left: n.x - 150, width: 300, top: n.y + 12 } : { top: n.y - 40, width: width - 170, left: n.side ? 16 : 154 }}>
+      <div className={cx('absolute', wide ? 'text-center' : n.side === 1 && 'text-right')} style={wide ? { left: n.x - 150, width: 300, top: n.y + 12 } : { top: n.y - 40, width: width - 170, left: n.side ? 16 : 154 }}>
         <div className="font-titulo text-[18px] font-bold leading-tight">{done ? t('Trilha completa') : t('Fim da trilha')}</div>
         <div className="mt-0.5 text-[14px] text-ink-400">{done ? t('O Otto ficou com a caixa.') : t('O Otto quer essa caixa.')}</div>
       </div>
