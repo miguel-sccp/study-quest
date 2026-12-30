@@ -1619,7 +1619,7 @@
  "Tempo disponível": "Available time",
  "Tempo necessário": "Time needed",
  "Tempo por lição hoje": "Time per lesson today",
- "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "I'm 18 or older, or my parent/guardian has authorized it. I understand my account stores my name, my email and a copy of my progress, so it shows up on any device.",
+ "Li e aceito os Termos de Uso. Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "I have read and accept the Terms of Use. I'm 18 or older, or my parent/guardian has authorized it. I understand my account stores my name, my email and a copy of my progress, so it shows up on any device.",
  "Tenho um código": "I have a code",
  "Tenho uma prova": "I have an exam",
  "Tentar de novo": "Try again",
@@ -2083,5 +2083,6 @@
  "Voz do Otto feita com IA.": "Otto's voice is made with AI.",
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Heads-up: on the free plan, the app now shows an ad for its own Premium every 3 lessons. None of your data goes to other companies because of it.",
  "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "The AI sent an incomplete lesson. Wait a minute and try again.",
- "Ler a Política de Privacidade": "Read the Privacy Policy"
+ "Ler a Política de Privacidade": "Read the Privacy Policy",
+ "Ler os Termos de Uso": "Read the Terms of Use"
 }
