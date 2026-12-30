@@ -60,9 +60,9 @@ export function layoutPath(units: ({ id: string; boss: boolean }[] | null)[], wi
         x: wide ? 42 + ((side ? 2 - k : k) + 0.5) * column(width) : side ? width - 52 : 52,
       }));
       // A etapa da vez tem o botão embaixo e precisa de mais espaço.
-      y += (wide ? 226 : 168) + (line.some((s) => s.id === current) ? (wide ? 40 : 72) : 0);
+      y += (wide ? 258 : 168) + (line.some((s) => s.id === current) ? (wide ? 40 : 72) : 0);
     }
-    y -= wide ? 60 : 50;
+    y -= wide ? 88 : 50;
   });
   y += 150;
   const side = (row % 2) as 0 | 1;

@@ -179,7 +179,7 @@ function Step({ n, width, wide, lesson, index, status, best, current, waiting, h
   );
   const text = (
     <span className="sq-passo-texto">
-      <span className="line-clamp-2 font-titulo text-[18px] font-bold leading-[1.15]"><MathText>{lesson.title}</MathText></span>
+      <span className={cx('font-titulo text-[18px] font-bold leading-[1.15]', wide ? 'line-clamp-2' : 'line-clamp-3')}><MathText>{lesson.title}</MathText></span>
       <span className="mt-1 block text-[14px] leading-[1.35] text-ink-400" role={why ? 'status' : undefined}>
         {why && !boss ? t('Conclua a etapa anterior com pelo menos {pct}% de acertos para desbloquear esta.', { pct: pct(PASS_SCORE) }) : details}
       </span>
