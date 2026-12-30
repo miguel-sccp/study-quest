@@ -38,6 +38,16 @@ export function xpForAnswer(i: AnswerXpInput): { amount: number; reason: XpReaso
   return out;
 }
 
+/**
+ * Meta de XP do dia, mostrada no anel do Início. Não existe uma meta de XP própria: ela sai da
+ * meta de minutos do aluno (30 min → 100 XP, um ritmo de estudo com lição e exercícios) e fica
+ * entre 50 e 300 XP, arredondada de 10 em 10.
+ */
+export function dailyXpGoal(dailyGoalMinutes: number): number {
+  const raw = Math.round(((dailyGoalMinutes || 30) * 10) / 3 / 10) * 10;
+  return Math.max(50, Math.min(300, raw));
+}
+
 /** Total XP needed to reach `level` (level 1 starts at 0). */
 export function xpForLevel(level: number): number {
   return 50 * (level - 1) * level;

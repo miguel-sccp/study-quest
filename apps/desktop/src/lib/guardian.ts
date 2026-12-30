@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError } from './cloud';
+import { t } from './i18n';
 
 /**
  * Autorização do responsável (LGPD, art. 14, §1º): conta de quem tem menos de 12 anos só é usada depois que
@@ -18,9 +19,9 @@ export const guardianBlocks = (s: GuardianStatus | null | undefined): boolean =>
 
 export function guardianEmailError(email: string, ownEmail?: string | null): string | null {
   const e = email.trim().toLowerCase();
-  if (!e) return 'Escreva o e-mail de um dos seus pais ou responsável.';
-  if (e.length < 6 || e.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return 'Confira o e-mail: falta alguma parte.';
-  if (ownEmail && e === ownEmail.trim().toLowerCase()) return 'Esse é o e-mail da sua conta. Use o e-mail de um dos seus pais ou responsável.';
+  if (!e) return t('Escreva o e-mail de um dos seus pais ou responsável.');
+  if (e.length < 6 || e.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return t('Confira o e-mail: falta alguma parte.');
+  if (ownEmail && e === ownEmail.trim().toLowerCase()) return t('Esse é o e-mail da sua conta. Use o e-mail de um dos seus pais ou responsável.');
   return null;
 }
 
@@ -60,7 +61,7 @@ export function useRefreshGuardian() {
 export async function setUnder12(under12: boolean): Promise<void> {
   const { error } = await cloud().rpc('set_under_12', { p_under_12: under12 });
   if (error) {
-    if (/role_required/.test(error.message)) throw new Error('Escolha primeiro como você vai usar o Study Quest.');
+    if (/role_required/.test(error.message)) throw new Error(t('Escolha primeiro como você vai usar o Study Quest.'));
     throw cloudError(error);
   }
 }
@@ -71,5 +72,5 @@ export async function sendGuardianEmail(email: string): Promise<void> {
   if (!error) return;
   const ctx = (error as { context?: Response }).context;
   const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) as { message?: string } | null : null;
-  throw new Error(body?.message ?? 'Não conseguimos mandar o e-mail agora. Confira a internet e tente de novo.');
+  throw new Error(body?.message ?? t('Não conseguimos mandar o e-mail agora. Confira a internet e tente de novo.'));
 }

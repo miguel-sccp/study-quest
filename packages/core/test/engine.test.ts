@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeLessonStatuses, computeStreak, computeFireStreak, initialConceptState, levelFromXp, reachedTarget, retrievability,
+  computeLessonStatuses, computeStreak, computeFireStreak, initialConceptState, dailyXpGoal, levelFromXp, reachedTarget, retrievability,
   scheduleReview, updateMastery, xpForAnswer, type Lesson, type LessonProgress, type Unit,
 } from '../src';
 
@@ -99,8 +99,8 @@ describe('progression', () => {
     const s = computeLessonStatuses(units, new Map([done('a', 0.5)]), new Map());
     expect(s.get('b')).toBe('locked');
   });
-  it('boss requires mastery, next unit requires boss', () => {
-    const p = new Map([done('a', 0.9), done('b', 0.9)]);
+  it('boss requires mastery (or a great score), next unit requires boss', () => {
+    const p = new Map([done('a', 0.75), done('b', 0.75)]);
     const weak = new Map([['c1', { ...base(), mastery: 0.3 }]]);
     expect(computeLessonStatuses(units, p, weak).get('boss1')).toBe('locked');
     const strong = new Map([['c1', { ...base(), mastery: 0.7 }]]);
@@ -135,5 +135,15 @@ describe('ofensiva (foguinho)', () => {
   });
   it('sem estudo nenhum: zero', () => {
     expect(computeFireStreak(new Set(), '2026-03-02').count).toBe(0);
+  });
+});
+
+describe('meta de XP do dia', () => {
+  it('sai da meta de minutos e fica entre 50 e 300', () => {
+    expect(dailyXpGoal(30)).toBe(100);
+    expect(dailyXpGoal(60)).toBe(200);
+    expect(dailyXpGoal(10)).toBe(50);
+    expect(dailyXpGoal(240)).toBe(300);
+    expect(dailyXpGoal(0)).toBe(100);
   });
 });

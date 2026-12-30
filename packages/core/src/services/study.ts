@@ -11,6 +11,7 @@ import type {
   XpEvent,
   XpReason,
 } from '../domain/types';
+import { isReliableQuestion } from '../ai/generate';
 import { grade } from '../engine/grading';
 import { initialConceptState, MASTERY_TARGETS, reachedTarget, updateMastery } from '../engine/mastery';
 import { ACHIEVEMENTS, earnedAchievements, type AchievementDef, type AchievementStats } from '../engine/achievements';
@@ -18,7 +19,7 @@ import { computeLessonStatuses, PASS_SCORE, BOSS_PASS_SCORE, type UnitView } fro
 import { isDue, reviewPriority, scheduleReview } from '../engine/srs';
 import { computeFireStreak, computeStreak, levelFromXp, XP, xpForAnswer } from '../engine/xp';
 import type { Repo, TrackTree } from '../storage/repo';
-import { addDaysKey, localDayKey } from '../util/dates';
+import { addDaysKey, localDayKey, studiedDays } from '../util/dates';
 import { newId, nowIso } from '../util/id';
 
 export interface AnswerOutcome {
@@ -181,7 +182,7 @@ export class StudyService {
       if (now - Date.parse(v.last.at) >= mistakeDelayDays(v.wrongs) * 86_400_000) dueIds.push(id);
       else waiting++;
     }
-    const questions = (await this.repo.getQuestions(dueIds.slice(0, opts.limit ?? 12))).filter((q) => q.type !== 'essay');
+    const questions = (await this.repo.getQuestions(dueIds.slice(0, opts.limit ?? 12))).filter((q) => q.type !== 'essay' && isReliableQuestion(q));
     return { questions, due: dueIds.length, waiting };
   }
 
@@ -200,7 +201,7 @@ export class StudyService {
       [...dueIds],
     );
     const pool = (await this.repo.getQuestionsForUnits(units.map((u) => u.unit_id))).filter(
-      (q) => q.type !== 'essay' && q.conceptIds.some((c) => dueIds.has(c)),
+      (q) => q.type !== 'essay' && isReliableQuestion(q) && q.conceptIds.some((c) => dueIds.has(c)),
     );
     const attempts = await this.repo.getAttemptsForQuestions(pool.map((q) => q.id));
     const lastSeen = new Map<string, string>();
@@ -237,7 +238,7 @@ export class StudyService {
     }
     const goalDays = new Set([...minutesByDay].filter(([, m]) => m >= dailyGoalMinutes).map(([d]) => d));
     const streak = computeStreak(goalDays, today, new Set(restWeekdays));
-    const studyDays = new Set([...minutesByDay].filter(([, m]) => m >= 1).map(([d]) => d));
+    const studyDays = studiedDays(minutesByDay);
     const fire = computeFireStreak(studyDays, today, new Set(restWeekdays));
     const monthPrefix = today.slice(0, 7);
     const minutesMonth = Math.round([...minutesByDay].filter(([d]) => d.startsWith(monthPrefix)).reduce((a, [, m]) => a + m, 0));

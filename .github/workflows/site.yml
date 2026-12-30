@@ -1,8 +1,9 @@
 name: Site
 
-# Publica o site (página de venda + o app rodando no navegador em /app/) no GitHub Pages do
-# repositório público miguel-sccp/study-quest-releases, branch gh-pages.
-# Endereço: https://miguel-sccp.github.io/study-quest-releases/
+# Publica o site (página de venda + o app rodando no navegador em /app/) na hospedagem da Hostinger,
+# por FTP. Endereço: https://studyquestapp.com.br/
+# O endereço antigo (miguel-sccp.github.io/study-quest-releases) vira só um aviso que manda pro novo,
+# menos o /app/, que continua lá por um tempo para quem precisa exportar o backup do navegador.
 on:
   push:
     branches: [main]
@@ -16,7 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Antes do site: os botões de baixar apontam para .../baixar/, então os arquivos têm que estar lá.
+  # Se já estiverem na versão certa, não envia nada.
+  instaladores:
+    uses: ./.github/workflows/instaladores.yml
+    secrets: inherit
+
   site:
+    needs: instaladores
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -32,29 +40,73 @@ jobs:
           node scripts/copy-assets.mjs
           # Mostrado em Configurações da versão web: quando e de qual código ela foi gerada.
           export VITE_WEB_BUILD="$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') · ${GITHUB_SHA::7}"
-          # base ./ : o app fica numa subpasta (/study-quest-releases/app/) e acha os próprios arquivos.
+          # base ./ : o app fica numa subpasta (/app/) e acha os próprios arquivos.
           pnpm exec vite build --base=./ --outDir ../../site-out/app --emptyOutDir
       - name: Montar o site
         run: |
           cp apps/site/index.html site-out/index.html
-          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé) e a de autorização do responsável.
-          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/responsavel.html apps/site/legal.css site-out/
+          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé) e a de autorização do responsável (link do e-mail aos pais).
+          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/responsavel.html apps/site/legal.css apps/site/404.html site-out/
           cp apps/desktop/public/icon.svg site-out/icon.svg
+          # Pro Google e pra prévia do link no WhatsApp/Instagram.
+          cp apps/site/robots.txt apps/site/sitemap.xml apps/site/og-image.png site-out/
+          # Página de links da bio (Instagram/TikTok): .../links/
+          mkdir -p site-out/links
+          cp apps/site/links/index.html site-out/links/index.html
+          # Telinha de confirmar o download (os instaladores vão pelo instaladores.yml, em baixar/).
+          cp apps/site/baixar.js site-out/
           touch site-out/.nojekyll
           ls -la site-out site-out/app | head -40
-      - name: Publicar no GitHub Pages
+      - name: Publicar na Hostinger (FTP)
+        # Precisa dos segredos FTP_HOST, FTP_USER e FTP_PASSWORD (e FTP_DIR, se a pasta não for public_html).
+        # O certificado do FTP da Hostinger tem outro nome: FTP_CERT_NOME (nome dele) ou FTP_CERT_SHA1 (digital).
+        # Eles são colocados à mão em Settings → Secrets → Actions, nunca no código nem no chat.
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+          FTP_CERT_NOME: ${{ secrets.FTP_CERT_NOME }}
+          FTP_CERT_SHA1: ${{ secrets.FTP_CERT_SHA1 }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::warning::Segredos do FTP não configurados: o site não foi enviado pra Hostinger."
+            exit 0
+          fi
+          sudo apt-get install -y -qq lftp >/dev/null
+          bash scripts/enviar-ftp.sh
+      - name: Montar o aviso do endereço antigo
+        run: |
+          # Toda página do endereço antigo manda pro mesmo caminho no novo, guardando o #planos e afins.
+          mkdir -p old-out
+          cp -r site-out/app old-out/app
+          # Cada página aponta (canonical) pra mesma página no novo, pro Google levar o que já conhece.
+          for f in index.html 404.html privacidade.html cookies.html dados-dos-alunos.html links/index.html; do
+            case "$f" in
+              index.html|404.html) dest="https://studyquestapp.com.br/" ;;
+              links/index.html) dest="https://studyquestapp.com.br/links/" ;;
+              *) dest="https://studyquestapp.com.br/$f" ;;
+            esac
+            mkdir -p "old-out/$(dirname "$f")"
+            printf '%s\n' "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><title>O Study Quest mudou de endereço</title><link rel=\"canonical\" href=\"$dest\"><script>var p=location.pathname.replace(/^\/study-quest-releases/,\"\");location.replace(\"https://studyquestapp.com.br\"+p+location.search+location.hash);</script><noscript><meta http-equiv=\"refresh\" content=\"0; url=$dest\"></noscript><p>O Study Quest agora fica em <a href=\"$dest\">studyquestapp.com.br</a>.</p></html>" > "old-out/$f"
+          done
+          # O app antigo continua abrindo (dados locais ficam por endereço), só avisa o Google do endereço novo.
+          sed -i 's#</head>#<link rel="canonical" href="https://studyquestapp.com.br/app/"></head>#' old-out/app/index.html
+          grep -q 'rel="canonical"' old-out/app/index.html || echo "::warning::Não achei </head> no app antigo pra pôr o canonical."
+          touch old-out/.nojekyll
+      - name: Publicar o aviso no endereço antigo (GitHub Pages)
         env:
           RAW_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           token=$(printf '%s' "$RAW_TOKEN" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r\n\t ')
           if [ -z "$token" ]; then echo "::error::Segredo RELEASES_TOKEN vazio"; exit 1; fi
           echo "::add-mask::$token"
-          cd site-out
+          cd old-out
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Site ${GITHUB_SHA::7}"
+          git commit -q -m "Aviso do endereço antigo ${GITHUB_SHA::7}"
           git push -f "https://git:${token}@github.com/miguel-sccp/study-quest-releases.git" gh-pages
           # Liga o GitHub Pages na primeira vez (só funciona se o token tiver permissão "Pages";
           # senão, ligue à mão: Settings → Pages → Branch gh-pages).

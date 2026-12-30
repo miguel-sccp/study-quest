@@ -90,10 +90,10 @@ export function reachedTarget(state: ConceptState, target: MasteryTarget): boole
   return state.mastery >= MASTERY_TARGETS[target] && state.distinctCorrect >= minDistinct;
 }
 
-export function masteryLabel(m: number): 'novo' | 'aprendendo' | 'familiar' | 'proficiente' | 'dominado' {
+export function masteryLabel(m: number): 'novo' | 'aprendendo' | 'razoável' | 'bom' | 'dominado' {
   if (m >= MASTERY_TARGETS.mastery) return 'dominado';
-  if (m >= MASTERY_TARGETS.proficient) return 'proficiente';
-  if (m >= MASTERY_TARGETS.familiar) return 'familiar';
+  if (m >= MASTERY_TARGETS.proficient) return 'bom';
+  if (m >= MASTERY_TARGETS.familiar) return 'razoável';
   if (m > P_INIT + 0.02) return 'aprendendo';
   return 'novo';
 }

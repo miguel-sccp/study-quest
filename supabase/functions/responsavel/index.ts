@@ -14,7 +14,7 @@
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-const PAGE = Deno.env.get('SQ_GUARDIAN_URL') || 'https://miguel-sccp.github.io/study-quest-releases/responsavel.html';
+const PAGE = Deno.env.get('SQ_GUARDIAN_URL') || 'https://studyquestapp.com.br/responsavel.html';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

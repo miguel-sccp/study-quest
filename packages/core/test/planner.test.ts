@@ -42,6 +42,15 @@ describe('study planner', () => {
     expect(lastLearn < mock.date).toBe(true);
   });
 
+  it('plano de 2 semanas tem 2 semanas, em qualquer dia que comece', () => {
+    for (let d = 0; d < 7; d++) {
+      const startDate = addDaysKey('2026-03-02', d);
+      const p = buildStudyPlan(units(8), cfg({ startDate, endDate: addDaysKey(startDate, 13) }));
+      expect(p.weeks.map((w) => w.weekStart), startDate).toEqual([startDate, addDaysKey(startDate, 7)]);
+      expect(p.weeks.reduce((n, w) => n + w.plannedMinutes, 0)).toBe(p.days.reduce((n, x) => n + x.plannedMinutes, 0));
+    }
+  });
+
   it('respects pedagogical order (a unit is learned after its prerequisites)', () => {
     const us = units(3);
     us[0]!.prerequisiteIds = ['u3'];

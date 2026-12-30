@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 export function cx(...xs: (string | false | null | undefined)[]) {
   return xs.filter(Boolean).join(' ');
@@ -20,10 +21,10 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold transition-[background,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45',
-        size === 'sm' && 'h-8 px-3.5 text-[13px] max-md:h-9',
-        size === 'md' && 'h-10 px-4 text-sm',
-        size === 'lg' && 'h-12 px-6 text-base',
+        'inline-flex select-none items-center justify-center gap-2 rounded-[10px] font-titulo font-bold transition-[background,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-45',
+        size === 'sm' && 'h-8 px-3.5 text-[14px] max-md:h-9',
+        size === 'md' && 'h-10 px-4 text-[15px]',
+        size === 'lg' && 'h-[52px] px-6 text-[18px]',
         VARIANTS[variant],
         className,
       )}
@@ -36,7 +37,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx('rounded-2xl bg-ink-850 p-5', className)}>
+    <div {...rest} className={cx('rounded-lg border border-ink-700 bg-folha p-5', className)}>
       {children}
     </div>
   );
@@ -45,7 +46,7 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cx('mb-3 flex items-center justify-between gap-3', className)}>
-      <h2 className="text-[17px] font-semibold tracking-tight text-ink-100">{children}</h2>
+      <h2 className="text-[22px] font-bold tracking-[-0.01em] text-ink-100">{children}</h2>
       {action}
     </div>
   );
@@ -86,6 +87,9 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', t, className)}>{children}</span>;
 }
 
+/** Tem janela aberta por cima? A de ferramentas fica montada e escondida (`hidden`), e essa não conta. */
+export const dialogOpen = () => Array.from(document.querySelectorAll<HTMLElement>('[role=dialog]')).some((d) => !d.hidden);
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     if (!open) return;
@@ -99,8 +103,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       {/* No celular abre como "folha" que sobe de baixo (igual app); no computador, no meio da tela. */}
       <div role="dialog" aria-modal="true" className={cx('animate-pop flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-ink-700 bg-ink-900 pb-[env(safe-area-inset-bottom)] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] sm:max-h-[90dvh] sm:rounded-2xl sm:pb-0', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
-          <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
-          <button aria-label="Fechar" onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
+          <h3 className="text-[21px] font-bold tracking-[-0.01em]">{title}</h3>
+          <button aria-label={t('Fechar')} onClick={onClose} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-4" /></button>
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 px-5 pb-5 pt-3">{footer}</div>}
@@ -145,10 +149,10 @@ export function Field({ label, hint, children, className, group }: { label: Reac
 
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl bg-ink-850 px-6 py-14 text-center">
+    <div className="flex flex-col items-center rounded-lg border border-dashed border-ink-600 px-6 py-12 text-center">
       {icon && <div className="mb-3 text-ink-400">{icon}</div>}
-      <h3 className="text-lg font-semibold tracking-tight text-ink-100">{title}</h3>
-      {children && <div className="mt-1 max-w-md text-sm text-ink-400">{children}</div>}
+      <h3 className="text-[24px] font-bold leading-tight tracking-[-0.01em] text-ink-100">{title}</h3>
+      {children && <div className="mt-1.5 max-w-md text-[15px] text-ink-400">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -157,7 +161,7 @@ export function Empty({ icon, title, children, action }: { icon?: ReactNode; tit
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-sm text-ink-400">
-      <Loader2 className="size-4 animate-spin" /> {label ?? 'Carregando…'}
+      <Loader2 className="size-4 animate-spin" /> {label ?? t('Carregando…')}
     </div>
   );
 }
@@ -180,9 +184,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:top-5" aria-live="polite">
+      {/* Abaixo da barra do topo, e sem segurar o toque: o aviso não cobre os botões da lição. */}
+      <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.25rem)] z-[60] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={cx('animate-fade-up pointer-events-auto rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
+          <div key={t.id} className={cx('animate-fade-up rounded-xl border bg-ink-900 px-4 py-3 text-sm font-medium shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]',
             t.tone === 'danger' ? 'border-danger-500/30 text-danger-400' : t.tone === 'xp' ? 'border-xp-500/30 text-xp-400' : t.tone === 'info' ? 'border-info-400/30 text-info-400' : 'border-brand-500/30 text-brand-300')}>
             {t.text}
           </div>

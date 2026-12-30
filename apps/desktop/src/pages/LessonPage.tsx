@@ -1,17 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
+import { MathText } from '../ui/MathText';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Zap, TrendingUp, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
-import { BOSS_PASS_SCORE, PASS_SCORE, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
+import { Award, Calculator as CalcIcon, Check, ChevronLeft, ChevronRight, Crown, Languages, Swords, X, Lock, Square, SquareTerminal, Volume2 } from 'lucide-react';
+import { alsoCorrect, BOSS_PASS_SCORE, BOSS_READY_SCORE, PASS_SCORE, reliableQuestions, withoutStockOpening, withSelfCheck, type Lesson, type LessonProgressStatus, type LessonSection, type Question, type TrackView, type Unit } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
 import { useProfile } from '../lib/settings';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { formulaLooksLikeCode, symbolTex } from '../lib/formulaDisplay';
 import { InlineMd, Markdown } from '../ui/Markdown';
-import { Badge, Button, Card, Spinner, cx, useToast } from '../ui/kit';
+import { Button, Card, Spinner, cx, useToast } from '../ui/kit';
 import { sectionText, speechSupported, useSpeaker } from '../lib/speech';
 import { openPremiumSite, usePlan } from '../lib/premium';
 import { GenerateLessonButton, PrepareTopicLesson } from '../ui/GenerateContent';
@@ -24,7 +27,12 @@ import { useSecureScreen } from '../lib/secureScreen';
 import type { QuickCheck as QuickCheckData, ReportTarget } from '../lib/questionReport';
 import { NoCopy } from '../ui/NoCopy';
 import { ReportQuestionButton } from '../ui/ReportQuestion';
+import { clearResume, loadResume, saveResume } from '../lib/lessonResume';
 import { VideoLessonButton } from '../ui/VideoLessons';
+import { Bubble } from '../ui/questions';
+import { PeekCorner, PeekScene, type CatMood } from '../ui/PeekCat';
+import { useCatBreed } from '../ui/CatBreedPicker';
+import { t, tk, tn } from '../lib/i18n';
 
 const TOOL_ICON: Record<ToolId, typeof SquareTerminal> = { terminal: SquareTerminal, tabuleiro: Crown, tradutor: Languages, calculadora: CalcIcon };
 
@@ -39,14 +47,14 @@ function ListenButton({ text, stopKey }: { text: string; stopKey: string }) {
   if (!speechSupported) return null;
   if (!premium) {
     return (
-      <button onClick={() => void openPremiumSite()} title="Ouvir a lição (Premium)" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-400 hover:bg-ink-800">
-        <Lock className="size-3.5" /> Ouvir
+      <button onClick={() => void openPremiumSite()} title={t('Ouvir a lição (Premium)')} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-400 hover:bg-ink-800">
+        <Lock className="size-3.5" /> {t('Ouvir')}
       </button>
     );
   }
   return (
     <button onClick={() => speaker.toggle(text)} aria-pressed={speaker.speaking} className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', speaker.speaking ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
-      {speaker.speaking ? <Square className="size-3.5" /> : <Volume2 className="size-4" />} {speaker.speaking ? 'Parar' : 'Ouvir'}
+      {speaker.speaking ? <Square className="size-3.5" /> : <Volume2 className="size-4" />} {speaker.speaking ? t('Parar') : t('Ouvir')}
     </button>
   );
 }
@@ -62,15 +70,16 @@ export function LessonPage() {
       if (!lesson) return null;
       const unit = (await repo.getUnit(lesson.unitId))!;
       const view = (await study.trackView(unit.trackId))!;
-      const pool =
+      const pool = reliableQuestions(
         lesson.kind === 'boss'
           ? (await repo.getQuestionsForUnits([unit.id])).filter((x) => x.type !== 'essay')
-          : await repo.getQuestionsForLesson(lesson.id);
+          : withSelfCheck(await repo.getQuestionsForLesson(lesson.id)),
+      );
       return { lesson, unit, view, pool, status: view.statuses.get(lesson.id) ?? ('locked' as const) };
     },
   });
   if (q.isLoading) return <div className="p-8"><Spinner /></div>;
-  if (!q.data) return <div className="p-8 text-ink-400">Lição não encontrada.</div>;
+  if (!q.data) return <div className="p-8 text-ink-400">{t('Lição não encontrada.')}</div>;
   return <LessonFlow key={id} data={q.data} planId={params.get('plan')} planItem={params.get('item')} />;
 }
 
@@ -91,7 +100,10 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   const nav = useNavigate();
   const toast = useToast();
   const boss = lesson.kind === 'boss';
-  const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>('read');
+  // Saiu ou recarregou no meio: volta para o passo ou a questão em que parou.
+  const [resume] = useState(() => (status === 'locked' ? null : loadResume(lesson.id)));
+  const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>(resume?.phase === 'quiz' && resume.quiz && pool.length ? 'quiz' : 'read');
+  const [again, setAgain] = useState(false);
   const [result, setResult] = useState<(QuizResult & { passed: boolean; bonus: number }) | null>(null);
   const timer = useStudyTimer(unit.trackId, lesson.id, status !== 'locked');
   const concepts = useMemo(() => view.concepts, [view]);
@@ -101,6 +113,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
   useSecureScreen(!!classTracks.data?.has(unit.trackId));
 
   async function finish(r: QuizResult | null) {
+    clearResume(lesson.id);
     const score = r ? r.score : 1;
     const out = r ? await study.completeLesson(lesson, score) : await study.completeReading(lesson).then((x) => ({ passed: true, xpGained: x.xpGained }));
     if (out.passed && planId && planItem) {
@@ -108,7 +121,7 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       if (planItem.includes('#')) await repo.markPlanItemDone(planId, planItem);
     }
     const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
-    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
+    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> {t('Meta diária cumprida! +{xp} XP', { xp: goalXp })}</span>, 'xp');
     setResult({ ...(r ?? { score: 1, answered: 0, correct: 0, xp: 0, newlyProficient: 0, wrongQuestionIds: [] }), passed: out.passed, bonus: out.xpGained + goalXp });
     setPhase('done');
     await checkAchievements();
@@ -119,11 +132,11 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
     return (
       <Shell onExit={exit} title={lesson.title}>
         <Card className="mx-auto mt-16 max-w-lg text-center">
-          <h2 className="text-lg font-semibold">Etapa bloqueada</h2>
+          <h2 className="text-lg font-semibold">{t('Etapa bloqueada')}</h2>
           <p className="mt-2 text-sm text-ink-400">
-            {boss ? 'O desafio final abre quando você conclui as lições da unidade e demonstra domínio suficiente dos conceitos.' : `Conclua a etapa anterior com pelo menos ${Math.round(PASS_SCORE * 100)}% de acertos para desbloquear esta.`}
+            {boss ? t('O desafio abre quando você conclui as lições da unidade com média de {pct}% ou mais. Se ficou abaixo, refaça uma lição ou toque em Praticar unidade.', { pct: Math.round(BOSS_READY_SCORE * 100) }) : t('Conclua a etapa anterior com pelo menos {pct}% de acertos para desbloquear esta.', { pct: Math.round(PASS_SCORE * 100) })}
           </p>
-          <Button className="mt-5" onClick={exit}>Voltar para a trilha</Button>
+          <Button className="mt-5" onClick={exit}>{t('Voltar para a trilha')}</Button>
         </Card>
       </Shell>
     );
@@ -137,14 +150,17 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
         context={boss ? 'boss' : 'lesson'}
         sessionId={timer.sessionId.current}
         onFinish={finish}
-        header={<button aria-label="Sair" onClick={exit} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+        resume={again ? null : resume?.quiz}
+        onProgress={(quiz) => saveResume(lesson.id, { phase: 'quiz', quiz })}
+        header={<button aria-label={t('Sair')} onClick={exit} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+        tools={<ToolsDock titles={[view.tree.track.title, unit.title, lesson.title]} bodies={lesson.sections.map((s) => [s.body ?? '', s.formula ? `$${s.formula}$` : ''].join(' '))} lessonTitle={lesson.title} />}
       />
     );
 
   if (phase === 'done' && result)
     return (
       <Shell onExit={exit} title={lesson.title}>
-        <ResultCard boss={boss} result={result} onContinue={exit} onRetry={() => { setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
+        <ResultCard boss={boss} result={result} onContinue={exit} onRetry={() => { setAgain(true); setResult(null); setPhase(boss ? 'quiz' : 'read'); }} />
       </Shell>
     );
 
@@ -154,12 +170,12 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       <Shell onExit={exit} title={lesson.title} subtitle={`${view.tree.track.title} · ${unit.title}`}>
         <div className="mx-auto max-w-xl px-6 py-16 text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-boss-500/12 text-boss-400"><Swords className="size-8" /></span>
-          <h1 className="mt-6 text-[32px] font-bold tracking-tight">Desafio da unidade</h1>
+          <h1 className="mt-6 text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[42px]">{t('Desafio da unidade')}</h1>
           <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-ink-300">
-            Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {Math.round(BOSS_PASS_SCORE * 100)}% para vencer e liberar a próxima unidade.
+            {t('Questões misturadas de toda a unidade, sem dizer o assunto de cada uma. Acerte pelo menos {pct}% para vencer e liberar a próxima unidade.', { pct: Math.round(BOSS_PASS_SCORE * 100) })}
           </p>
-          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">Esta unidade ainda não tem questões. Gere exercícios com IA ou estude as lições.</p>}
-          {pool.length > 0 && <Button size="lg" variant="boss" className="mt-8" onClick={() => setPhase('quiz')}>Enfrentar o desafio</Button>}
+          {pool.length === 0 && <p className="mt-4 text-sm text-xp-400">{t('Esta unidade ainda não tem questões. Estude as lições primeiro.')}</p>}
+          {pool.length > 0 && <Button size="lg" variant="boss" className="mt-8" onClick={() => setPhase('quiz')}>{t('Enfrentar o desafio')}</Button>}
         </div>
       </Shell>
     );
@@ -171,6 +187,8 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
       subtitle={`${view.tree.track.title} · ${unit.title}`}
       onExit={exit}
       questions={pool.length ? Math.min(8, pool.length) : 0}
+      startAt={again ? 0 : (resume?.step ?? 0)}
+      onStep={(step) => saveResume(lesson.id, { phase: 'read', step })}
       onPractice={() => setPhase('quiz')}
       onFinishReading={() => finish(null)}
     />
@@ -179,11 +197,11 @@ function LessonFlow({ data, planId, planItem }: { data: Data; planId: string | n
 
 function Shell({ children, onExit, title, subtitle }: { children: React.ReactNode; onExit: () => void; title: string; subtitle?: string }) {
   return (
-    <div className="min-h-full">
+    <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-700 bg-ink-900/85 px-6 py-3 backdrop-blur-xl">
-        <button aria-label="Sair da lição" onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
+        <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{title}</div>
+          <div className="truncate text-sm font-semibold"><MathText>{title}</MathText></div>
           {subtitle && <div className="truncate text-xs text-ink-400">{subtitle}</div>}
         </div>
       </div>
@@ -193,14 +211,17 @@ function Shell({ children, onExit, title, subtitle }: { children: React.ReactNod
 }
 
 /** The lesson shown one step (section) at a time, with quick checks and step-by-step examples. */
-function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishReading }: {
-  lesson: Lesson; subtitle: string; onExit: () => void; questions: number; onPractice: () => void; onFinishReading: () => void;
+function StepReader({ lesson, subtitle, onExit, questions, startAt, onStep, onPractice, onFinishReading }: {
+  lesson: Lesson; subtitle: string; onExit: () => void; questions: number; startAt: number; onStep: (step: number) => void; onPractice: () => void; onFinishReading: () => void;
 }) {
-  const { repo } = useApp();
+  const { repo, study } = useApp();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   // Pergunta rápida reportada que a IA refez entra no lugar (e fica guardada na lição).
   const [sections, setSections] = useState(lesson.sections);
-  const steps = sections;
-  const [i, setI] = useState(0);
+  // Lições antigas começavam todas com "Objetivo da lição. Nesta lição você vai aprender…".
+  const steps = useMemo(() => sections.map(withoutStockOpening), [sections]);
+  const [i, setI] = useState(() => Math.min(startAt, Math.max(0, lesson.sections.length - 1)));
   async function replaceCheck(k: number, check: QuickCheckData) {
     const next = sections.map((x, j) => (j === k ? { ...x, check } : x));
     await repo.updateLessonContent({ ...lesson, sections: next });
@@ -220,6 +241,11 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
     [subtitle, lesson.title, steps],
   );
   const [tool, setTool] = useState<ToolId | null>(null);
+  // O gatinho espia na abertura e reage à pergunta rápida; nos passos de leitura ele não fica na frente do texto.
+  const [checked, setChecked] = useState<{ step: number; right: boolean } | null>(null);
+  const cat: { mood: CatMood; phrase?: string } | null = all || plain || tool ? null
+    : checked?.step === i ? { mood: checked.right ? 'feliz' : 'calmo' }
+    : i === 0 && (step?.body.length ?? 0) < 420 ? { mood: 'normal', phrase: t('Faz a lição que eu prometo não derrubar nada da mesa.') } : null;
   const lessonText = useMemo(() => steps.map(sectionText).join('\n').slice(0, 4000), [steps]);
 
   useEffect(() => {
@@ -232,38 +258,39 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
     return () => removeEventListener('keydown', h);
   }, [all, last]);
   useEffect(() => { document.querySelector('main')?.scrollTo({ top: 0 }); }, [i]);
+  useEffect(() => { if (!plain) onStep(i); }, [i, plain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 border-b border-ink-700 bg-ink-900/85 backdrop-blur-xl">
         <div className="flex items-center gap-4 px-6 py-3">
-          <button aria-label="Sair da lição" onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
+          <button aria-label={t('Sair da lição')} onClick={onExit} className="rounded-full p-1.5 text-ink-400 hover:bg-ink-800 hover:text-ink-100"><X className="size-5" /></button>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{lesson.title}</div>
+            <div className="truncate text-sm font-semibold"><MathText>{lesson.title}</MathText></div>
             <div className="truncate text-xs text-ink-400">{subtitle}</div>
           </div>
           {!toPrepare && steps.length > 0 && (
             <ListenButton stopKey={`${all}-${i}`} text={(all ? steps : step ? [step] : []).map(sectionText).join('. ')} />
           )}
-          {!toPrepare && tools.list.map((t) => {
-            const Icon = TOOL_ICON[t];
+          {!toPrepare && tools.list.map((tid) => {
+            const Icon = TOOL_ICON[tid];
             return (
-              <button key={t} onClick={() => setTool((x) => (x === t ? null : t))} aria-pressed={tool === t} title={TOOL_NAMES[t]}
-                className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', tool === t ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
-                <Icon className="size-4" /> <span className="hidden sm:inline">{TOOL_NAMES[t]}</span>
+              <button key={tid} onClick={() => setTool((x) => (x === tid ? null : tid))} aria-pressed={tool === tid} title={t(TOOL_NAMES[tid])}
+                className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-ink-800', tool === tid ? 'text-brand-500' : 'text-ink-300 hover:text-ink-100')}>
+                <Icon className="size-4" /> <span className="hidden first-letter:uppercase sm:inline-block">{t(TOOL_NAMES[tid])}</span>
               </button>
             );
           })}
           {steps.length > 1 && !plain && (
             <button onClick={() => setAll((x) => !x)} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-300 hover:bg-ink-800 hover:text-ink-100">
-              {all ? 'Ver em passos' : 'Ver lição inteira'}
+              {all ? t('Ver em passos') : t('Ver lição inteira')}
             </button>
           )}
         </div>
         {!all && steps.length > 1 && (
-          <div className="flex gap-1 px-6 pb-3" aria-label={`Passo ${i + 1} de ${total}`}>
+          <div className="flex gap-1 px-6 pb-3" aria-label={t('Passo {i} de {total}', { i: i + 1, total })}>
             {steps.map((_, k) => (
-              <button key={k} aria-label={`Ir para o passo ${k + 1}`} onClick={() => setI(k)} className="group h-3 flex-1 py-1">
+              <button key={k} aria-label={t('Ir para o passo {n}', { n: k + 1 })} onClick={() => setI(k)} className="group h-3 flex-1 py-1">
                 <span className={cx('block h-1 rounded-full transition-colors', k <= i ? 'bg-brand-500' : 'bg-ink-700 group-hover:bg-ink-600')} />
               </button>
             ))}
@@ -275,16 +302,20 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         {toPrepare && <PrepareTopicLesson lesson={lesson} />}
         {lesson.status === 'needs_content' && !toPrepare && (
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl bg-ink-850 px-5 py-4">
-            <span className="min-w-60 flex-1 text-[14px] text-ink-300">Esta lição mostra só o texto do seu material. Gere uma lição interativa com explicações, fórmulas, exemplos passo a passo e exercícios.</span>
+            <span className="min-w-60 flex-1 text-[14px] text-ink-300">{t('Esta lição mostra só o texto do seu material. Gere uma lição interativa com explicações, fórmulas, exemplos passo a passo e exercícios.')}</span>
             <GenerateLessonButton lessonId={lesson.id} />
           </div>
         )}
-        {steps.length === 0 && !toPrepare && <p className="text-ink-400">Esta lição ainda não tem conteúdo.</p>}
+        {steps.length === 0 && !toPrepare && <p className="text-ink-400">{t('Esta lição ainda não tem conteúdo.')}</p>}
+        {/* Aviso de IA: uma vez, no começo da lição (as questões não levam mais etiqueta). */}
+        {!plain && lesson.origin === 'ai' && steps.length > 0 && (all || i === 0) && (
+          <p className="mb-6 border-l-4 border-ink-600 pl-3 text-[14px] leading-snug text-ink-400">{t('Esta lição foi escrita por IA. Se algo parecer errado, confira no livro ou com o professor.')}</p>
+        )}
         {toPrepare ? null : all ? (
           <div className="space-y-14">{steps.map((s, k) => <StepView key={k} s={s} onReplaceCheck={(c) => replaceCheck(k, c)} />)}</div>
         ) : step ? (
           <div key={i} className="animate-fade-up">
-            <StepView s={step} onReplaceCheck={(c) => replaceCheck(i, c)} />
+            <StepView s={step} onReplaceCheck={(c) => replaceCheck(i, c)} onChecked={(right) => setChecked(right === null ? null : { step: i, right })} />
           </div>
         ) : null}
         {!toPrepare && tool === 'terminal' && tools.codeLang && <CodeTerminal initialLang={tools.codeLang} lessonTitle={lesson.title} lessonText={lessonText} onClose={() => setTool(null)} />}
@@ -293,11 +324,11 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
         {!toPrepare && tool === 'calculadora' && <Calculator onClose={() => setTool(null)} />}
         {!toPrepare && !tool && last && tools.list.length > 0 && (
           <div className="mt-12 space-y-2">
-            {tools.list.map((t) => {
-              const Icon = TOOL_ICON[t];
+            {tools.list.map((tid) => {
+              const Icon = TOOL_ICON[tid];
               return (
-                <button key={t} onClick={() => setTool(t)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-600 px-5 py-4 text-left text-[15px] text-ink-300 hover:border-brand-500 hover:text-ink-100">
-                  <Icon className="size-5 text-brand-400" /> {TOOL_PITCH[t]}
+                <button key={tid} onClick={() => setTool(tid)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-600 px-5 py-4 text-left text-[15px] text-ink-300 hover:border-brand-500 hover:text-ink-100">
+                  <Icon className="size-5 text-brand-400" /> {t(TOOL_PITCH[tid])}
                 </button>
               );
             })}
@@ -308,19 +339,20 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
       </div>
 
       {!toPrepare && <div className="fixed inset-x-0 bottom-0 border-t border-ink-700 bg-ink-900/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:px-6 sm:py-4">
+        {cat && <PeekCorner key={`${i}-${cat.mood}`} streak={streak} breed={breed} mood={cat.mood} phrase={cat.phrase} />}
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           {!all && i > 0 ? (
-            <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> Voltar</Button>
+            <Button variant="secondary" size="lg" onClick={() => setI(i - 1)}><ChevronLeft className="size-4" /> {t('Voltar')}</Button>
           ) : (
-            <span className="text-[13px] text-ink-400">{lesson.estMinutes} min{!all && steps.length > 1 ? ` · ${steps.length} passos` : ''}</span>
+            <span className="text-[13px] text-ink-400">{t('{n} min', { n: lesson.estMinutes })}{!all && steps.length > 1 ? <> · {tn(steps.length, '{n} passo', '{n} passos')}</> : ''}</span>
           )}
-          {!all && steps.length > 1 && <span className="hidden text-[13px] tabular-nums text-ink-400 sm:block">{i + 1} de {total}</span>}
+          {!all && steps.length > 1 && <span className="hidden text-[13px] tabular-nums text-ink-400 sm:block">{t('{i} de {total}', { i: i + 1, total })}</span>}
           {!last ? (
-            <Button size="lg" onClick={() => setI(i + 1)}>Continuar <ChevronRight className="size-4" /></Button>
+            <Button size="lg" onClick={() => setI(i + 1)}>{t('Continuar')} <ChevronRight className="size-4" /></Button>
           ) : questions > 0 ? (
-            <Button size="lg" onClick={onPractice}>Praticar · {questions} {questions === 1 ? 'questão' : 'questões'}</Button>
+            <Button size="lg" onClick={onPractice}>{tn(questions, 'Praticar · {n} questão', 'Praticar · {n} questões')}</Button>
           ) : (
-            <Button size="lg" onClick={onFinishReading}>Concluir leitura</Button>
+            <Button size="lg" onClick={onFinishReading}>{t('Concluir leitura')}</Button>
           )}
         </div>
       </div>}
@@ -329,18 +361,18 @@ function StepReader({ lesson, subtitle, onExit, questions, onPractice, onFinishR
 }
 
 const KIND_LABEL: Record<LessonSection['kind'], string> = {
-  intro: 'Introdução',
-  explanation: 'Explicação',
-  example: 'Exemplo',
-  analogy: 'Analogia',
-  curiosity: 'Curiosidade',
-  tip: 'Dica para lembrar',
-  common_mistake: 'Erro comum',
-  summary: 'Resumo',
-  source_text: 'Texto do material',
-  formula: 'Fórmula',
-  worked_example: 'Exemplo resolvido',
-  check: 'Pergunta rápida',
+  intro: tk('Introdução'),
+  explanation: tk('Explicação'),
+  example: tk('Exemplo'),
+  analogy: tk('Analogia'),
+  curiosity: tk('Curiosidade'),
+  tip: tk('Dica para lembrar'),
+  common_mistake: tk('Erro comum'),
+  summary: tk('Resumo'),
+  source_text: tk('Texto do material'),
+  formula: tk('Fórmula'),
+  worked_example: tk('Exemplo resolvido'),
+  check: tk('Pergunta rápida'),
 };
 
 const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
@@ -354,30 +386,30 @@ const KIND_TONE: Partial<Record<LessonSection['kind'], string>> = {
   curiosity: 'text-boss-400',
 };
 
-function StepView({ s, onReplaceCheck }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void> }) {
+function StepView({ s, onReplaceCheck, onChecked }: { s: LessonSection; onReplaceCheck?: (c: QuickCheckData) => Promise<void>; onChecked?: (right: boolean | null) => void }) {
   const title = s.title && s.title !== KIND_LABEL[s.kind] ? s.title : undefined;
   return (
     <section className="sq-lesson">
-      <div className={cx('flex items-center gap-2 text-[13px] font-semibold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
-        {KIND_LABEL[s.kind] ?? 'Explicação'}
-        {s.external && <span className="font-normal text-ink-400">· complemento, não está no material</span>}
+      <div className={cx('flex items-center gap-2 font-titulo text-[16px] font-bold', KIND_TONE[s.kind] ?? 'text-ink-400')}>
+        {KIND_LABEL[s.kind] ? t(KIND_LABEL[s.kind]) : t('Explicação')}
+        {s.external && <span className="font-normal text-ink-400">{t('· complemento, não está no material')}</span>}
       </div>
       {s.kind === 'check' && s.check ? (
         <>
-          <QuickCheck key={s.check.prompt} check={s.check} />
+          <QuickCheck key={s.check.prompt} check={s.check} onChecked={onChecked} />
           <div className="mt-4 flex justify-end">
             <ReportQuestionButton target={{ kind: 'check', check: s.check }} source="check" onReplaced={onReplaceCheck ? async (r: ReportTarget) => { if (r.kind === 'check') await onReplaceCheck(r.check); } : undefined} />
           </div>
         </>
       ) : (
         <>
-          <h2 className="mt-1.5 text-[28px] font-bold leading-tight tracking-[-0.02em]">{title ?? KIND_LABEL[s.kind]}</h2>
+          <h2 className="mt-1 text-[34px] font-extrabold leading-[1.04] tracking-[-0.02em] text-balance sm:text-[42px]">{title ? <MathText>{title}</MathText> : t(KIND_LABEL[s.kind])}</h2>
           {s.kind === 'formula' && s.formula && <FormulaCard formula={s.formula} variables={s.variables ?? []} />}
           {s.body && <Markdown className="sq-lesson-text mt-4 text-[17px] leading-8">{s.body}</Markdown>}
           {s.kind === 'worked_example' && s.steps && <WorkedSteps steps={s.steps} />}
         </>
       )}
-      {s.sourceRefs?.[0]?.page && s.kind !== 'source_text' && <div className="mt-6 text-[13px] text-ink-400">Fonte: material, p. {s.sourceRefs[0].page}</div>}
+      {s.sourceRefs?.[0]?.page && s.kind !== 'source_text' && <div className="mt-6 text-[13px] text-ink-400">{t('Fonte: material, p. {page}', { page: s.sourceRefs[0].page })}</div>}
     </section>
   );
 }
@@ -391,15 +423,15 @@ function FormulaCard({ formula, variables }: { formula: string; variables: { sym
   const [on, setOn] = useState<number | null>(null);
   const code = formulaLooksLikeCode(formula);
   return (
-    <div className="mt-5 overflow-hidden rounded-2xl bg-ink-850" data-testid="formula-card">
+    <div className="mt-5 overflow-hidden rounded-[6px] border border-ink-700" data-testid="formula-card">
       {code ? (
         // Comando ou código: letra de máquina, quebra a linha em vez de passar da tela.
-        <pre className="px-5 py-7 text-center font-mono text-[17px] leading-relaxed whitespace-pre-wrap text-ink-100 [overflow-wrap:anywhere] sm:px-6 sm:py-9 sm:text-[22px]"><code>{formula}</code></pre>
+        <pre className="sq-lousa px-5 py-7 text-center font-mono text-[17px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:px-6 sm:py-9 sm:text-[22px]"><code>{formula}</code></pre>
       ) : (
         <FitFormula formula={formula} />
       )}
       {variables.length > 0 && (
-        <ul className="divide-y divide-ink-700 border-t border-ink-700">
+        <ul className="divide-y divide-ink-700">
           {variables.map((v, k) => (
             <li key={k}>
               <button type="button" onMouseEnter={() => setOn(k)} onMouseLeave={() => setOn(null)} onFocus={() => setOn(k)} onBlur={() => setOn(null)}
@@ -423,13 +455,13 @@ function FormulaCard({ formula, variables }: { formula: string; variables: { sym
 function FitFormula({ formula }: { formula: string }) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(30);
+  const [size, setSize] = useState(34);
   const html = useMemo(() => tex(formula, true), [formula]);
   useLayoutEffect(() => {
     const fit = () => {
       const b = box.current, i = inner.current;
       if (!b || !i) return;
-      let px = 30;
+      let px = 34;
       i.style.fontSize = `${px}px`;
       const cs = getComputedStyle(b);
       const room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -445,7 +477,7 @@ function FitFormula({ formula }: { formula: string }) {
     return () => ro.disconnect();
   }, [html]);
   return (
-    <div ref={box} data-formula-box className="overflow-x-auto overflow-y-hidden px-5 py-7 text-ink-100 sm:px-6 sm:py-9">
+    <div ref={box} data-formula-box className="sq-lousa overflow-x-auto overflow-y-hidden px-5 py-8 sm:px-6 sm:py-11">
       <div ref={inner} style={{ fontSize: size }} className="mx-auto w-max min-w-full text-center [&_.katex-display]:my-0 [&_.katex-display]:overflow-visible" dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
@@ -455,56 +487,54 @@ function WorkedSteps({ steps }: { steps: string[] }) {
   const [shown, setShown] = useState(0);
   return (
     <div className="mt-6">
-      {shown === 0 && <p className="mb-3 text-[15px] text-ink-400">Tente resolver antes de ver a resolução.</p>}
+      {shown === 0 && <p className="mb-3 text-[15px] text-ink-400">{t('Tente resolver antes de ver a resolução.')}</p>}
       <ol className="space-y-3">
         {steps.slice(0, shown).map((st, k) => (
-          <li key={k} className="animate-fade-up flex items-start gap-4 rounded-2xl bg-ink-850 px-5 py-4">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500/12 text-[13px] font-semibold text-brand-400">{k + 1}</span>
-            <div className="min-w-0 flex-1 pt-0.5 text-[16px] leading-6 text-ink-100"><InlineMd inherit>{st}</InlineMd></div>
+          <li key={k} className="animate-fade-up flex items-start gap-4 border-t border-ink-700 pt-4">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-campo font-titulo text-[17px] font-bold text-white">{k + 1}</span>
+            <div className="min-w-0 flex-1 pt-0.5 text-[17px] leading-7 text-ink-100"><InlineMd inherit>{st}</InlineMd></div>
           </li>
         ))}
       </ol>
       {shown < steps.length && (
         <div className="mt-4 flex gap-2">
-          <Button variant="secondary" onClick={() => setShown(shown + 1)}>{shown === 0 ? 'Ver o primeiro passo' : 'Próximo passo'}</Button>
-          {steps.length - shown > 1 && <Button variant="ghost" onClick={() => setShown(steps.length)}>Mostrar tudo</Button>}
+          <Button variant="secondary" onClick={() => setShown(shown + 1)}>{shown === 0 ? t('Ver o primeiro passo') : t('Próximo passo')}</Button>
+          {steps.length - shown > 1 && <Button variant="ghost" onClick={() => setShown(steps.length)}>{t('Mostrar tudo')}</Button>}
         </div>
       )}
     </div>
   );
 }
 
-function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
+function QuickCheck({ check, onChecked }: { check: NonNullable<LessonSection['check']>; onChecked?: (right: boolean | null) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
-  const right = picked === check.correct;
+  // Opção de mesmo valor escrita de outro jeito também vale (lições antigas ainda têm perguntas assim).
+  const fits = (k: number) => k === check.correct || alsoCorrect(check.prompt, check.options, [check.correct], k);
+  const right = picked !== null && fits(picked);
+  const pick = (k: number | null) => { setPicked(k); onChecked?.(k === null ? null : fits(k)); };
   return (
     <NoCopy>
-      <div className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-100"><InlineMd inherit>{check.prompt}</InlineMd></div>
-      <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Opções">
+      <div className="mt-1 font-titulo text-[28px] font-extrabold leading-[1.12] tracking-[-0.015em] text-ink-100 sm:text-[32px]"><InlineMd inherit>{check.prompt}</InlineMd></div>
+      <div className="mt-6" role="radiogroup" aria-label={t('Opções')}>
         {check.options.map((o, k) => {
-          const state = picked === null ? 'idle' : k === check.correct ? 'right' : k === picked ? 'wrong' : 'dim';
+          const state = picked === null ? 'idle' : k === check.correct || (right && k === picked) ? 'right' : k === picked ? 'wrong' : 'dim';
           return (
-            <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => setPicked(k)}
-              className={cx('flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] leading-6 text-ink-100 transition-colors',
-                state === 'idle' && 'border-ink-700 hover:border-ink-500 hover:bg-ink-850',
-                state === 'right' && 'border-brand-500 bg-brand-500/10',
-                state === 'right' && picked === k && 'sq-correct',
-                state === 'wrong' && 'animate-shake border-danger-500 bg-danger-500/10',
-                state === 'dim' && 'border-ink-700 opacity-50')}>
-              <span className={cx('grid size-7 shrink-0 place-items-center rounded-full border text-[13px] font-semibold',
-                state === 'right' ? 'border-brand-500 bg-brand-500 text-on-brand' : state === 'wrong' ? 'border-danger-500 bg-danger-500 text-white' : 'border-ink-600 text-ink-300')}>
-                {state === 'right' ? <Check className="sq-check-pop size-4" /> : String.fromCharCode(65 + k)}
-              </span>
+            <button key={k} type="button" role="radio" aria-checked={picked === k} disabled={picked !== null} onClick={() => pick(k)}
+              data-marcada={picked === k || state === 'right'} data-marca={state === 'right' ? 'certa' : state === 'wrong' ? 'errada' : undefined} data-apagada={state === 'dim'}
+              className={cx('sq-op text-[17px] leading-6 text-ink-100', state === 'right' && picked === k && 'sq-correct', state === 'wrong' && 'animate-shake')}>
+              <Bubble>{String.fromCharCode(65 + k)}</Bubble>
               <span className="min-w-0 flex-1"><InlineMd inherit>{o}</InlineMd></span>
+              {state === 'right' && <Check aria-hidden className="sq-check-pop size-6 shrink-0 text-brand-400" strokeWidth={2.6} />}
+              {state === 'wrong' && <X aria-hidden className="size-6 shrink-0 text-danger-400" strokeWidth={2.6} />}
             </button>
           );
         })}
       </div>
       {picked !== null && (
-        <div className="animate-fade-up mt-5 rounded-2xl bg-ink-850 px-5 py-4">
-          <div className={cx('font-semibold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? 'Isso mesmo!' : 'Não exatamente.'}</div>
-          {check.explanation && <div className="mt-1 text-[15px] leading-6 text-ink-300"><InlineMd inherit>{check.explanation}</InlineMd></div>}
-          {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => setPicked(null)}>Tentar de novo</button>}
+        <div className="animate-fade-up mt-5">
+          <div className={cx('font-titulo text-[22px] font-extrabold', right ? 'text-brand-400' : 'text-danger-400')}>{right ? t('Isso mesmo!') : t('Não exatamente.')}</div>
+          {check.explanation && <div className="mt-1 text-[17px] leading-7 text-ink-200"><InlineMd inherit>{check.explanation}</InlineMd></div>}
+          {!right && <button className="mt-2 text-[14px] font-medium text-brand-400 hover:underline" onClick={() => pick(null)}>{t('Tentar de novo')}</button>}
         </div>
       )}
     </NoCopy>
@@ -513,24 +543,27 @@ function QuickCheck({ check }: { check: NonNullable<LessonSection['check']> }) {
 
 function ResultCard({ boss, result, onContinue, onRetry }: { boss: boolean; result: QuizResult & { passed: boolean; bonus: number }; onContinue: () => void; onRetry: () => void }) {
   const pct = Math.round(result.score * 100);
+  const { study } = useApp();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count }).data ?? 0;
   return (
-    <div className="mx-auto max-w-lg px-6 py-14 text-center">
-      <div className={cx('mx-auto mb-5 grid size-24 animate-pop place-items-center rounded-full', result.passed ? (boss ? 'bg-boss-500/20 text-boss-400' : 'bg-xp-500/20 text-xp-400') : 'bg-ink-700 text-ink-300')}>
-        {result.passed ? (boss ? <Swords className="size-12" /> : <Award className="size-12" />) : <TrendingUp className="size-12" />}
-      </div>
-      <h1 className="text-2xl font-bold">{result.passed ? (boss ? 'Desafio vencido!' : 'Etapa concluída!') : 'Quase lá'}</h1>
-      <p className="mt-2 text-ink-300">
-        {result.answered ? `Você acertou ${pct}% (${result.correct} de ${result.answered} de primeira).` : 'Leitura concluída.'}
-        {!result.passed && ` É preciso ${Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100)}% para avançar. Revise os pontos em que errou e tente de novo — as questões podem vir diferentes.`}
-      </p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-        {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{result.newlyProficient} conceito(s) dominado(s)</Badge>}
-      </div>
-      <div className="mt-8 flex justify-center gap-3">
-        {!result.passed && <Button variant="secondary" onClick={onRetry}>Tentar novamente</Button>}
-        <Button onClick={onContinue}>Continuar</Button>
-      </div>
+    <div className="sq-campo flex flex-1 flex-col justify-center px-4 py-10">
+      <PeekScene streak={streak} breed={breed} mood={result.passed ? 'feliz' : 'calmo'} className="mx-auto max-w-[480px]"
+        phrase={result.passed ? t('Você terminou! Eu nunca duvidei. Quase nunca.') : t('Respira. A questão não morde. Eu talvez.')}>
+        <h1 className="text-[36px] font-extrabold leading-none tracking-[-0.025em] sm:text-[42px]">{result.passed ? (boss ? t('Desafio vencido!') : t('Etapa concluída!')) : t('Quase lá')}</h1>
+        <p className="mt-3 text-[16px] leading-relaxed text-ink-300">
+          {result.answered ? t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct, correct: result.correct, answered: result.answered }) : t('Leitura concluída.')}
+          {!result.passed && <> {t('É preciso {pct}% para avançar. Revise os pontos em que errou e tente de novo. As questões podem mudar.', { pct: Math.round((boss ? BOSS_PASS_SCORE : PASS_SCORE) * 100) })}</>}
+        </p>
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 font-titulo">
+          <span className="animate-pop text-[34px] font-extrabold leading-none tracking-[-0.02em] text-xp-400">+{result.xp + result.bonus} XP</span>
+          {result.newlyProficient > 0 && <span className="text-[17px] font-bold text-brand-400">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</span>}
+        </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <Button size="lg" className="sm:flex-1" onClick={onContinue}>{t('Continuar')}</Button>
+          {!result.passed && <Button size="lg" variant="secondary" className="sm:flex-1" onClick={onRetry}>{t('Tentar novamente')}</Button>}
+        </div>
+      </PeekScene>
     </div>
   );
 }

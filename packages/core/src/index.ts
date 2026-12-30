@@ -1,5 +1,9 @@
 export * from './domain/types';
 export * from './engine/text';
+export * from './engine/answerText';
+export * from './engine/options';
+export * from './engine/reactions';
+export * from './engine/openQuestion';
 export * from './engine/grading';
 export * from './engine/mastery';
 export * from './engine/srs';
@@ -23,3 +27,6 @@ export * from './ai/generate';
 export * from './ai/topic';
 export * from './ai/placement';
 export * from './ai/mathText';
+export * from './ai/checks';
+export * from './ai/questionRules';
+export * from './ai/opening';

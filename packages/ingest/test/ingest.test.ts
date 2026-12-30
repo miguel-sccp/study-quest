@@ -126,3 +126,31 @@ describe('draft → track', () => {
     expect(cloze.sourceRefs[0]!.materialId).toBe('mat');
   });
 });
+
+describe('títulos numerados e arquivo sem títulos', () => {
+  const para = 'A fotossíntese é o processo em que a planta usa a luz do Sol para produzir glicose e oxigênio.';
+  const txt = (s: string, name = 'Resumo de biologia.txt') => summarize(name, new TextEncoder().encode(s));
+
+  it('"1. Fotossíntese" seguido de um parágrafo vira unidade (txt e md)', async () => {
+    const body = `1. Fotossíntese\n${para}\n2) Respiração celular\n${para.replace('fotossíntese', 'respiração celular')}\n3 - Notas\n3. Fermentação\n${para}`;
+    for (const name of ['a.txt', 'a.md']) {
+      const { draft } = await txt(body, name);
+      expect(draft.units.map((u) => u.title)).toEqual(['Fotossíntese', 'Respiração celular', 'Fermentação']);
+    }
+  });
+  it('lista numerada e exercícios continuam sendo lista', async () => {
+    const { draft } = await txt(`Fases\n1. Fase clara\n2. Fase escura\n3. Ciclo de Calvin\n${para}\nExercícios\n1. Fase clara da fotossíntese\nExplique o que acontece nessa fase e onde ela ocorre na célula vegetal.\n2. Fase escura\nExplique o que acontece nessa fase e onde ela ocorre na célula vegetal.`);
+    const titles = draft.units.flatMap((u) => [u.title, ...u.lessons.map((l) => l.title)]);
+    for (const x of ['Fase clara', 'Fase escura', 'Ciclo de Calvin', 'Fase clara da fotossíntese']) expect(titles).not.toContain(x);
+  });
+  it('sem título nenhum: usa o nome do arquivo, e não "Páginas 1"', async () => {
+    const { draft } = await txt(`${para}\n${para}`);
+    expect(draft.units.map((u) => u.title)).toEqual(['Resumo de biologia']);
+    expect(draft.units[0]!.lessons[0]!.title).toBe('Resumo de biologia');
+  });
+  it('texto comprido sem título vira partes', async () => {
+    const { draft } = await txt(Array.from({ length: 200 }, () => para).join('\n'));
+    expect(draft.units.length).toBeGreaterThan(1);
+    expect(draft.units[0]!.title).toBe('Parte 1');
+  });
+});

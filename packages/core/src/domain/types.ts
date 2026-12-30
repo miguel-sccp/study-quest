@@ -234,6 +234,11 @@ export interface OrderingQ extends QuestionBase {
   type: 'ordering';
   /** Items in the correct order. */
   items: { id: string; text: string }[];
+  /**
+   * Por que a ordem é única: 'time' = do mais antigo ao mais novo, 'size' = do menor ao maior (conferido
+   * pelos números que a IA manda junto). Questão da IA sem isso é antiga e pode não ter ordem certa.
+   */
+  orderBy?: 'time' | 'size';
 }
 export interface MatchingQ extends QuestionBase {
   type: 'matching';
@@ -281,6 +286,11 @@ export interface GradeResult {
   score: number;
   /** Short human-readable feedback specific to the answer given. */
   feedback: string[];
+  /**
+   * O mesmo aviso sem entregar a resposta, para mostrar enquanto o aluno ainda pode tentar de novo.
+   * Sem valor = `feedback` já não conta a resposta.
+   */
+  retryFeedback?: string[];
   /** Essay answers without a score need self-assessment or AI grading. */
   needsReview?: boolean;
 }

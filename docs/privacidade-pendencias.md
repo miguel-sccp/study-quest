@@ -12,10 +12,10 @@ internacional (art. 33), papel da escola (controladora ou não) no plano Profess
 
 ## Para publicar a autorização do responsável
 
-1. Aplicar a migração `supabase/migrations/20261229000000_consentimento_responsavel.sql`.
+1. Aplicar a migração `supabase/migrations/20270103000000_consentimento_responsavel.sql`.
 2. Publicar a função nova e as duas alteradas: `supabase functions deploy responsavel ia executar`.
 3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar
-   `https://miguel-sccp.github.io/study-quest-releases/responsavel.html*`.
+   `https://studyquestapp.com.br/responsavel.html*`.
 4. Supabase → Authentication → Email Templates, trocar o texto de **Invite user** e de **Magic Link** (o app não usa
    esses dois para mais nada):
    - Assunto: `Study Quest: autorize a conta do seu filho ou filha`

@@ -1,13 +1,165 @@
 # Changelog
 
-## Não lançado: cartão de Fórmula no celular
+## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
+
+### Novo
+- Clicar no Otto agora é cutucar: ora ele abre um olho, mexe o rabo ou dá um tapinha onde você clicou, ora reclama.
+- Se insistir depois do aviso, ele se esconde, fica só o rabo, espia com os olhos e volta num susto com um miado. O miado segue o ajuste "Sons do app".
+- Nos detalhes do gatinho, ele se esconde numa caixa de papelão e às vezes faz gracinhas sozinho.
+- Com "reduzir movimento" ligado no aparelho, ele só fala e volta sem susto.
+- O Otto aparece no começo da lição e na pergunta rápida.
+
+### Mudado
+- O app confere cada questão da IA antes de mostrar e descarta as que têm mais de uma resposta certa, gabarito diferente da conta ou assunto que a lição não ensinou.
+- A lição abre direto no assunto, e várias frases ficaram mais naturais.
 
 ### Corrigido
+- Provas e simulados: a tela não fica mais cortada no celular quando o nome da prova é comprido.
+- Turmas: o botão "Entrar na turma" não quebra mais em duas linhas no computador.
+
+## 0.2.16 alfa (27/12/2026): visual novo no app e no site
+
+### Novo
+- O gatinho aparece na primeira tela, no começo da lição, na correção e no fim, e fala com o aluno.
+- Cada raça do gatinho tem 3 falas próprias na tela de escolher.
+- O gatinho oferece uma dica quando a questão demora ou quando o aluno erra.
+- Amigos: procurar pelo nome (só acha quem deixou) e, no Android, por um contato do celular. O app recebe só o nome do contato escolhido e não guarda.
+- Turmas: tempo limite na prova e entrega de arquivo no trabalho (PDF, Word ou foto, até 10 MB).
+
+### Mudado
+- Letra, cores, cantos e botões novos em todas as telas, no tema claro e no escuro.
+- As opções das questões parecem um cartão-resposta de prova.
+- O aviso de que as questões são da IA aparece uma vez por lição, e não em cada questão.
+- Textos mais curtos, em português, inglês e espanhol.
+- Premium: os 3 benefícios principais primeiro e o resto em "Ver tudo".
+
+## 0.2.15 alfa (27/12/2026): correção mais justa e consertos do teste completo
+
+### Mudado
+- O app agora abre o site no endereço novo, studyquestapp.com.br.
+- Pergunta que pede explicação vira questão em que o aluno escreve, vê a resposta esperada e diz quanto acertou.
+- Sair da lição no meio volta para onde parou, por 3 dias, no mesmo aparelho.
+- O desafio abre com média de 80% ou mais, e o cadeado explica isso.
+- A trilha rápida cabe em 1 hora, e o tema aceita até 200 letras, com aviso quando passa.
+- Sair e Excluir conta também ficam nas Configurações.
+
+### Corrigido
+- Resposta certa recusada: valem "−4", "c = -8", "H+", "2e-", a fórmula digitada no teclado e os termos de uma soma em outra ordem.
+- Resposta errada aceita: a folga da conta acompanha o tamanho da resposta, e fórmula parecida (NADPH no lugar de NADP⁺) não passa mais.
+- Simulado da IA: uma segunda conferência tira a questão com gabarito que não bate ou com duas respostas certas. Se faltar questão, o app avisa e cria as que faltam.
+- Redação: a nota não cai mais para zero por erro da IA; zero só vale quando duas correções concordam.
+- Lições: conferência dos fatos mais comuns, fórmulas desenhadas como fórmula e questão de ordenar só com uma ordem certa.
+- No primeiro erro, o app pede para tentar de novo em vez de mostrar a resposta.
+- O tutor responde à pergunta nova, com a conversa em ordem.
+- Tema claro: a barra de "Correto" e "Ainda não" ficou legível.
+- Simulado em branco avisa quantas faltam antes de entregar, e o do ENEM aparece no histórico e no relatório do mês.
+- Enter confirma a resposta, as lacunas cabem a resposta inteira e os dias estudados batem em todas as telas.
+- Frases que apareciam em português no app em inglês e espanhol foram traduzidas.
+
+## 0.2.14 alfa (26/12/2026): Configurações em nova ordem
+
+### Mudado
+- Configurações começam pelo Perfil, tudo num cartão só: nome, nome de usuário, foto, avatar e moldura (e as metas logo abaixo). Depois vêm "Como você usa o Study Quest", a IA, o Premium, e então idioma, aparência e sons, notificações, progresso na conta, backup, atualizações e privacidade.
+- A raça do gatinho saiu das Configurações; ela fica no botão Personalizar, embaixo do gatinho do Início.
+
+## 0.2.13 alfa (26/12/2026): gatinho fofo e meio vilão
+
+### Mudado
+- O balãozinho do gatinho do Início agora usa 20 falas fixas de um gato fofo e meio vilão, escolhidas pelo Miguel (com tradução em inglês e espanhol), no lugar das frases geradas pela IA.
+
+## 0.2.12 alfa (26/12/2026): toda atividade da turma no app e música lo-fi
+
+### Adicionado
+- Toda atividade da turma dá para fazer dentro do app. Prova e simulado com questões: o aluno faz ali mesmo e a nota sai pelos acertos. Trilha (tipo novo): o professor escolhe uma trilha publicada na turma e o aluno abre e estuda no app (baixa sozinha se precisar). Redação: escreve no app. Tarefa, trabalho, lista, prova sem questões e outros: o aluno faz e entrega a resposta escrita no app (pode colar o link de um arquivo), e o professor lê, dá a nota e comenta em "Entregas e notas". Vale também para as atividades criadas antes desta versão.
+- Música lo-fi de fundo: botão de música no topo (celular) e no menu (computador), e em Configurações com volume. A música é feita na hora pelo próprio app, sem gravação de ninguém, então não tem direito autoral. Fica lembrada e volta no primeiro toque quando você abre o app.
+
+### Corrigido
+- No celular, o cartão da atividade (professor e aluno) espremia o nome numa coluna de uma letra por linha; agora o nome ocupa a linha toda e os botões vão para baixo.
+- "vale 0 pontos" não aparece mais no bimestre quando nenhuma atividade vale nota.
+
+## 0.2.11 alfa (26/12/2026): gatinho que brinca e fala, estudar pra prova e atividades da turma no app
+
+### Adicionado
+- Gatinho do Início: tocar nele faz uma das seis gracinhas e ele fala uma frase num balãozinho. Sozinho, ele respira, cochila e brinca de vez em quando, e às vezes fala também. As frases vêm de uma lista que a IA faz uma vez por dia para todo mundo (no seu idioma), sem gastar o seu limite de IA; sem internet, ele usa frases fixas.
+- Botão "Personalizar" embaixo do gatinho: abre a cor de agora, os dias que faltam para o gato de fogo e a escolha da raça (lá o gatinho também brinca e fala). A raça também voltou para Configurações.
+- Estudar pra essa prova: logo depois de cadastrar uma prova, o app oferece montar uma trilha com o conteúdo dela; depois de criar, abre o plano já com a data da prova. No resultado de um simulado (e quando ainda não há questões para montar um) aparece o mesmo atalho.
+- Atividades da turma feitas no app: na prova ou no simulado, o professor escolhe as questões (de "Simulados da turma") e o aluno faz ali mesmo, com a nota saindo sozinha pelos acertos. No trabalho, o aluno entrega o texto dentro do app (pode colar o link de um arquivo) e o professor lê, dá a nota e comenta.
+
+### Mudado
+- O gatinho da tela de início aparece com a raça escolhida (cores, máscara do siamês, focinho do frajola, manchas do tricolor, listras e pelo fofo do persa). Com a ofensiva apagada ele fica desbotado, e com 30 dias de ofensiva ganha as chamas do gato de fogo. A raça padrão continua mudando de cor com a ofensiva.
+- Tocar no gatinho não abre mais a telinha dele: agora é o botão Personalizar.
+
+## 0.2.10 alfa (26/12/2026): toque nos cards do Início
+
+### Adicionado
+- No Início, tocar em cada número abre uma telinha com o detalhe (sobe de baixo no celular, aparece no meio da tela no computador):
+  - Ofensiva: calendário dos dias estudados (dá para voltar meses) e o recorde.
+  - XP de hoje: de qual lição veio cada XP, quanto falta para a meta e o gráfico da semana.
+  - Minutos de hoje: tempo por lição e quanto falta para a meta do dia.
+  - Minutos do mês: gráfico dia a dia, quanto falta para a meta do mês e quantos minutos por dia isso dá.
+- Tocar no gatinho: ele faz uma gracinha sorteada entre seis (abre um olho e volta a dormir, se espreguiça e boceja, pulinho assustado, ronrona com ondinhas, lambe a patinha e passa na orelha, chicotinho com o rabo) e depois abre a telinha dele, com a cor de agora, quantos dias faltam para o gato de fogo e a escolha da raça.
+- Todos os blocos do Início abrem a tela certa ao tocar, mesmo vazios: Revisões de hoje → revisão; Revisão dos erros → refazer erros (ou a tela do Premium na conta grátis); Próximas provas → Provas; Sugestões → a primeira sugestão; cada atividade do Plano de hoje → a atividade (ou a trilha, se já foi feita); "planejados" → o plano.
+- Últimos 7 dias: no Premium abre o detalhe da semana (tempo, XP e lições de cada dia, média, metas batidas e comparação com a semana passada). Na conta grátis abre o gráfico com um aviso curto e o botão Torne-se Premium.
+- A logo no canto de cima volta para o Início, no computador e no celular.
+
+### Mudado
+- A escolha da raça do gatinho saiu de Configurações e fica na telinha que abre ao tocar no gatinho.
+
+## 0.2.9 alfa (25/12/2026): anel no XP de hoje
+
+### Adicionado
+- No Início, o XP de hoje ganhou um anel de progresso igual aos de minutos, com meta do dia. A meta acompanha a meta de minutos: 30 min → 100 XP (entre 50 e 300).
+
+### Corrigido
+- A saudação do Início troca sozinha de "Boa tarde" para "Boa noite" (e de manhã para tarde) mesmo com o app aberto.
+
+## 0.2.8 alfa (24/12/2026): tela cheia no computador
+
+### Adicionado
+- Tela cheia no app de Windows e Linux: F11 liga e desliga, Esc sai, e há a opção "Tela cheia" em Configurações → Aparência e sons. O app lembra a escolha e abre do mesmo jeito da próxima vez. No Mac fica para a próxima versão.
+
+### Corrigido
+- No iPhone, o botão de assinar o Premium leva ao site de venda (antes abria a tela de checkout de teste).
+
+## 0.2.7 alfa (24/12/2026): venda ligada, IA no seu idioma, ferramentas nos exercícios e tela de descanso
+
+### Adicionado
+- Venda pela Kiwify ligada: Premium mensal R$ 19,90, Premium anual R$ 149, Professor mensal R$ 39,90 e Professor anual R$ 299 (novo). O Premium e o Professor grátis foram desligados para quem ainda não tinha ativado; quem ativou continua até a data que tinha.
+- Botão Ferramentas durante os exercícios (lição, desafio, revisão, simulados e Simulado ENEM), no celular e no computador. No simulado da turma, o professor pode bloquear as ferramentas (liberado por padrão).
+- A IA responde no idioma escolhido (inglês ou espanhol) também na correção da redação, no terminal de código, nas trilhas por tema, no teste de nível e na resposta da denúncia de questão. As mensagens do planejador e da correção das respostas aparecem traduzidas.
+- Tela de descanso: depois de 1 minuto sem mexer, aparece a logo com o gatinho dormindo em cima. Qualquer toque, clique ou tecla volta para a mesma tela. Não abre em lição, exercícios, revisão, simulados, ENEM e Redação.
+- Fórmulas desenhadas nos títulos de lição, etapa, unidade e no plano de hoje.
+
+### Corrigido
+- Com a venda ligada, o botão Assinar Professor do app levava a uma tela sem saída; agora mostra "Assinar no site".
+- Texto espremido nas molduras do perfil, na linha da IA em Configurações e no quadro de ofensiva do Início no celular.
+
+## 0.2.6 alfa (24/12/2026): tema de Natal e idiomas
+
+### Adicionado
+- App em português, inglês e espanhol. Em Configurações → Idioma o aluno escolhe; o padrão é o idioma do sistema (outros idiomas caem no português). Datas e números seguem o idioma; preços continuam em reais. As lições, o banco de questões, o ENEM e a redação continuam em português, porque são feitos para o Brasil. O tutor da IA explica no idioma escolhido.
+- Traduções feitas por IA, sem revisão humana ainda. Os textos ficam em `apps/desktop/src/locales/en.json` e `es.json` (português → tradução); um teste falha se faltar alguma frase. Para conferir: `node apps/desktop/scripts/i18n-extract.mjs --check`.
+- Site: página principal em português, inglês e espanhol, com seletor PT/EN/ES no menu do topo (segue o idioma do navegador).
+- Tema de Natal: o gatinho (o da ofensiva e o da abertura, em todas as raças) ganha gorrinho vermelho e cachecol verde, e uma neve leve cai por cima do app inteiro (computador, Android e navegador). A neve não pega clique, fica atrás das janelas e avisos, usa menos flocos no celular e some para quem pediu menos movimento no sistema.
+- Liga sozinho de 1º de dezembro até 6 de janeiro. Para desligar antes, trocar `CHRISTMAS_THEME` para `'off'` em `apps/desktop/src/lib/season.ts`.
+
+## 0.2.5 alfa (24/12/2026): moderadores, troca de plano e som de abertura
+
+### Adicionado
+- Moderador troca o próprio plano (Grátis, Premium ou Professor) sem pagar, em Configurações → Premium. A troca substitui o plano que a conta tinha.
+- Dono do app, na tela Moderação → Dono: busca uma conta pelo nome de usuário ou e-mail, troca o plano dela e coloca ou tira moderadores. A conta do dono não pode ser tirada.
+- Moderação → Questões reportadas: as questões que os alunos reportaram com motivo, já separadas pela IA (Conferir, IA discorda, IA achou problema, IA resolveu). O moderador marca como revista.
+- Banco: tabela `plan_changes` (guarda o plano antigo antes de cada troca) e funções `set_my_plan`, `owner_*`, `list_question_reports`, `review_question_report`. Tudo conferido no servidor: quem não é moderador ou dono recebe erro.
+
+### Corrigido
+- Som de abertura atrasado no iPhone (site): o Safari só libera o som no primeiro toque, e a abertura saía nessa hora, com a tela inicial já aberta. Agora ela toca junto com o gatinho quando o navegador deixa e fica muda quando não deixa. O som também é liberado no primeiro toque, clique ou tecla, para os cliques tocarem logo.
+
+### Corrigido (cartão de Fórmula no celular)
 - Comando ou código que a IA mandava como "fórmula" (ex.: `javac NomeDoArquivo.java`) aparecia como conta, em itálico, gigante e cortado no iPhone. Agora aparece como código, inteiro, quebrando a linha se precisar.
 - Fórmula comprida diminui sozinha até caber na largura do cartão; se nem assim couber, rola só dentro do cartão (antes o começo sumia para fora da tela).
 - Na legenda da fórmula, símbolo comprido (ex.: NomeDoArquivo) ficava em cima do texto. Agora o texto desce para a linha de baixo, e palavras inteiras aparecem em letra normal.
 
-### Mudado
+### Mudado (cartão de Fórmula)
 - A IA foi orientada a não usar o cartão de Fórmula para comandos e código (vão como bloco de código na explicação).
 - Teste de iPhone novo para o cartão de Fórmula.
 

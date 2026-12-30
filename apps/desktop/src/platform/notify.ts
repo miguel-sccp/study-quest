@@ -9,6 +9,7 @@
  */
 import { isTauri } from './env';
 import type { Notice, PlannedReminder } from '../lib/notifications';
+import { t } from '../lib/i18n';
 
 export const isAndroidApp = isTauri && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 const isIos = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -25,10 +26,10 @@ export function notifySupport(): NotifySupport {
 
 /** Explica, em uma frase, até onde as notificações chegam neste aparelho. */
 export function notifyReachText(): string {
-  if (isAndroidApp) return 'Ofensiva e lembrete de estudar chegam mesmo com o app fechado. Amigos, ranking e professor chegam quando o app está aberto ou foi aberto há pouco.';
-  if (isTauri) return 'Chegam enquanto o Study Quest está aberto (pode estar minimizado). Com o app fechado, não chegam.';
-  if (isIos) return standalone ? 'Chegam enquanto o Study Quest está aberto na Tela de Início.' : 'No iPhone, adicione o site à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para ligar.';
-  return 'Chegam enquanto o site está aberto numa aba. Para receber com tudo fechado, use o app.';
+  if (isAndroidApp) return t('Ofensiva e lembrete de estudar chegam mesmo com o app fechado. Amigos, ranking e professor chegam quando o app está aberto ou foi aberto há pouco.');
+  if (isTauri) return t('Chegam enquanto o Study Quest está aberto (pode estar minimizado). Com o app fechado, não chegam.');
+  if (isIos) return standalone ? t('Chegam enquanto o Study Quest está aberto na Tela de Início.') : t('No iPhone, adicione o site à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para ligar.');
+  return t('Chegam enquanto o site está aberto numa aba. Para receber com tudo fechado, use o app.');
 }
 
 export async function permissionGranted(): Promise<boolean> {

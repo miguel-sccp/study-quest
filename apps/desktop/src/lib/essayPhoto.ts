@@ -1,5 +1,6 @@
 import type { AiRequest } from '@sq/core';
 import { builtinChat } from './builtin-ai';
+import { t } from './i18n';
 
 /**
  * Redação por foto: a foto da folha vai para a IA do Study Quest só para ler o texto (não é guardada).
@@ -19,7 +20,7 @@ export async function photoToDataUrl(file: Blob): Promise<string> {
       canvas.width = Math.round(bitmap.width * scale);
       canvas.height = Math.round(bitmap.height * scale);
       const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Não foi possível abrir a foto.');
+      if (!ctx) throw new Error(t('Não foi possível abrir a foto.'));
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -29,7 +30,7 @@ export async function photoToDataUrl(file: Blob): Promise<string> {
   } finally {
     bitmap.close();
   }
-  throw new Error('A foto é grande demais. Tente tirar a foto mais de perto, só da folha.');
+  throw new Error(t('A foto é grande demais. Tente tirar a foto mais de perto, só da folha.'));
 }
 
 export const TRANSCRIBE_SYSTEM =
@@ -47,15 +48,15 @@ export const TRANSCRIBE_PROMPT = [
 
 /** Limpa a resposta da IA: tira cercas de código e aspas em volta do texto inteiro. */
 export function cleanTranscription(text: string): string {
-  let t = text.trim().replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/, '').trim();
-  if (/^(["“]).*(["”])$/s.test(t)) t = t.slice(1, -1).trim();
-  return t.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  let s = text.trim().replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/, '').trim();
+  if (/^(["“]).*(["”])$/s.test(s)) s = s.slice(1, -1).trim();
+  return s.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
 }
 
 export async function transcribeEssayPhoto(dataUrl: string): Promise<string> {
   const request = { system: TRANSCRIBE_SYSTEM, messages: [{ role: 'user', content: TRANSCRIBE_PROMPT }], maxTokens: 3000, temperature: 0, image: dataUrl };
   const res = await builtinChat(request as unknown as AiRequest);
   const text = cleanTranscription(res.text);
-  if (!text || /^SEM_REDACAO\b/.test(text)) throw new Error('Não encontrei uma redação nesta foto. Tire a foto de frente, com boa luz, mostrando a folha inteira.');
+  if (!text || /^SEM_REDACAO\b/.test(text)) throw new Error(t('Não encontrei uma redação nesta foto. Tire a foto de frente, com boa luz, mostrando a folha inteira.'));
   return text;
 }

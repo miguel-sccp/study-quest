@@ -314,7 +314,7 @@ export function buildStudyPlan(units: PlanUnitInput[], cfg: PlanConfig): StudyPl
           : 'Para caber no prazo, reduzimos exercícios extras e revisões das unidades menos importantes.'),
     });
     if (compressed.size)
-      messages.push({ code: 'compressed', message: `${compressed.size} unidade(s) com estudo reduzido para caber no prazo.` });
+      messages.push({ code: 'compressed', message: `${compressed.size} ${compressed.size === 1 ? 'unidade' : 'unidades'} com estudo reduzido para caber no prazo.` });
   } else if (required > usable * 0.85) {
     messages.push({ code: 'tight', message: 'O plano usa quase todo o tempo disponível; perder dias pode torná-lo inviável.' });
   }
@@ -606,21 +606,22 @@ function importanceOf(units: PlanUnitInput[], t: Task): number {
 }
 
 function summarizeWeeks(days: PlanDay[], units: PlanUnitInput[], finished: Map<number, DateOnly>): PlanWeek[] {
+  // Semana 1 = os 7 primeiros dias do plano (e não a semana do calendário: um plano de 2 semanas
+  // começado num sábado aparecia com 3).
   const weeks = new Map<DateOnly, PlanWeek>();
+  const first = days[0]?.date;
+  const startOf = (date: DateOnly) => addDaysKey(first!, Math.floor(diffDays(first!, date) / 7) * 7);
   for (const d of days) {
-    const wd = parseDay(d.date).getDay();
-    const monday = addDaysKey(d.date, -((wd + 6) % 7));
-    const w = weeks.get(monday) ?? { weekStart: monday, plannedMinutes: 0, newLessons: 0, reviews: 0, unitsFinished: [] };
+    const start = startOf(d.date);
+    const w = weeks.get(start) ?? { weekStart: start, plannedMinutes: 0, newLessons: 0, reviews: 0, unitsFinished: [] };
     w.plannedMinutes += d.plannedMinutes;
     w.newLessons += d.items.filter((i) => i.kind === 'learn' && (!i.part || i.part.last)).length;
     w.reviews += d.items.filter((i) => i.kind === 'review').length;
-    weeks.set(monday, w);
+    weeks.set(start, w);
   }
   for (const [ui, date] of finished) {
-    const wd = parseDay(date).getDay();
-    const monday = addDaysKey(date, -((wd + 6) % 7));
     const u = units[ui];
-    if (u) weeks.get(monday)?.unitsFinished.push(u.title);
+    if (u && first) weeks.get(startOf(date))?.unitsFinished.push(u.title);
   }
   return [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Página não encontrada · Study Quest</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon.svg">
+<style>
+/* Endereços com "/" na frente: esta página aparece em qualquer caminho que não existe. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1410);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6560,#a6b2ab);--line:light-dark(#e3e8e5,#24302a);--card:light-dark(#ffffff,#18221d)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 20px;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:30em}
+svg{width:84px;height:84px}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.1;letter-spacing:-.02em;margin:18px 0 10px;text-wrap:balance}
+p{color:var(--mute);margin:0 0 26px}
+.go{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+a{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+a.pri{background:#177a49;border-color:#177a49;color:#fff}
+a:focus-visible{outline:3px solid #1fa463;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 23 C27.5 19.5 16.5 18.5 14.8 30.5 C13.3 41 20 51.5 26 52 C28.6 52.2 30 51 32 51 C34 51 35.4 52.2 38 52 C44 51.5 50.7 41 49.2 30.5 C47.5 18.5 36.5 19.5 32 23 Z" fill="#1fa463"/><path d="M34 17 C34.5 11.5 39 8.5 44.5 9 C44 14.5 39.5 17.5 34 17 Z" fill="#157a4c"/></svg>
+  <h1 id="h">Essa página não existe</h1>
+  <p id="p">O endereço pode ter mudado ou ter uma letra errada. Dá para voltar ao começo ou ir direto para o app.</p>
+  <div class="go"><a class="pri" id="a" href="/">Voltar ao site</a><a id="b" href="/app/">Abrir o app</a></div>
+</main>
+<script>
+{
+  const T = {
+    en: ['Page not found', "This page doesn't exist", 'The address may have changed or have a typo. You can go back to the start or straight to the app.', 'Back to the site', 'Open the app'],
+    es: ['Página no encontrada', 'Esta página no existe', 'La dirección puede haber cambiado o tener un error. Puedes volver al inicio o ir directo a la app.', 'Volver al sitio', 'Abrir la app'],
+  };
+  let l = '';
+  try { l = localStorage.getItem('sq-site-lang') || ''; } catch (e) {}
+  l = l || String(navigator.language || '').slice(0, 2).toLowerCase();
+  if (T[l]) {
+    document.documentElement.lang = l;
+    document.title = T[l][0] + ' · Study Quest';
+    ['h', 'p', 'a', 'b'].forEach((id, i) => { document.getElementById(id).textContent = T[l][i + 1]; });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 import type { AiRequest, AiRouter } from '@sq/core';
 import { cloud, cloudConfigured } from './cloud';
+import { t } from './i18n';
+import { inUserLang } from './aiLang';
 
 /**
  * Terminalzinho das lições de programação.
@@ -96,8 +98,8 @@ export function remoteResult(r: RemoteRun): RunResult {
   const parts: string[] = [];
   if (r.compilerError?.trim()) parts.push(r.compilerError.trim());
   if (r.programError?.trim()) parts.push(r.programError.trim());
-  if (r.signal) parts.push(r.signal === 'Killed' || /kill/i.test(r.signal) ? 'O programa demorou demais ou usou memória demais e foi parado.' : `O programa foi parado (${r.signal}).`);
-  else if (r.status && r.status !== '0' && !parts.length) parts.push(`O programa terminou com código ${r.status}.`);
+  if (r.signal) parts.push(r.signal === 'Killed' || /kill/i.test(r.signal) ? t('O programa demorou demais ou usou memória demais e foi parado.') : t('O programa foi parado ({sinal}).', { sinal: r.signal }));
+  else if (r.status && r.status !== '0' && !parts.length) parts.push(t('O programa terminou com código {codigo}.', { codigo: r.status }));
   return { output: out, error: parts.length ? parts.join('\n') : undefined, where: 'servidor' };
 }
 
@@ -106,12 +108,12 @@ export async function runRemote(lang: CodeLang, code: string, input: string): Pr
   if (!cloudConfigured) return null;
   const c = cloud();
   const { data: s } = await c.auth.getSession();
-  if (!s.session) throw new RunError('login', 'Entre na sua conta para rodar código no terminalzinho.');
+  if (!s.session) throw new RunError('login', t('Entre na sua conta para rodar código no terminalzinho.'));
   const { data, error } = await c.functions.invoke<RemoteRun>('executar', { body: { linguagem: lang, codigo: code, entrada: input } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const body: { code?: string; message?: string } | null = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
-    if (body?.code === 'login' || body?.code === 'quota' || body?.code === 'bad_request') throw new RunError(body.code, body.message ?? 'Não deu para rodar.');
+    if (body?.code === 'login' || body?.code === 'quota' || body?.code === 'bad_request') throw new RunError(body.code, body.message ?? t('Não deu para rodar.'));
     return null;
   }
   return data ? remoteResult(data) : null;
@@ -191,17 +193,17 @@ function formatValue(v: unknown): string {
 }
 
 function trimOutput(s: string) {
-  return s.length >= MAX_OUTPUT ? s.slice(0, MAX_OUTPUT) + '\n… (saída cortada)' : s;
+  return s.length >= MAX_OUTPUT ? s.slice(0, MAX_OUTPUT) + '\n… ' + t('(saída cortada)') : s;
 }
 
 export function errorText(err: { name?: string; message?: string } | string | null | undefined): string {
-  if (!err) return 'Erro desconhecido.';
+  if (!err) return t('Erro desconhecido.');
   if (typeof err === 'string') return err;
   const msg = err.message ?? '';
-  if (/interrupted/i.test(msg)) return `O programa passou de ${RUN_TIMEOUT_MS / 1000} segundos e foi parado. Veja se algum laço não termina.`;
-  if (/out of memory/i.test(msg)) return 'O programa usou memória demais e foi parado.';
-  if (/stack overflow/i.test(msg)) return 'Recursão sem fim: a função chama a si mesma sem parar.';
-  return err.name ? `${err.name}: ${msg}` : msg || 'Erro desconhecido.';
+  if (/interrupted/i.test(msg)) return t('O programa passou de {segundos} segundos e foi parado. Veja se algum laço não termina.', { segundos: RUN_TIMEOUT_MS / 1000 });
+  if (/out of memory/i.test(msg)) return t('O programa usou memória demais e foi parado.');
+  if (/stack overflow/i.test(msg)) return t('Recursão sem fim: a função chama a si mesma sem parar.');
+  return err.name ? `${err.name}: ${msg}` : msg || t('Erro desconhecido.');
 }
 
 // ---------- IA ----------
@@ -254,11 +256,11 @@ export function buildPredictRequest(lang: CodeLang, code: string, input: string)
 
 /** Saída prevista pela IA: tira cercas de código e separa o erro. */
 export function parsePredicted(text: string): RunResult {
-  let t = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```[a-zA-Z+#]*\n?/, '').replace(/\n?```$/, '');
-  t = t.replace(/\r\n/g, '\n');
-  const m = /^ERRO:\s*([\s\S]*)$/i.exec(t.trim());
-  if (m) return { output: '', error: m[1]!.trim() || 'Erro no programa.', predicted: true, where: 'ia' };
-  return { output: trimOutput(t), predicted: true, where: 'ia' };
+  let out = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim().replace(/^```[a-zA-Z+#]*\n?/, '').replace(/\n?```$/, '');
+  out = out.replace(/\r\n/g, '\n');
+  const m = /^ERRO:\s*([\s\S]*)$/i.exec(out.trim());
+  if (m) return { output: '', error: m[1]!.trim() || t('Erro no programa.'), predicted: true, where: 'ia' };
+  return { output: trimOutput(out), predicted: true, where: 'ia' };
 }
 
 export type ReviewVerdict = 'certo' | 'quase' | 'errado';
@@ -292,14 +294,14 @@ export function buildReviewRequest(opts: { lang: CodeLang; exercise: string; cod
 }
 
 export function parseReview(text: string): { verdict: ReviewVerdict; feedback: string } {
-  const t = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-  const m = /^\W*(CERTO|QUASE|ERRADO)\W*(?:\n|$)/i.exec(t);
-  if (!m) return { verdict: /\bcerto\b/i.test(t.slice(0, 40)) ? 'certo' : 'quase', feedback: t };
-  return { verdict: m[1]!.toLowerCase() as ReviewVerdict, feedback: t.slice(m[0].length).trim() };
+  const txt = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  const m = /^\W*(CERTO|QUASE|ERRADO)\W*(?:\n|$)/i.exec(txt);
+  if (!m) return { verdict: /\bcerto\b/i.test(txt.slice(0, 40)) ? 'certo' : 'quase', feedback: txt };
+  return { verdict: m[1]!.toLowerCase() as ReviewVerdict, feedback: txt.slice(m[0].length).trim() };
 }
 
 export async function makeExercise(router: AiRouter, lang: CodeLang, lessonTitle: string, lessonText: string): Promise<string> {
-  const r = await router.chat('tutor', buildExerciseRequest(lang, lessonTitle, lessonText));
+  const r = await router.chat('tutor', inUserLang(buildExerciseRequest(lang, lessonTitle, lessonText)));
   return r.text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
@@ -307,11 +309,11 @@ export async function runCode(router: AiRouter, lang: CodeLang, code: string, in
   if (codeLang(lang).runsHere) return { ...(await runJavaScript(code, input)), where: 'app' };
   const remote = await runRemote(lang, code, input).catch((e) => { if (e instanceof RunError) throw e; return null; });
   if (remote) return remote;
-  const r = await router.chat('tutor', buildPredictRequest(lang, code, input));
+  const r = await router.chat('tutor', inUserLang(buildPredictRequest(lang, code, input), 'A saída do programa é a que ele imprime, sem traduzir; só a mensagem depois de ERRO: vai nesse idioma.'));
   return parsePredicted(r.text);
 }
 
 export async function reviewCode(router: AiRouter, opts: Parameters<typeof buildReviewRequest>[0]) {
-  const r = await router.chat('tutor', buildReviewRequest(opts));
+  const r = await router.chat('tutor', inUserLang(buildReviewRequest(opts), 'A primeira linha continua sendo só CERTO, QUASE ou ERRADO, em português.'));
   return parseReview(r.text);
 }

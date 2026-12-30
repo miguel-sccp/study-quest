@@ -3,12 +3,15 @@ import type { ConceptState, Lesson, LessonProgress, LessonProgressStatus, Unit }
 /**
  * Unlocking is based on demonstrated performance, not on clicks:
  * - a lesson opens when the previous one was completed with score ≥ PASS_SCORE;
- * - the boss opens when every lesson is done AND the unit's concepts reach BOSS_READY_MASTERY;
+ * - the boss opens when every lesson is done AND the unit's concepts reach BOSS_READY_MASTERY
+ *   (or the lessons were passed with an average of BOSS_READY_SCORE: a lesson practises only part of the
+ *   concepts, so a great score alone could leave the mastery average low and the boss locked for good);
  * - the next unit opens when the boss is defeated (or its prerequisites are mastered).
  */
 export const PASS_SCORE = 0.7;
 export const BOSS_PASS_SCORE = 0.8;
 export const BOSS_READY_MASTERY = 0.6;
+export const BOSS_READY_SCORE = 0.8;
 
 export interface UnitView {
   unit: Unit;
@@ -49,8 +52,9 @@ export function computeLessonStatuses(
       }
       if (l.kind === 'boss') {
         const hasConcepts = uv.lessons.some((x) => x.conceptIds.length > 0);
+        const average = regular.length ? regular.reduce((n, x) => n + (progress.get(x.id)?.bestScore ?? 0), 0) / regular.length : 0;
         const ready =
-          unitOpen && allRegularDone && (!hasConcepts || unitMastery(uv, concepts) >= BOSS_READY_MASTERY);
+          unitOpen && allRegularDone && (!hasConcepts || average >= BOSS_READY_SCORE || unitMastery(uv, concepts) >= BOSS_READY_MASTERY);
         out.set(l.id, ready ? 'available' : 'locked');
       } else {
         out.set(l.id, prevOk ? 'available' : 'locked');

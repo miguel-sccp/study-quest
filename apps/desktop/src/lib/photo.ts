@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cloud, cloudConfigured, cloudError, useSession } from './cloud';
+import { t, tk } from './i18n';
 
 /**
  * Foto de perfil com moderação (veja supabase/migrations/20261219100000_foto_e_molduras.sql).
@@ -11,11 +12,12 @@ export type PhotoStatus = 'pendente' | 'aprovada' | 'recusada';
 export interface MyPhoto { status: PhotoStatus; url: string | null }
 export interface PendingPhoto { userId: string; url: string | null; reports: number; updatedAt: string; flagged: boolean; reasons: Record<ReportReason, number> }
 export type ReportReason = 'nudez' | 'nazismo' | 'racismo' | 'outro';
+/** O id vai para o servidor; o rótulo é marcado com tk(): na tela, t(r.label). */
 export const REPORT_REASONS: { id: ReportReason; label: string }[] = [
-  { id: 'nudez', label: 'Nudez' },
-  { id: 'nazismo', label: 'Nazismo' },
-  { id: 'racismo', label: 'Racismo' },
-  { id: 'outro', label: 'Outro motivo' },
+  { id: 'nudez', label: tk('Nudez') },
+  { id: 'nazismo', label: tk('Nazismo') },
+  { id: 'racismo', label: tk('Racismo') },
+  { id: 'outro', label: tk('Outro motivo') },
 ];
 
 const BUCKET = 'fotos';
@@ -24,11 +26,11 @@ const URL_SECONDS = 60 * 60;
 const missingTable = (m: string) => /profile_photos|does not exist|schema cache|is_moderator|user_badges/i.test(m);
 
 const PHOTO_ERRORS: [RegExp, string][] = [
-  [/login/, 'Entre na sua conta antes de enviar a foto.'],
-  [/not_moderator/, 'Só moderadores podem fazer isso.'],
+  [/login/, tk('Entre na sua conta antes de enviar a foto.')],
+  [/not_moderator/, tk('Só moderadores podem fazer isso.')],
 ];
 function photoError(e: { message: string }): Error {
-  for (const [re, text] of PHOTO_ERRORS) if (re.test(e.message)) return new Error(text);
+  for (const [re, text] of PHOTO_ERRORS) if (re.test(e.message)) return new Error(t(text));
   return cloudError(e);
 }
 
@@ -39,25 +41,25 @@ async function signed(path: string): Promise<string | null> {
 
 /** Reduz para um quadrado de 256 px (corte no centro) em JPEG. */
 export async function shrinkPhoto(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) throw new Error('Escolha uma imagem.');
-  if (file.size > 15 * 1024 * 1024) throw new Error('Imagem grande demais (máximo 15 MB).');
+  if (!file.type.startsWith('image/')) throw new Error(t('Escolha uma imagem.'));
+  if (file.size > 15 * 1024 * 1024) throw new Error(t('Imagem grande demais (máximo 15 MB).'));
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Não foi possível ler a imagem.');
+  if (!ctx) throw new Error(t('Não foi possível ler a imagem.'));
   ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
   bitmap.close();
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
-  if (!blob) throw new Error('Não foi possível preparar a imagem.');
+  if (!blob) throw new Error(t('Não foi possível preparar a imagem.'));
   return blob;
 }
 
 export async function uploadProfilePhoto(file: File): Promise<void> {
   const { data: u } = await cloud().auth.getUser();
-  if (!u.user) throw new Error('Entre na sua conta antes de enviar a foto.');
+  if (!u.user) throw new Error(t('Entre na sua conta antes de enviar a foto.'));
   const blob = await shrinkPhoto(file);
   const path = `${u.user.id}/foto.jpg`;
   const up = await cloud().storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '60' });

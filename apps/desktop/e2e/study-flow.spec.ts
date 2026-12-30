@@ -37,7 +37,7 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(page.getByRole('textbox', { name: 'Título da unidade' }).nth(1)).toHaveValue('Capítulo 2 — Membrana plasmática', { timeout: 60_000 });
   await page.getByRole('button', { name: 'Criar trilha' }).click();
   await page.waitForURL(/plano/);
-  await expect(page.getByText('Plano viável')).toBeVisible();
+  await expect(page.getByText('Dá tempo', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Salvar plano/ }).click();
   await expect(page.getByText('Plano salvo!')).toBeVisible();
 
@@ -46,14 +46,21 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByRole('button', { name: 'Começar' }).first().click();
   await expect(page.getByText('A célula é a menor unidade estrutural')).toBeVisible();
   // In the browser the ready-made "IA do Study Quest" is offered (own keys stay desktop-only).
-  await page.getByRole('button', { name: 'Gerar com IA' }).click();
-  await expect(page.getByRole('dialog').getByText('Será enviado a')).toBeVisible();
+  await page.getByRole('button', { name: 'Gerar exercícios' }).click();
+  await expect(page.getByRole('dialog').getByText('Será enviado para:')).toBeVisible();
   await expect(page.getByRole('dialog').getByText('IA do Study Quest').first()).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
   await page.getByRole('button', { name: 'Praticar' }).click();
+  // Ferramentas durante o exercício: abrem por cima e fecham sem perder a questão.
+  await page.getByRole('button', { name: 'Ferramentas', exact: true }).click();
+  const tools = page.getByRole('dialog', { name: 'Ferramentas' });
+  await expect(tools.getByRole('tab', { name: /calculadorazinha/ })).toBeVisible();
+  await tools.getByRole('tab', { name: /tradutorzinho/ }).click();
+  await tools.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(tools).toBeHidden();
   await answer(page, 'célula');
   await page.getByRole('button', { name: 'Verificar' }).click();
-  await expect(page.getByText('Correto!')).toBeVisible();
+  await expect(page.getByText('Acertou!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Etapa concluída!')).toBeVisible();
   await expect(page.getByText('Conquista:')).toBeVisible();
@@ -79,6 +86,9 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await page.getByRole('button', { name: /Nova prova/ }).click();
   await page.getByRole('dialog').locator('input').first().fill('P1 Biologia');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
+  // Prova nova: o app oferece montar uma trilha para estudar para ela (0.2.11).
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Estudar pra essa prova/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Agora não' }).click();
   await expect(page.getByText('P1 Biologia')).toBeVisible();
   await page.getByRole('button', { name: /Novo simulado/ }).click();
   await page.getByRole('dialog').getByText('apostila', { exact: true }).click();
@@ -108,6 +118,18 @@ test('onboarding, import, plan, lesson, persistence, exams, backup', async ({ pa
   await expect(page.getByText('Backup restaurado.')).toBeVisible();
   await page.goto('#/biblioteca');
   await expect(page.getByText('slides', { exact: true }).first()).toBeVisible();
+
+  // Idioma: trocar para inglês e espanhol muda as telas na hora; voltar ao português.
+  await page.goto('#/configuracoes');
+  await page.getByLabel('Idioma do app').selectOption('en');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await page.getByLabel('App language').selectOption('es');
+  await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
+  await page.getByLabel('Idioma de la app').selectOption('pt');
+  await expect(page.getByRole('heading', { name: 'Configurações', exact: true })).toBeVisible();
 
   expect(errors).toEqual([]);
 });

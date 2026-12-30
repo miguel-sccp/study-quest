@@ -3,6 +3,7 @@ import { nowIso, type EnemArea, type Repo } from '@sq/core';
 import { cloud, cloudError, listClasses } from './cloud';
 import { computeMonthlyReport } from './monthlyReport';
 import type { EnemMockRecord } from './enem';
+import { t } from './i18n';
 
 /**
  * Versão de professor. O dono da turma vê, no painel: quem estudou na semana (XP da semana), em qual
@@ -23,9 +24,9 @@ export { TEACHER_SEES_PLUS as TEACHER_SEES } from './teacherPlan';
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await cloud().rpc(fn, args);
   if (error) {
-    if (/not_owner/.test(error.message)) throw new Error('Só o professor da turma vê isso.');
-    if (/not_member/.test(error.message)) throw new Error('Você não está nessa turma.');
-    if (/too_many_exams/.test(error.message)) throw new Error('A turma chegou ao limite de 100 simulados. Apague alguns antigos.');
+    if (/not_owner/.test(error.message)) throw new Error(t('Só o professor da turma vê isso.'));
+    if (/not_member/.test(error.message)) throw new Error(t('Você não está nessa turma.'));
+    if (/too_many_exams/.test(error.message)) throw new Error(t('A turma chegou ao limite de 100 simulados. Apague alguns antigos.'));
     throw cloudError(error);
   }
   return data as T;
@@ -61,6 +62,31 @@ export async function classExamResults(examId: string): Promise<ClassExamResult[
 export async function createClassExam(a: { classId: string; title: string; kind: 'real' | 'ia' | 'proprio'; areas: EnemArea[]; questions: EnemMockRecord['questions']; due: string | null }): Promise<string> {
   return call<string>('create_class_exam', { p_class: a.classId, p_title: a.title, p_kind: a.kind, p_areas: a.areas, p_questions: a.questions, p_due: a.due });
 }
+/**
+ * Simulados da turma com as ferramentas desligadas pelo professor. Se o servidor ainda não tiver
+ * essa função (versão antiga do banco) ou estiver sem internet, nada fica bloqueado.
+ */
+export async function blockedToolExams(): Promise<Set<string>> {
+  try {
+    const rows = await call<{ id: string; tools_allowed: boolean }[]>('my_class_exam_settings');
+    return new Set((rows ?? []).filter((r) => r.tools_allowed === false).map((r) => r.id));
+  } catch {
+    return new Set();
+  }
+}
+export const setClassExamTools = (examId: string, allowed: boolean) => call<void>('set_class_exam_tools', { p_exam: examId, p_allowed: allowed });
+/** Tempo limite (min) dos simulados da turma que têm um. Sem a função no servidor ou sem internet, ninguém fica com limite. */
+export async function classExamLimits(): Promise<Map<string, number>> {
+  try {
+    const rows = await call<{ id: string; time_limit_min: number | null }[]>('my_class_exam_limits');
+    return new Map((rows ?? []).filter((r) => r.time_limit_min).map((r) => [r.id, r.time_limit_min!]));
+  } catch {
+    return new Map();
+  }
+}
+export const setClassExamTime = (examId: string, minutes: number | null) => call<void>('set_class_exam_time', { p_exam: examId, p_minutes: minutes });
+/** Quanto falta (ms) num simulado com tempo limite. O relógio conta desde a primeira vez que o aluno abriu, mesmo com o app fechado. */
+export const examTimeLeft = (startedAt: string, limitMin: number, now = Date.now()) => Math.max(0, Date.parse(startedAt) + limitMin * 60_000 - now);
 export const deleteClassExam = (examId: string) => call<void>('delete_class_exam', { p_exam: examId });
 export const submitClassExam = (examId: string, correct: number) => call<void>('submit_class_exam', { p_exam: examId, p_correct: correct });
 
@@ -72,7 +98,7 @@ export function classExamToMock(e: ClassExam): EnemMockRecord {
     questions, answers: questions.map(() => null), finishedAt: null, timeMs: 0,
   };
 }
-export const newClassExamTitle = (n: number) => `Simulado ${n} da turma`;
+export const newClassExamTitle = (n: number) => t('Simulado {n} da turma', { n });
 
 /** Mês de cada matéria, para o painel do professor. Só é guardado no servidor se o aluno está em alguma turma. */
 export async function subjectStatsForServer(repo: Repo): Promise<{ subject: string; answered: number; wrong: number }[]> {

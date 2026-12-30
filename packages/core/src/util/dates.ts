@@ -1,5 +1,12 @@
 import type { DateOnly } from '../domain/types';
 
+/** Quantos minutos fazem um dia contar como "dia de estudo" (ofensiva, calendário, estatísticas e molduras). */
+export const STUDY_DAY_MINUTES = 1;
+/** Dias em que a pessoa estudou de verdade. Toda tela que conta dias usa esta conta, para os números baterem. */
+export function studiedDays(minutesByDay: Iterable<[DateOnly, number]>): Set<DateOnly> {
+  return new Set([...minutesByDay].filter(([, m]) => m >= STUDY_DAY_MINUTES).map(([d]) => d));
+}
+
 /** `YYYY-MM-DD` of a Date in the local time zone. */
 export function localDayKey(d: Date): DateOnly {
   const y = d.getFullYear();

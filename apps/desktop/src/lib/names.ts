@@ -2,6 +2,7 @@
  * Nomes e apelidos: aceita qualquer apelido, só recusa o que é ofensivo (palavrão, xingamento,
  * ódio). Confere ignorando acento, maiúscula, letras repetidas e troca de letra por número.
  */
+import { t } from './i18n';
 
 // Palavras curtas ou que também são sobrenome/apelido comum dentro de outra palavra: só contam como
 // palavra inteira. Sobrenomes como Pinto e Veado não entram: são nomes de verdade.
@@ -43,5 +44,5 @@ export function isOffensiveName(name: string): boolean {
 /** Mensagem para mostrar, ou null se o nome pode. */
 export function nameProblem(name: string): string | null {
   if (!name.trim()) return null;
-  return isOffensiveName(name) ? 'Esse nome tem palavras ofensivas. Escolha outro nome ou apelido.' : null;
+  return isOffensiveName(name) ? t('Esse nome tem palavras ofensivas. Escolha outro nome ou apelido.') : null;
 }

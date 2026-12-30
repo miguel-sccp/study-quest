@@ -3,22 +3,38 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import 'katex/dist/katex.min.css';
 
+/* Títulos e botões: Gabarito (feita no Brasil, licença OFL, em assets/fonts). Texto corrido continua Inter. */
+@font-face {
+  font-family: 'Gabarito'; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url('./assets/fonts/gabarito-latin.woff2') format('woff2');
+}
+
 @theme {
+  --font-titulo: 'Gabarito', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Campo verde do Study Quest: atrás do gato, da lousa das fórmulas e do fim da lição. */
+  --color-campo: #0b4a2e;
+  --color-folha: #1a221d;
+  /* Cantos mais retos e letra pequena um pouco maior no app todo. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   /* Default palette = dark; the light palette below overrides it (data-theme on <html>). */
-  --color-ink-950: #161618;
-  --color-ink-900: #1c1c1e;
-  --color-ink-850: #242426;
-  --color-ink-800: #2c2c2e;
-  --color-ink-700: #38383a;
-  --color-ink-600: #48484a;
-  --color-ink-500: #636366;
-  --color-ink-400: #98989d;
-  --color-ink-300: #b8b8bd;
-  --color-ink-200: #d8d8dc;
-  --color-ink-100: #f5f5f7;
+  --color-ink-950: #0f1512;
+  --color-ink-900: #141b17;
+  --color-ink-850: #1b2420;
+  --color-ink-800: #232e29;
+  --color-ink-700: #2f3b35;
+  --color-ink-600: #43514a;
+  --color-ink-500: #5f6f67;
+  --color-ink-400: #98a59e;
+  --color-ink-300: #b8c3bd;
+  --color-ink-200: #d8dfdb;
+  --color-ink-100: #f3f7f5;
 
   --color-brand-300: #7fe0b0;
   --color-brand-400: #3dd68c;
@@ -58,17 +74,19 @@
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-ink-950: #f5f5f7;
+  --color-campo: #0f6b41;
+  --color-folha: #ffffff;
+  --color-ink-950: #f1f6f3;
   --color-ink-900: #ffffff;
-  --color-ink-850: #f5f5f7;
-  --color-ink-800: #ededf0;
-  --color-ink-700: #e3e3e8;
-  --color-ink-600: #d1d1d6;
-  --color-ink-500: #aeaeb2;
-  --color-ink-400: #6e6e73;
-  --color-ink-300: #4f4f53;
-  --color-ink-200: #3a3a3c;
-  --color-ink-100: #1d1d1f;
+  --color-ink-850: #f3f7f4;
+  --color-ink-800: #e8efea;
+  --color-ink-700: #dde6e0;
+  --color-ink-600: #c8d4cc;
+  --color-ink-500: #a3b0a8;
+  --color-ink-400: #5f6c65;
+  --color-ink-300: #46524c;
+  --color-ink-200: #2f3935;
+  --color-ink-100: #14201a;
   --color-brand-300: #137347;
   --color-brand-400: #168050;
   --color-brand-500: #157a4c;
@@ -85,14 +103,14 @@
 }
 
 /* Cores de destaque do Premium (data-accent em <html>; sem o atributo = verde). */
-:root[data-accent='azul'] { --color-brand-300: #9cc9ff; --color-brand-400: #5aa9ff; --color-brand-500: #3b8eea; --color-brand-600: #2a72c9; --color-on-brand: #04101f; }
-:root[data-theme='light'][data-accent='azul'] { --color-brand-300: #0b4f9c; --color-brand-400: #0d5cb3; --color-brand-500: #0a66c2; --color-brand-600: #084e96; --color-on-brand: #ffffff; }
-:root[data-accent='roxo'] { --color-brand-300: #cdbbff; --color-brand-400: #a98bff; --color-brand-500: #8f6cf0; --color-brand-600: #7451d6; --color-on-brand: #120a26; }
-:root[data-theme='light'][data-accent='roxo'] { --color-brand-300: #4f2fb0; --color-brand-400: #5b3cc4; --color-brand-500: #6a48d8; --color-brand-600: #4c2fa8; --color-on-brand: #ffffff; }
-:root[data-accent='laranja'] { --color-brand-300: #ffc58f; --color-brand-400: #ffa552; --color-brand-500: #f28a2e; --color-brand-600: #d36f15; --color-on-brand: #1f0f00; }
-:root[data-theme='light'][data-accent='laranja'] { --color-brand-300: #9a4a00; --color-brand-400: #b05600; --color-brand-500: #c25e00; --color-brand-600: #8f4400; --color-on-brand: #ffffff; }
-:root[data-accent='rosa'] { --color-brand-300: #ffb3d1; --color-brand-400: #ff7fb0; --color-brand-500: #ef5b98; --color-brand-600: #d03f7d; --color-on-brand: #240814; }
-:root[data-theme='light'][data-accent='rosa'] { --color-brand-300: #9c1d55; --color-brand-400: #b02462; --color-brand-500: #c22a6c; --color-brand-600: #8c1a4e; --color-on-brand: #ffffff; }
+:root[data-accent='azul'] { --color-campo: #123f73; --color-brand-300: #9cc9ff; --color-brand-400: #5aa9ff; --color-brand-500: #3b8eea; --color-brand-600: #2a72c9; --color-on-brand: #04101f; }
+:root[data-theme='light'][data-accent='azul'] { --color-campo: #0b4f9c; --color-brand-300: #0b4f9c; --color-brand-400: #0d5cb3; --color-brand-500: #0a66c2; --color-brand-600: #084e96; --color-on-brand: #ffffff; }
+:root[data-accent='roxo'] { --color-campo: #3a2a75; --color-brand-300: #cdbbff; --color-brand-400: #a98bff; --color-brand-500: #8f6cf0; --color-brand-600: #7451d6; --color-on-brand: #120a26; }
+:root[data-theme='light'][data-accent='roxo'] { --color-campo: #4f35ad; --color-brand-300: #4f2fb0; --color-brand-400: #5b3cc4; --color-brand-500: #6a48d8; --color-brand-600: #4c2fa8; --color-on-brand: #ffffff; }
+:root[data-accent='laranja'] { --color-campo: #6b3305; --color-brand-300: #ffc58f; --color-brand-400: #ffa552; --color-brand-500: #f28a2e; --color-brand-600: #d36f15; --color-on-brand: #1f0f00; }
+:root[data-theme='light'][data-accent='laranja'] { --color-campo: #a34e00; --color-brand-300: #9a4a00; --color-brand-400: #b05600; --color-brand-500: #c25e00; --color-brand-600: #8f4400; --color-on-brand: #ffffff; }
+:root[data-accent='rosa'] { --color-campo: #6b1c42; --color-brand-300: #ffb3d1; --color-brand-400: #ff7fb0; --color-brand-500: #ef5b98; --color-brand-600: #d03f7d; --color-on-brand: #240814; }
+:root[data-theme='light'][data-accent='rosa'] { --color-campo: #a5215c; --color-brand-300: #9c1d55; --color-brand-400: #b02462; --color-brand-500: #c22a6c; --color-brand-600: #8c1a4e; --color-on-brand: #ffffff; }
 html, body, #root {
   height: 100%;
 }
@@ -202,6 +220,62 @@ body {
 @keyframes sq-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 @keyframes sq-flame { from { transform: scaleY(0.85) skewX(-4deg); opacity: 0.85; } to { transform: scaleY(1.12) skewX(4deg); opacity: 1; } }
 
+/* ---- Gracinhas do gatinho do Início (0.2.10): uma sorteada a cada toque, depois abre a telinha dele ---- */
+.sq-cat-trick { transform-origin: 50% 100%; }
+.sq-cat-trick .sq-cat-eyes { animation: none; }
+.sq-cat-trick .sq-cat-eye-l, .sq-cat-trick .sq-cat-eye-r, .sq-cat-trick .sq-cat-yawn, .sq-cat-trick .sq-cat-tongue { transform-box: fill-box; transform-origin: 50% 50%; }
+/* 1) Abre um olho, olha pro aluno e volta a dormir */
+.sq-trick-peek .sq-cat-eye-l { animation: sq-peek-l 1.5s ease-in-out both; }
+.sq-trick-peek .sq-cat-eye-r { animation: sq-peek-r 1.5s ease-in-out both; }
+@keyframes sq-peek-l { 0%, 100% { transform: scaleY(1); } 8%, 92% { transform: scaleY(0.1); } }
+@keyframes sq-peek-r { 0%, 100% { transform: scaleY(1); } 8% { transform: scaleY(0.1); } 30% { transform: scaleY(1); } 50% { transform: scale(1.15); } 70% { transform: scaleY(1); } 80%, 92% { transform: scaleY(0.1); } }
+/* 2) Acorda, se espreguiça e boceja */
+.sq-trick-stretch { animation: sq-stretch 1.5s ease-in-out both; }
+.sq-trick-stretch .sq-cat-eye-l, .sq-trick-stretch .sq-cat-eye-r { animation: sq-eyes-shut 1.5s ease-in-out both; }
+.sq-trick-stretch .sq-cat-yawn { transform-origin: 50% 0%; animation: sq-yawn 1.5s ease-in-out both; }
+@keyframes sq-stretch { 0%, 100% { transform: none; } 25% { transform: scale(1.14, 0.86); } 45% { transform: scale(0.95, 1.1); } 65% { transform: scale(1.02, 0.98); } }
+@keyframes sq-eyes-shut { 0%, 100% { transform: scaleY(1); } 12%, 85% { transform: scaleY(0.1); } }
+@keyframes sq-yawn { 0%, 35%, 90%, 100% { transform: scale(0.2, 0); } 55%, 75% { transform: scale(1); } }
+/* 3) Pulinho assustado e cai sentado */
+.sq-trick-jump { animation: sq-jump 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.sq-trick-jump .sq-cat-eye-l, .sq-trick-jump .sq-cat-eye-r { animation: sq-eyes-wide 0.9s ease-out both; }
+@keyframes sq-jump { 0%, 100% { transform: none; } 12% { transform: scale(1.08, 0.9); } 40% { transform: translateY(-30%) scale(0.94, 1.08) rotate(-6deg); } 65% { transform: scale(1.14, 0.84); } 82% { transform: scale(0.97, 1.04); } }
+@keyframes sq-eyes-wide { 0%, 100% { transform: none; } 10%, 60% { transform: scale(1.35); } }
+/* 4) Ronrona com ondinhas saindo dele */
+.sq-trick-purr { animation: sq-purr-buzz 0.12s linear 12 alternate; }
+.sq-trick-purr .sq-cat-eye-l, .sq-trick-purr .sq-cat-eye-r { animation: sq-eyes-cozy 1.5s ease-in-out both; }
+.sq-cat-purr path { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: sq-purr-wave 0.75s ease-out 2 both; }
+.sq-cat-purr path:nth-child(even) { animation-delay: 0.18s; }
+@keyframes sq-purr-buzz { from { transform: translateX(-0.8px); } to { transform: translateX(0.8px); } }
+@keyframes sq-eyes-cozy { 0%, 100% { transform: scaleY(1); } 12%, 88% { transform: scaleY(0.25); } }
+@keyframes sq-purr-wave { 0% { opacity: 0; transform: scale(0.7); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+/* 5) Lambe a patinha e passa na orelha */
+.sq-cat-paw { transform-box: fill-box; transform-origin: 50% 50%; animation: sq-lick-paw 1.7s ease-in-out both; }
+.sq-cat-tongue { animation: sq-lick-tongue 1.7s ease-in-out both; }
+.sq-trick-lick .sq-cat-eye-l, .sq-trick-lick .sq-cat-eye-r { animation: sq-eyes-lick 1.7s ease-in-out both; }
+@keyframes sq-lick-paw { 0%, 100% { transform: none; } 22% { transform: translate(8px, -40px); } 30% { transform: translate(8px, -36px); } 38% { transform: translate(8px, -41px); } 46% { transform: translate(8px, -36px); } 72%, 82% { transform: translate(-12px, -72px) rotate(-20deg); } }
+@keyframes sq-lick-tongue { 0%, 20%, 52%, 100% { transform: scale(0); } 28%, 44% { transform: scale(1); } 36% { transform: scale(0.6, 1.2); } }
+@keyframes sq-eyes-lick { 0%, 100% { transform: scaleY(1); } 18%, 88% { transform: scaleY(0.15); } }
+/* 6) Chicotinho com o rabo */
+.sq-trick-whip .sq-cat-tail { animation: sq-whip 0.9s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+@keyframes sq-whip { 0%, 100% { transform: rotate(0deg); } 18% { transform: rotate(-42deg); } 38% { transform: rotate(26deg); } 58% { transform: rotate(-30deg); } 78% { transform: rotate(10deg); } }
+/* 7) Cochilo (só sozinho, de vez em quando): fecha os olhos e solta uns "z" */
+.sq-trick-nap .sq-cat-eye-l, .sq-trick-nap .sq-cat-eye-r { animation: sq-eyes-nap 4.2s ease-in-out both; }
+.sq-trick-nap { animation: sq-nap-head 4.2s ease-in-out both; }
+.sq-cat-zz text { opacity: 0; animation: sq-zz 1.4s ease-out 3 both; }
+.sq-cat-zz text:nth-child(2) { animation-delay: 0.45s; }
+@keyframes sq-eyes-nap { 0%, 100% { transform: scaleY(1); } 10%, 92% { transform: scaleY(0.1); } }
+@keyframes sq-nap-head { 0%, 100% { transform: none; } 15%, 85% { transform: rotate(-3deg) translateY(1px); } }
+@keyframes sq-zz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -8px); } }
+/* Respirando quietinho entre uma gracinha e outra */
+.sq-cat-breathe { display: inline-block; transform-origin: 50% 100%; animation: sq-breathe 3.4s ease-in-out infinite; }
+@keyframes sq-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.03) scaleX(0.99); } }
+/* Balãozinho de fala do gatinho */
+.sq-cat-bubble { animation: sq-bubble 3.6s ease-in-out both; transform-origin: 16px 100%; }
+@keyframes sq-bubble { 0% { opacity: 0; transform: scale(0.6) translateY(6px); } 8% { opacity: 1; transform: scale(1.04); } 12%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .sq-cat-breathe { animation: none; } .sq-cat-bubble { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sq-cat-trick, .sq-cat-trick * { animation: none !important; } }
+
 .sq-splash-title { animation: sq-splash-in 700ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .sq-splash-cat { animation: sq-splash-cat-in 600ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 150ms both; }
 .sq-splash-cat-lit { animation: sq-splash-pim 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
@@ -266,4 +340,167 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sq-rise, .sq-screen, .sq-lesson > h2, .sq-lesson-text > *, .sq-lesson .katex-display, .sq-lesson pre, .sq-correct, .sq-check-pop,
   .animate-fade-up, .animate-pop, .animate-shake { animation: none !important; }
+}
+
+/* Tema de Natal (lib/season.ts): neve caindo no app inteiro. Fica abaixo das janelas (z-50) e não pega clique. */
+.sq-snow { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
+.sq-snow span { position: absolute; top: -10px; border-radius: 9999px; background: #ffffff; box-shadow: 0 0 3px rgba(40, 60, 90, 0.35); animation: sq-snow-fall linear infinite; will-change: transform; }
+[data-theme='light'] .sq-snow span { background: #d6e6f5; box-shadow: 0 0 2px rgba(60, 90, 130, 0.45); }
+@keyframes sq-snow-fall { from { transform: translate3d(0, -10px, 0); } to { transform: translate3d(var(--sq-drift, 0px), 105vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .sq-snow { display: none; } }
+
+/* Tela de descanso (ui/RestScreen.tsx): entra devagar, flutua bem de leve e o gatinho dorme com as cores dele. */
+.sq-rest { animation: sq-rest-in 700ms ease both; }
+.sq-rest-float { animation: sq-rest-float 7s ease-in-out infinite; }
+.sq-rest .sq-sleepy { filter: none; }
+.sq-rest-logo svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.28)); }
+[data-theme='light'] .sq-rest-logo svg { filter: drop-shadow(0 14px 26px rgba(40, 30, 70, 0.16)); }
+@keyframes sq-rest-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sq-rest-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .sq-rest, .sq-rest-float { animation: none; } }
+
+/* ---- Barra da correção (Correto / Ainda não): cor misturada com o fundo do tema, para ler bem no claro e no escuro ---- */
+.sq-bar-right { background: color-mix(in srgb, var(--color-brand-500) 14%, var(--color-ink-900)); }
+.sq-bar-wrong { background: color-mix(in srgb, var(--color-danger-500) 11%, var(--color-ink-900)); }
+
+/* ══ Visual novo ══════════════════════════════════════════════════════════════
+   O campo de cor, a folha e o gatinho espiando por cima dela. Animações de até 0,45 s;
+   só o rabo e o piscar ficam em ciclo, e tudo para com "reduzir movimento". */
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--color-brand-500); }
+h1, h2, h3 { font-family: var(--font-titulo); }
+
+.sq-campo { background: var(--color-campo); color: #fff; }
+.sq-campo :focus-visible { outline-color: #ffd166; }
+
+.sq-cena { position: relative; width: 100%; isolation: isolate; }
+.sq-cena-topo { display: grid; grid-template-columns: minmax(0, 1fr) 62%; align-items: end; }
+.sq-balao { position: relative; align-self: center; justify-self: end; margin: 0 4px 12px 0; padding: 9px 12px; border-radius: 12px; background: #fff; color: #14201a;
+  font: 600 15px/1.25 var(--font-titulo); transform-origin: 100% 70%; animation: sq-balao 220ms ease-out 400ms both; }
+.sq-balao::after { content: ''; position: absolute; right: -11px; bottom: 16px; border: solid transparent; border-width: 6px 0 8px 13px; border-left-color: #fff; }
+.sq-peek-btn { display: block; width: 100%; clip-path: inset(-60px -60px 0); -webkit-tap-highlight-color: transparent; --sq-olho-x: 0px; --sq-olho-y: 0px; }
+.sq-peek { display: block; width: 100%; height: auto; margin-bottom: -7%; overflow: visible; animation: sq-espia 450ms cubic-bezier(0.2, 0.9, 0.3, 1.12) 60ms both; }
+.sq-peek-rabo { transform-origin: 300px 250px; animation: sq-peek-rabo 2.6s ease-in-out infinite; }
+.sq-peek-olhos { transform-origin: 160px 128px; animation: sq-peek-pisca 4.8s 1.5s infinite; }
+.sq-peek-pupila { transform: translate(var(--sq-olho-x), var(--sq-olho-y)); transition: transform 120ms ease-out; }
+.sq-peek-palpebra { transition: transform 200ms ease-out; }
+.sq-peek-cabeca { transform-origin: 160px 220px; transition: transform 250ms ease-out; }
+.sq-humor-feliz .sq-peek-palpebra, .sq-humor-calmo .sq-peek-palpebra { transform: translateY(-22px); }
+.sq-humor-feliz .sq-peek-cabeca { animation: sq-peek-pulo 420ms cubic-bezier(0.3, 0.7, 0.3, 1); }
+.sq-humor-calmo .sq-peek-cabeca { transform: rotate(-5deg); }
+.sq-patas { position: absolute; z-index: 3; right: 0; width: 62%; pointer-events: none; transform: translateY(-52%); animation: sq-patas 200ms ease-out 340ms both; }
+.sq-patas svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sq-folha { position: relative; z-index: 2; border-radius: 6px; background: var(--color-folha); color: var(--color-ink-100); padding: 28px 24px 22px; box-shadow: 0 20px 40px -26px rgba(3, 26, 15, 0.7); }
+@media (max-width: 480px) { .sq-cena-topo { grid-template-columns: minmax(0, 1fr) 53%; } .sq-balao { font-size: 14px; padding: 8px 10px; margin-right: 2px; } .sq-folha { padding: 26px 20px 20px; } }
+
+/* O gatinho por cima da barra da correção. */
+.sq-canto { position: absolute; right: max(1rem, calc(50% - 24rem)); bottom: 100%; width: 108px; pointer-events: none; }
+.sq-canto .sq-balao { position: absolute; right: calc(100% + 6px); bottom: 18px; width: max-content; max-width: min(230px, 54vw); margin: 0; box-shadow: 0 8px 22px -12px rgba(3, 26, 15, 0.6); animation-delay: 260ms; }
+.sq-canto .sq-balao { background: var(--color-campo); color: #fff; }
+.sq-canto .sq-balao::after { bottom: 12px; border-left-color: var(--color-campo); }
+
+@keyframes sq-espia { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sq-patas { from { opacity: 0; transform: translateY(0); } to { opacity: 1; transform: translateY(-52%); } }
+@keyframes sq-balao { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes sq-peek-rabo { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-4deg); } }
+@keyframes sq-peek-pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes sq-peek-pulo { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) scale(1.03); } }
+
+/* Cutucar o Otto (lib/catPokes.ts): data-cutucada diz o movimento da vez. */
+.sq-cena[data-cutucada] .sq-peek-btn { clip-path: inset(-100px -60px 0); }
+.sq-peek-olho-e, .sq-peek-olho-d { transform-box: fill-box; transform-origin: 50% 50%; }
+.sq-peek-bocao { opacity: 0; }
+[data-cutucada='olho'] .sq-peek-olhos, [data-cutucada='susto'] .sq-peek-olhos { animation: none; }
+[data-cutucada='olho'] .sq-peek-olho-e { animation: sq-cut-olho-e 1.3s ease-in-out both; }
+[data-cutucada='olho'] .sq-peek-olho-d { animation: sq-cut-olho-d 1.3s ease-in-out both; }
+[data-cutucada='rabo'] .sq-peek-rabo { animation: sq-cut-rabo 1s ease-in-out both; }
+[data-cutucada='leve'] .sq-peek-cabeca { animation: sq-cut-pulo 600ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+[data-cutucada='leve'] .sq-peek-palpebra, [data-cutucada='susto'] .sq-peek-palpebra { transform: translateY(-26px); }
+[data-cutucada='bravo'] .sq-peek-cabeca { animation: sq-cut-nao 800ms ease-in-out both; }
+[data-cutucada='bravo'] .sq-peek-palpebra, [data-cutucada='aviso'] .sq-peek-palpebra { transform: translateY(9px); }
+[data-cutucada='bravo'] .sq-peek-rabo { animation: sq-cut-rabo 800ms ease-in-out both; }
+[data-cutucada='aviso'] .sq-peek-cabeca { animation: sq-cut-encara 1s ease-in-out both; }
+/* Escondido: a cabeça e as patas descem atrás da folha; fica o rabo balançando. Depois sobem só os olhos. */
+[data-cutucada='esconde'] .sq-peek-cabeca { transform: translateY(260px); }
+[data-cutucada='vigia'] .sq-peek-cabeca { transform: translateY(58px); }
+[data-cutucada='esconde'] .sq-peek-rabo, [data-cutucada='vigia'] .sq-peek-rabo { animation: sq-cut-rabo-solto 0.75s ease-in-out infinite alternate; }
+[data-cutucada='vigia'] .sq-peek-pupila { animation: sq-cut-vigia 1.2s ease-in-out both; }
+.sq-patas svg { transform-origin: 50% 52%; transition: transform 180ms ease-in; }
+[data-cutucada='esconde'] .sq-patas svg, [data-cutucada='vigia'] .sq-patas svg { transform: scaleY(0); }
+[data-cutucada='susto'] .sq-peek-cabeca { animation: sq-cut-susto 1s ease-out both; }
+[data-cutucada='susto'] .sq-peek-olhos { transform: scale(1.18); }
+[data-cutucada='susto'] .sq-peek-bocao { opacity: 1; }
+[data-cutucada='susto'] .sq-patas svg { animation: sq-cut-patas-susto 1s ease-out both; }
+.sq-tapa-braco { animation: sq-tapa 800ms ease-in-out both; }
+.sq-tapa-pow { animation: sq-tapa-pow 800ms ease-out both; }
+@keyframes sq-cut-olho-e { 0%, 100% { transform: none; } 12%, 68% { transform: scaleY(0.08); } 82% { transform: none; } }
+@keyframes sq-cut-olho-d { 0%, 100% { transform: none; } 12%, 24% { transform: scaleY(0.08); } 42%, 66% { transform: scale(1.16); } }
+@keyframes sq-cut-rabo { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: rotate(15deg); } 30%, 60%, 88% { transform: rotate(-13deg); } }
+@keyframes sq-cut-rabo-solto { from { transform: rotate(12deg); } to { transform: rotate(-12deg); } }
+@keyframes sq-cut-pulo { 0%, 100% { transform: none; } 25% { transform: translateY(-20px) scale(1.04); } 60% { transform: translateY(3px) scale(0.99); } }
+@keyframes sq-cut-nao { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-13px) rotate(-4deg); } 36%, 72% { transform: translateX(13px) rotate(4deg); } }
+@keyframes sq-cut-encara { 0%, 100% { transform: none; } 30%, 75% { transform: translateY(-4px) scale(1.12); } }
+@keyframes sq-cut-vigia { 0%, 15%, 100% { transform: none; } 30%, 50% { transform: translateX(-11px); } 65%, 88% { transform: translateX(11px); } }
+@keyframes sq-cut-susto { 0% { transform: translateY(58px); } 14% { transform: translateY(-30px) scale(1.22); } 24%, 40% { transform: translateY(-28px) scale(1.2) rotate(-3deg); } 32%, 48% { transform: translateY(-28px) scale(1.2) rotate(3deg); } 62% { transform: translateY(-26px) scale(1.18); } 100% { transform: none; } }
+@keyframes sq-cut-patas-susto { 0% { transform: scaleY(0); } 14%, 62% { transform: translateY(-70%) rotate(0.01deg); } 100% { transform: none; } }
+@keyframes sq-tapa { 0% { transform: scaleY(0); } 30% { transform: scaleY(1.08) rotate(-9deg); } 42% { transform: scaleY(1) rotate(0deg); } 54% { transform: scaleY(1.03) rotate(-7deg); } 66% { transform: scaleY(1) rotate(0deg); } 100% { transform: scaleY(0); } }
+@keyframes sq-tapa-pow { 0%, 38% { opacity: 0; transform: scale(0.6); } 44%, 66% { opacity: 1; transform: none; } 85%, 100% { opacity: 0; transform: scale(1.15); } }
+
+/* O mesmo no Otto de corpo inteiro (ui/Cat.tsx). */
+.sq-cut-olho .sq-cat-eye-l { animation: sq-peek-l 1.3s ease-in-out both; }
+.sq-cut-olho .sq-cat-eye-r { animation: sq-peek-r 1.3s ease-in-out both; }
+.sq-cut-rabo .sq-cat-tail, .sq-cut-bravo .sq-cat-tail { animation: sq-cut-rabo 0.9s ease-in-out both; }
+.sq-cut-leve { animation: sq-jump 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.sq-cut-leve .sq-cat-eye-l, .sq-cut-leve .sq-cat-eye-r { animation: sq-eyes-wide 0.6s ease-out both; }
+.sq-cut-bravo .sq-cat-resto { animation: sq-cut-nao-p 0.8s ease-in-out both; }
+.sq-cut-bravo .sq-cat-eye-l, .sq-cut-bravo .sq-cat-eye-r, .sq-cut-aviso .sq-cat-eye-l, .sq-cut-aviso .sq-cat-eye-r { transform: scaleY(0.5); }
+.sq-cut-aviso { animation: sq-cut-encara-p 1s ease-in-out both; }
+.sq-cut-esconde, .sq-cut-vigia, .sq-cut-susto { clip-path: inset(-60px -40px 5.8%); }
+.sq-cut-esconde .sq-cat-flames, .sq-cut-vigia .sq-cat-flames { opacity: 0; }
+.sq-cut-esconde .sq-cat-resto { transform: translateY(112px); animation: sq-cut-desce-p 0.25s ease-in; }
+.sq-cut-esconde .sq-cat-caixa { animation: sq-cut-caixa-sobe 0.2s ease-out both; }
+.sq-cut-vigia .sq-cat-resto { transform: translateY(29px); animation: sq-cut-sobe-p 0.25s ease-out; }
+.sq-cut-esconde .sq-cat-tail, .sq-cut-vigia .sq-cat-tail { animation: sq-cut-rabo-solto 0.75s ease-in-out infinite alternate; }
+.sq-cut-vigia .sq-cat-pupil { animation: sq-cut-vigia-p 1.2s ease-in-out both; }
+.sq-cut-susto .sq-cat-resto { transform-origin: 60px 106px; animation: sq-cut-susto-p 1s ease-out both; }
+.sq-cut-susto .sq-cat-caixa { animation: sq-cut-caixa-some 1s ease-in both; }
+.sq-cut-susto .sq-cat-eye-l, .sq-cut-susto .sq-cat-eye-r { transform: scale(1.25); }
+@keyframes sq-cut-nao-p { 0%, 100% { transform: none; } 18%, 54% { transform: translateX(-4px); } 36%, 72% { transform: translateX(4px); } }
+@keyframes sq-cut-encara-p { 0%, 100% { transform: none; } 30%, 75% { transform: scale(1.1); } }
+@keyframes sq-cut-desce-p { from { transform: none; } }
+@keyframes sq-cut-sobe-p { from { transform: translateY(112px); } }
+@keyframes sq-cut-vigia-p { 0%, 15%, 100% { transform: none; } 30%, 50% { transform: translateX(-2.2px); } 65%, 88% { transform: translateX(1.6px); } }
+@keyframes sq-cut-susto-p { 0% { transform: translateY(29px); } 14% { transform: translateY(-14px) scale(1.2); } 24%, 40% { transform: translateY(-12px) scale(1.18) rotate(-4deg); } 32%, 48% { transform: translateY(-12px) scale(1.18) rotate(4deg); } 62% { transform: translateY(-10px) scale(1.15); } 100% { transform: none; } }
+@keyframes sq-cut-caixa-sobe { from { transform: translateY(30px); } to { transform: none; } }
+@keyframes sq-cut-caixa-some { 0%, 65% { transform: none; } 100% { transform: translateY(32px); } }
+
+/* ---- Opções como no cartão-resposta de prova: marquinha preta na linha e bolinha pintada a caneta ---- */
+.sq-op { position: relative; display: flex; width: 100%; min-height: 56px; align-items: center; gap: 14px; padding: 9px 12px 9px 30px; border-top: 1px solid var(--color-ink-700); text-align: left; transition: background-color 120ms; }
+.sq-op:last-of-type { border-bottom: 1px solid var(--color-ink-700); }
+.sq-op::before { content: ''; position: absolute; left: 0; top: 50%; width: 16px; height: 8px; margin-top: -4px; background: var(--color-ink-100); }
+.sq-op:not(:disabled):hover { background: var(--color-ink-850); }
+.sq-op:disabled { cursor: default; }
+.sq-bola { position: relative; display: grid; width: 34px; height: 34px; flex: none; place-items: center; border: 2px solid var(--color-brand-500); border-radius: 50%; color: var(--color-brand-400); font: 700 16px/1 var(--font-titulo); }
+.sq-bola svg { position: absolute; inset: -3px; width: 36px; height: 36px; overflow: visible; }
+.sq-bola path { fill: none; stroke: var(--color-ink-100); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; }
+.sq-op[data-marcada='true'] .sq-bola path { visibility: visible; stroke-dashoffset: 0; transition: stroke-dashoffset 340ms ease-in-out; }
+.sq-op[data-marca='certa'] { background: color-mix(in srgb, var(--color-brand-500) 13%, transparent); }
+.sq-op[data-marca='certa'] .sq-bola path { stroke: var(--color-brand-500); }
+.sq-op[data-marca='errada'] { color: var(--color-ink-400); }
+.sq-op[data-marca='errada'] .sq-bola { border-color: var(--color-danger-500); }
+.sq-op[data-marca='errada'] .sq-bola path { stroke: var(--color-danger-500); }
+.sq-op[data-apagada='true'] { opacity: 0.55; }
+
+/* Etapas da trilha: a mesma bolinha, pintada quando feita. */
+.sq-etapa[data-feita='true'] path { visibility: visible; stroke-dashoffset: 0; stroke: var(--color-brand-500); }
+
+/* Lousa: a fórmula em branco no campo verde. */
+.sq-lousa { background: var(--color-campo); color: #fff; }
+
+/* Os 7 últimos dias, como bolinhas do cartão-resposta. */
+.sq-dia { width: 15px; height: 15px; border: 2px solid var(--color-ink-500); border-radius: 50%; }
+.sq-dia[data-feito='true'] { border-color: var(--color-xp-500); background: var(--color-xp-500); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-balao, .sq-peek, .sq-peek *, .sq-patas, .sq-patas svg { animation: none !important; transition: none !important; }
+  .sq-bola path { transition: none !important; }
 }

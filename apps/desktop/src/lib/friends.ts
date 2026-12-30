@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Repo } from '@sq/core';
 import { cloud, cloudError } from './cloud';
+import { t, tk } from './i18n';
 
 /**
  * Amigos e desafio semanal. O servidor guarda só quem é amigo de quem e o XP feito na semana;
@@ -40,7 +41,7 @@ export function lastWeekWinner(rows: FriendRow[]): FriendRow | null {
   return top.lastWeekXp > 0 ? top : null;
 }
 
-export const displayName = (r: FriendRow) => r.name.trim() || (r.username ? `@${r.username}` : 'Sem nome');
+export const displayName = (r: FriendRow) => r.name.trim() || (r.username ? `@${r.username}` : t('Sem nome'));
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await cloud().rpc(fn, args);
@@ -54,20 +55,30 @@ export async function friendsOverview(): Promise<FriendRow[]> {
 }
 
 const ADD_MESSAGES: Record<string, string> = {
-  nao_encontrado: 'Ninguém com esse nome de usuário. Confira com seu amigo.',
-  voce_mesmo: 'Esse é o seu nome de usuário.',
-  ja_amigos: 'Vocês já são amigos.',
-  ja_enviado: 'Você já mandou um pedido para essa pessoa. Agora é só ela aceitar.',
-  limite: 'Você mandou muitos pedidos hoje. Tente de novo amanhã.',
-  login: 'Entre na sua conta primeiro.',
+  nao_encontrado: tk('Ninguém com esse nome de usuário. Confira com seu amigo.'),
+  voce_mesmo: tk('Esse é o seu nome de usuário.'),
+  ja_amigos: tk('Vocês já são amigos.'),
+  ja_enviado: tk('Você já mandou um pedido para essa pessoa. Agora é só ela aceitar.'),
+  limite: tk('Você mandou muitos pedidos hoje. Tente de novo amanhã.'),
+  login: tk('Entre na sua conta primeiro.'),
 };
 /** Devolve a frase para mostrar quando deu certo; joga erro com a explicação quando não deu. */
 export async function addFriend(username: string): Promise<string> {
   const res = await call<string>('add_friend', { p_username: username.trim().toLowerCase().replace(/^@/, '') });
-  if (res === 'enviado') return 'Pedido enviado. Quando a pessoa aceitar, ela aparece no desafio da semana.';
-  if (res === 'aceito') return 'Vocês agora são amigos.';
-  throw new Error(ADD_MESSAGES[res] ?? 'Não foi possível mandar o pedido.');
+  if (res === 'enviado') return t('Pedido enviado. Quando a pessoa aceitar, ela aparece no desafio da semana.');
+  if (res === 'aceito') return t('Vocês agora são amigos.');
+  const known = ADD_MESSAGES[res];
+  throw new Error(known ? t(known) : t('Não foi possível mandar o pedido.'));
 }
+export interface FoundPerson { name: string; username: string }
+/** Procura pelo nome só entre quem ligou "Deixar me acharem pelo nome". */
+export async function searchFriends(name: string): Promise<FoundPerson[]> {
+  const { data, error } = await cloud().rpc('search_friends', { p_name: name.trim() });
+  if (error) throw /search_limit/.test(error.message) ? new Error(t('Você procurou muitas vezes hoje. Tente de novo amanhã.')) : cloudError(error);
+  return ((data ?? []) as { display_name: string; username: string }[]).map((r) => ({ name: r.display_name, username: r.username }));
+}
+export const myFriendSearch = () => call<boolean>('my_friend_search');
+export const setFriendSearch = (on: boolean) => call<void>('set_friend_search', { p_on: on });
 export const answerFriend = (userId: string, accept: boolean) => call<void>('answer_friend', { p_user: userId, p_accept: accept });
 export const removeFriend = (userId: string) => call<void>('remove_friend', { p_user: userId });
 export const reportWeekXp = (xp: number) => call<number>('report_week_xp', { p_xp: Math.max(0, Math.floor(xp)) });

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { ToolsDock } from '../ui/ToolsDock';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, RotateCcw, X, Zap } from 'lucide-react';
-import { newId, nowIso, XP, type Question } from '@sq/core';
+import { Award, CheckCircle2, RotateCcw, X } from 'lucide-react';
+import { newId, nowIso, reliableQuestions, withSelfCheck, XP, type Question } from '@sq/core';
 import { useApp } from '../lib/app';
 import { useAchievementCheck } from '../lib/achievements';
 import { useStudyTimer } from '../lib/useStudyTimer';
@@ -10,7 +11,10 @@ import { useProfile } from '../lib/settings';
 import { usePlan } from '../lib/premium';
 import { PremiumLock } from '../ui/PremiumLock';
 import { QuizRunner, type QuizResult } from '../ui/QuizRunner';
-import { Badge, Button, Card, Empty, Spinner, useToast } from '../ui/kit';
+import { PeekScene } from '../ui/PeekCat';
+import { useCatBreed } from '../ui/CatBreedPicker';
+import { Button, Empty, Spinner, useToast } from '../ui/kit';
+import { t, tn } from '../lib/i18n';
 
 /**
  * Practice sessions outside a lesson: unit practice/reinforcement, spaced reviews,
@@ -34,26 +38,28 @@ export function PracticePage({ review }: { review?: boolean }) {
     enabled: !locked,
     queryFn: async () => {
       let pool: Question[] = [];
-      let title = 'Prática';
+      let title = t('Prática');
       let unitIds: string[] = [];
       if (kind === 'mistakes') {
         const r = await study.mistakesQueue({ limit: 12 });
-        return { pool: r.questions, title: 'Revisão dos erros', concepts: await repo.getConceptStates(), goal: r.questions.length };
+        return { pool: r.questions, title: t('Revisão dos erros'), concepts: await repo.getConceptStates(), goal: r.questions.length };
       }
       if (kind === 'review_all') {
         const r = await study.reviewQueue({ limit: 12 });
-        return { pool: r.questions, title: 'Revisão espaçada', concepts: await repo.getConceptStates(), goal: r.questions.length };
+        return { pool: r.questions, title: t('Revisão espaçada'), concepts: await repo.getConceptStates(), goal: r.questions.length };
       }
       if (unitId) {
         unitIds = [unitId];
         const u = await repo.getUnit(unitId);
-        title = `${kind === 'reinforce' ? 'Reforço' : kind === 'review' ? 'Revisão' : 'Exercícios'}: ${u?.title ?? ''}`;
+        const nome = u?.title ?? '';
+        title = kind === 'reinforce' ? t('Reforço: {nome}', { nome }) : kind === 'review' ? t('Revisão: {nome}', { nome }) : t('Exercícios: {nome}', { nome });
       } else if (trackId) {
         const tree = await repo.getTrackTree(trackId);
         unitIds = tree?.units.map((u) => u.id) ?? [];
-        title = kind === 'final_review' ? 'Revisão geral dos pontos fracos' : `Prática: ${tree?.track.title ?? ''}`;
+        title = kind === 'final_review' ? t('Revisão geral dos pontos fracos') : t('Prática: {nome}', { nome: tree?.track.title ?? '' });
       }
-      pool = (await repo.getQuestionsForUnits(unitIds)).filter((x) => x.type !== 'essay' || kind === 'practice');
+      const all = await repo.getQuestionsForUnits(unitIds);
+      pool = reliableQuestions(kind === 'practice' ? withSelfCheck(all) : all.filter((x) => x.type !== 'essay'));
       const concepts = trackId ? await repo.getTrackConceptStates(trackId) : await repo.getConceptStates();
       // Reviews and reinforcement focus on the weakest concepts.
       if (kind !== 'practice') {
@@ -66,8 +72,8 @@ export function PracticePage({ review }: { review?: boolean }) {
   if (locked)
     return (
       <div className="mx-auto max-w-lg px-6 py-16">
-        <PremiumLock title="A revisão dos erros é do Premium" action={<Button variant="secondary" onClick={() => nav('/')}>Voltar</Button>}>
-          As questões que você errou voltam depois de alguns dias, até você acertar. Seus erros continuam guardados.
+        <PremiumLock title={t('A revisão dos erros é do Premium')} action={<Button variant="secondary" onClick={() => nav('/')}>{t('Voltar')}</Button>}>
+          {t('As questões que você errou voltam depois de alguns dias, até você acertar. Seus erros continuam guardados.')}
         </PremiumLock>
       </div>
     );
@@ -82,6 +88,8 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
   const qc = useQueryClient();
   const checkAchievements = useAchievementCheck();
   const toast = useToast();
+  const breed = useCatBreed();
+  const streak = useQuery({ queryKey: ['fire'], queryFn: async () => (await study.stats(1)).fire.count, staleTime: 60_000 }).data ?? 0;
   const timer = useStudyTimer(trackId, null, data.pool.length > 0);
   const [result, setResult] = useState<(QuizResult & { bonus: number }) | null>(null);
   const back = () => nav(trackId ? `/trilha/${trackId}` : '/');
@@ -97,7 +105,7 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       if (planItem.includes('#')) await repo.markPlanItemDone(planId, planItem);
     }
     const goalXp = await study.checkDailyGoal(profile.dailyGoalMinutes);
-    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> Meta diária cumprida! +{goalXp} XP</span>, 'xp');
+    if (goalXp) toast(<span className="flex items-center gap-2"><Award className="size-4" /> {t('Meta diária cumprida! +{xp} XP', { xp: goalXp })}</span>, 'xp');
     setResult({ ...r, bonus: bonus + goalXp });
     await checkAchievements();
     void qc.invalidateQueries();
@@ -108,32 +116,32 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       <div className="mx-auto max-w-lg px-6 py-16">
         <Empty
           icon={kind === 'review_all' ? <CheckCircle2 className="size-10 text-brand-400" /> : <RotateCcw className="size-10" />}
-          title={kind === 'review_all' ? 'Nada para revisar agora' : kind === 'mistakes' ? 'Nenhum erro para refazer agora' : 'Ainda não há questões aqui'}
-          action={<Button onClick={back}>Voltar</Button>}
+          title={kind === 'review_all' ? t('Nada para revisar agora') : kind === 'mistakes' ? t('Nenhum erro para refazer agora') : t('Ainda não há questões aqui')}
+          action={<Button onClick={back}>{t('Voltar')}</Button>}
         >
           {kind === 'review_all'
-            ? 'As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!'
+            ? t('As revisões aparecem quando um conceito está perto de ser esquecido. Continue estudando suas trilhas!')
             : kind === 'mistakes'
-            ? 'As questões que você errou voltam aqui depois de alguns dias, até você acertar.'
-            : 'Esta parte do material ainda não tem exercícios. Gere exercícios com IA a partir do material (Configurações → IA) ou estude as lições.'}
+            ? t('As questões que você errou voltam aqui depois de alguns dias, até você acertar.')
+            : t('Esta parte do material ainda não tem exercícios. Estude as lições ou crie exercícios dentro delas.')}
         </Empty>
       </div>
     );
 
   if (result)
     return (
-      <div className="mx-auto max-w-lg px-6 py-16 text-center">
-        <Card className="py-10">
-          <Award className="mx-auto mb-3 size-12 text-xp-400" />
-          <h1 className="text-xl font-bold">{data.title}</h1>
-          <p className="mt-2 text-ink-300">Você acertou {Math.round(result.score * 100)}% ({result.correct} de {result.answered} de primeira).</p>
-          <div className="mt-4 flex justify-center gap-2">
-            <Badge tone="xp" className="px-3 py-1 text-sm"><Zap className="size-4" /> +{result.xp + result.bonus} XP</Badge>
-            {result.newlyProficient > 0 && <Badge tone="brand" className="px-3 py-1 text-sm">{result.newlyProficient} conceito(s) dominado(s)</Badge>}
+      <div className="sq-campo flex min-h-full flex-col justify-center px-4 py-10">
+        <PeekScene streak={streak} breed={breed} mood={result.score >= 0.6 ? 'feliz' : 'calmo'} className="mx-auto max-w-[480px]"
+          phrase={result.score >= 0.6 ? t('Você melhorou tanto. Meu plano está funcionando.') : t('Respira. A questão não morde. Eu talvez.')}>
+          <h1 className="text-[32px] font-extrabold leading-[1.02] tracking-[-0.02em]">{data.title}</h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-ink-300">{t('Você acertou {pct}% ({correct} de {answered} de primeira).', { pct: Math.round(result.score * 100), correct: result.correct, answered: result.answered })}
+            {result.wrongQuestionIds.length > 0 && <> {t('Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.')}</>}</p>
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1 font-titulo">
+            <span className="text-[34px] font-extrabold leading-none tracking-[-0.02em] text-xp-400">+{result.xp + result.bonus} XP</span>
+            {result.newlyProficient > 0 && <span className="text-[17px] font-bold text-brand-400">{tn(result.newlyProficient, '{n} conceito dominado', '{n} conceitos dominados')}</span>}
           </div>
-          {result.wrongQuestionIds.length > 0 && <p className="mt-4 text-sm text-ink-400">Os conceitos em que você errou voltarão em revisões próximas, com questões diferentes.</p>}
-          <Button className="mt-6" onClick={back}>Concluir</Button>
-        </Card>
+          <Button size="lg" className="mt-6 w-full" onClick={back}>{t('Concluir')}</Button>
+        </PeekScene>
       </div>
     );
 
@@ -145,7 +153,8 @@ function Runner({ data, trackId, kind, planId, planItem }: { data: { pool: Quest
       context={kind.startsWith('review') || kind === 'final_review' || kind === 'mistakes' ? 'review' : 'lesson'}
       sessionId={timer.sessionId.current}
       onFinish={finish}
-      header={<button aria-label="Sair" onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+      header={<button aria-label={t('Sair')} onClick={back} className="text-ink-400 hover:text-ink-100"><X className="size-6" /></button>}
+      tools={<ToolsDock titles={[data.title]} bodies={data.pool.map((q) => q.prompt)} lessonTitle={data.title} />}
     />
   );
 }

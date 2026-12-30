@@ -1,4 +1,7 @@
 import type { Repo } from '@sq/core';
+import type { EnemArea } from '@sq/core';
+import type { EnemMockRecord } from './enem';
+import { fmtDate, t } from './i18n';
 
 /** Relatório do mês: em qual matéria a pessoa mais erra. Só com os dados deste aparelho. */
 export interface SubjectMonth { subject: string; answered: number; wrong: number; accuracy: number }
@@ -10,13 +13,30 @@ export interface MonthlyReport {
   answered: number;
   wrong: number;
   previous: { mostWrong: string | null; accuracy: number | null };
+  /** Simulados ENEM terminados no mês (ficam à parte: não são questões das trilhas). */
+  enem: { mocks: number; answered: number; right: number; areas: { area: EnemArea; answered: number; right: number }[] };
+}
+
+/** Soma os simulados ENEM terminados no mês, por área. Questão em branco conta como erro. */
+export function summarizeEnem(mocks: EnemMockRecord[], month: string): MonthlyReport['enem'] {
+  const done = mocks.filter((m) => m.finishedAt && monthKey(new Date(m.finishedAt)) === month);
+  const by = new Map<EnemArea, { answered: number; right: number }>();
+  for (const m of done)
+    m.questions.forEach((q, i) => {
+      const x = by.get(q.area) ?? { answered: 0, right: 0 };
+      x.answered++;
+      if (m.answers[i] === q.correct) x.right++;
+      by.set(q.area, x);
+    });
+  const areas = [...by].map(([area, x]) => ({ area, ...x })).sort((a, b) => a.right / a.answered - b.right / b.answered);
+  return { mocks: done.length, answered: areas.reduce((n, a) => n + a.answered, 0), right: areas.reduce((n, a) => n + a.right, 0), areas };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const monthKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number);
-  return new Date(y!, m! - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return fmtDate(new Date(y!, m! - 1, 1), { month: 'long', year: 'numeric' });
 }
 
 /** Junta as tentativas por matéria. A matéria que "mais erra" é a com mais erros; empate, a de pior acerto. */
@@ -49,7 +69,7 @@ export async function computeMonthlyReport(repo: Repo, now = new Date()): Promis
   );
   const inMonth = (key: string) => rows
     .filter((r) => monthKey(new Date(String(r.created_at))) === key)
-    .map((r) => ({ subject: r.subject ?? 'Sem matéria', correct: Number(r.correct) === 1 }));
+    .map((r) => ({ subject: r.subject ?? t('Sem matéria'), correct: Number(r.correct) === 1 }));
   const cur = inMonth(month);
   const prev = inMonth(prevMonth);
   const subjects = summarize(cur);
@@ -66,5 +86,6 @@ export async function computeMonthlyReport(repo: Repo, now = new Date()): Promis
       mostWrong: prevSubjects.find((s) => s.wrong > 0)?.subject ?? null,
       accuracy: prev.length ? prev.filter((r) => r.correct).length / prev.length : null,
     },
+    enem: summarizeEnem(await repo.getSetting<EnemMockRecord[]>('enemMocks', []), month),
   };
 }

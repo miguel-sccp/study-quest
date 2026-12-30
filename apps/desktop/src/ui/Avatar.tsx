@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { studiedDays } from '@sq/core';
 import { avatarFor, frameFor, type FrameUnlocks } from '../lib/avatar';
 import { useApp } from '../lib/app';
 import { usePlan } from '../lib/premium';
@@ -6,6 +7,7 @@ import { useBadges, useMyPhoto } from '../lib/photo';
 import { useProfile } from '../lib/settings';
 import { useTitles } from '../lib/titles';
 import { cx } from './kit';
+import { t } from '../lib/i18n';
 
 /** O que libera cada moldura para esta conta (Premium, testador no servidor, dias de estudo no aparelho). */
 export function useFrameUnlocks(): FrameUnlocks {
@@ -16,7 +18,7 @@ export function useFrameUnlocks(): FrameUnlocks {
   const badges = useBadges();
   const titles = useTitles();
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => study.stats(profile.dailyGoalMinutes, profile.restWeekdays) });
-  const studyDays = stats.data ? [...stats.data.minutesByDay.values()].filter((m) => m > 0).length : 0;
+  const studyDays = stats.data ? studiedDays(stats.data.minutesByDay).size : 0;
   return { premium, tester: !!badges.data?.some((b) => b === 'testador' || b === 'desde_inicio'), studyDays, owner: !!titles.data?.owner, teacher: plan === 'professor', special: !!titles.data?.special };
 }
 
@@ -32,7 +34,7 @@ export function Avatar({ size = 36, className }: { size?: number; className?: st
   const frame = frameFor(profile.frame, unlocks);
   const photoUrl = photo.data?.status === 'aprovada' ? photo.data.url : null;
   return (
-    <AvatarView size={size} className={className} frame={frame} label={`Avatar: ${a.label}`} emoji={a.emoji} photoUrl={photoUrl} />
+    <AvatarView size={size} className={className} frame={frame} label={t('Avatar: {nome}', { nome: t(a.label) })} emoji={a.emoji} photoUrl={photoUrl} />
   );
 }
 

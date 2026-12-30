@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Repo } from '@sq/core';
 import { cloud, cloudError } from './cloud';
 import { isTauri } from '../platform/env';
+import { t } from './i18n';
 
 /**
  * Progresso pela conta: uma cópia do progresso de cada conta fica na tabela
@@ -12,7 +13,8 @@ import { isTauri } from '../platform/env';
  */
 
 export type SyncState = 'idle' | 'syncing' | 'ok' | 'conflict' | 'error';
-export interface SyncStatus { state: SyncState; message?: string; at?: string }
+/** `message` já vem traduzida para a tela; `pulled` diz se o progresso veio da conta (não compare o texto). */
+export interface SyncStatus { state: SyncState; message?: string; at?: string; pulled?: boolean }
 
 /** Limite do servidor é 2 MB; deixo uma folga. */
 export const SYNC_MAX_CHARS = 1_900_000;
@@ -107,7 +109,7 @@ export function syncNow(repo: Repo, flush: () => Promise<void>, userId: string, 
       // Aparelho que já guardou o progresso de outra conta: nunca mistura sozinho.
       const owner = localStorage.getItem(OWNER_KEY);
       if (!force && owner && owner !== userId && !isEmptyProgress(local)) {
-        const s: SyncStatus = { state: 'conflict', message: 'Este aparelho tem o progresso de outra conta. Escolha se quer trazer o da sua conta ou guardar o deste aparelho nela.' };
+        const s: SyncStatus = { state: 'conflict', message: t('Este aparelho tem o progresso de outra conta. Escolha se quer trazer o da sua conta ou guardar o deste aparelho nela.') };
         setStatus(s);
         return s;
       }
@@ -116,13 +118,13 @@ export function syncNow(repo: Repo, flush: () => Promise<void>, userId: string, 
         : decide({ localHash, localEmpty: isEmptyProgress(local), remoteAt, marker });
 
       if (decision === 'conflict') {
-        const s: SyncStatus = { state: 'conflict', message: 'Este aparelho e a sua conta mudaram desde a última vez. Escolha qual progresso fica.' };
+        const s: SyncStatus = { state: 'conflict', message: t('Este aparelho e a sua conta mudaram desde a última vez. Escolha qual progresso fica.') };
         setStatus(s);
         return s;
       }
       if (decision === 'push') {
         const body = JSON.stringify(local);
-        if (body.length > SYNC_MAX_CHARS) throw new Error('Seu progresso ficou grande demais para salvar na conta. Ele continua salvo neste aparelho.');
+        if (body.length > SYNC_MAX_CHARS) throw new Error(t('Seu progresso ficou grande demais para salvar na conta. Ele continua salvo neste aparelho.'));
         const { data: saved, error: e2 } = await cloud()
           .from('progress_sync')
           .upsert({ user_id: userId, data: local, schema_version: local.version, device: deviceLabel(), updated_at: new Date().toISOString() })
@@ -139,12 +141,12 @@ export function syncNow(repo: Repo, flush: () => Promise<void>, userId: string, 
       } else if (remoteAt && marker.lastRemoteAt !== remoteAt) {
         writeMarker(userId, { lastRemoteAt: remoteAt, lastHash: localHash });
       }
-      const s: SyncStatus = { state: 'ok', at: new Date().toISOString(), message: decision === 'pull' ? 'Progresso trazido da sua conta.' : decision === 'push' ? 'Progresso salvo na sua conta.' : undefined };
+      const s: SyncStatus = { state: 'ok', at: new Date().toISOString(), message: decision === 'pull' ? t('Progresso trazido da sua conta.') : decision === 'push' ? t('Progresso salvo na sua conta.') : undefined, ...(decision === 'pull' ? { pulled: true } : {}) };
       setStatus(s);
       return s;
     } catch (e) {
       const msg = String((e as Error)?.message ?? e);
-      const s: SyncStatus = { state: 'error', message: /mais nova/.test(msg) ? 'Sua conta tem progresso de uma versão mais nova do app. Atualize o Study Quest neste aparelho.' : msg };
+      const s: SyncStatus = { state: 'error', message: /mais nova/.test(msg) ? t('Sua conta tem progresso de uma versão mais nova do app. Atualize o Study Quest neste aparelho.') : msg };
       setStatus(s);
       return s;
     } finally {
@@ -184,7 +186,7 @@ export function useBackgroundSync(repo: Repo, flush: () => Promise<void>, userId
     const tick = async () => {
       if (status.state === 'conflict') return;
       const s = await syncNow(repo, flush, userId);
-      if (s.message === 'Progresso trazido da sua conta.' && s.at !== last.current) {
+      if (s.pulled && s.at !== last.current) {
         last.current = s.at;
         await qc.invalidateQueries();
       }

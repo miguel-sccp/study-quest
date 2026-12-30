@@ -85,7 +85,7 @@ export function buildDraftStructure(ex: ExtractionResult): DraftStructure {
       code: 'ambiguous_structure',
       message: 'Não foram encontrados títulos claros no material; o conteúdo foi dividido por tamanho. Revise e renomeie as unidades.',
     });
-    units.push(...chunkWithoutHeadings(lines));
+    units.push(...chunkWithoutHeadings(lines, cleanTitle(ex.title), ex.kind === 'pdf' || ex.kind === 'pptx' || ex.kind === 'image'));
   } else {
     const unitHeads = headings.filter((h) => h.level === unitLevel);
     // Text before the first unit heading (preface/intro) becomes an introduction unit if substantial.
@@ -195,7 +195,7 @@ export function detectHeadings(lines: ExtractedLine[]): Heading[] {
     if (num && words <= 12 && !/[?]$/.test(t) && !/[.]$/.test(t)) {
       const depth = num[1]!.split('.').length;
       // Numbered short lines in larger/bold font are headings; plain numbered lines are list items.
-      if (big >= 1.1 || l.bold || (depth >= 2 && words <= 8) || (!l.fontSize && words <= 7 && !l.listItem)) {
+      if (big >= 1.1 || l.bold || (depth >= 2 && words <= 8) || (!l.fontSize && words <= 7 && !l.listItem) || startsSection(lines, index)) {
         out.push({ index, level: depth, text: t });
         return;
       }
@@ -216,6 +216,25 @@ export function detectHeadings(lines: ExtractedLine[]): Heading[] {
     }
   }
   return out;
+}
+
+/**
+ * "1. Fotossíntese" em arquivo de texto (ou PDF com tudo do mesmo tamanho) é título quando logo depois
+ * vem um parágrafo. Item de lista é seguido de outro item, de linha curta ou da continuação da frase;
+ * e dentro de uma lista de exercícios o número é da questão, não de um título.
+ */
+function startsSection(lines: ExtractedLine[], index: number): boolean {
+  const title = lines[index]!.text.trim();
+  if (/[.!?:;,]$/.test(title) || title.split(/\s+/).length > 9) return false;
+  const next = lines[index + 1];
+  if (!next || next.listItem || next.headingLevel || next.text.trim().length < 40 || !/^["“(]?[\p{Lu}]/u.test(next.text.trim())) return false;
+  if (/^\d+[.)]\s/.test(lines[index - 1]?.text.trim() ?? '')) return false; // último item de uma lista
+  for (let i = index - 1; i >= 0; i--) {
+    const t = lines[i]!.text.trim();
+    if (EXERCISE_HEADING.test(t) && t.split(/\s+/).length <= 8) return false;
+    if (lines[i]!.headingLevel) break;
+  }
+  return true;
 }
 
 // ── Units & lessons ──────────────────────────────────────────────────────────
@@ -319,7 +338,8 @@ function splitLong(lesson: DraftLesson): DraftLesson[] {
   });
 }
 
-function chunkWithoutHeadings(lines: ExtractedLine[]): DraftUnit[] {
+/** `paged`: o arquivo tem páginas de verdade; texto corrido tem partes. Um bloco só leva o nome do material. */
+function chunkWithoutHeadings(lines: ExtractedLine[], title: string, paged: boolean): DraftUnit[] {
   const units: DraftUnit[] = [];
   const target = 1500; // words per unit
   let cur: ExtractedLine[] = [];
@@ -328,7 +348,7 @@ function chunkWithoutHeadings(lines: ExtractedLine[]): DraftUnit[] {
     if (!cur.length) return;
     const first = cur[0]!.page;
     const last = cur.at(-1)!.page;
-    units.push(makeUnit(first === last ? `Páginas ${first}` : `Páginas ${first}–${last}`, cur, [], undefined));
+    units.push(makeUnit(!paged ? `Parte ${units.length + 1}` : first === last ? `Página ${first}` : `Páginas ${first}–${last}`, cur, [], undefined));
     cur = [];
     words = 0;
   };
@@ -338,6 +358,10 @@ function chunkWithoutHeadings(lines: ExtractedLine[]): DraftUnit[] {
     if (words >= target && /[.!?:]$/.test(l.text)) flush();
   }
   flush();
+  if (units.length === 1) {
+    units[0]!.title = title;
+    if (units[0]!.lessons.length === 1) units[0]!.lessons[0]!.title = title;
+  }
   return units;
 }
 
