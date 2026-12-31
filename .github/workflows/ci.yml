@@ -20,6 +20,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  paginas-legais:
+    # Nenhum campo por preencher ({{...}}) pode ir pro ar nas páginas do site.
+    name: Páginas do site sem campo vazio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: node scripts/paginas-sem-campo-vazio.mjs
+
   test:
     name: Testes (TypeScript, Rust, E2E)
     runs-on: ubuntu-24.04
