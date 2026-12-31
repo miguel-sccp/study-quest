@@ -45,8 +45,8 @@ jobs:
       - name: Montar o site
         run: |
           cp apps/site/index.html site-out/index.html
-          # Páginas de privacidade, cookies e dados dos alunos (links no rodapé).
-          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/legal.css apps/site/404.html site-out/
+          # Páginas de privacidade, cookies, dados dos alunos e termos de uso (links no rodapé).
+          cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/termos.html apps/site/legal.css apps/site/404.html site-out/
           cp apps/desktop/public/icon.svg site-out/icon.svg
           # Pro Google e pra prévia do link no WhatsApp/Instagram.
           cp apps/site/robots.txt apps/site/sitemap.xml apps/site/og-image.png site-out/
@@ -81,7 +81,7 @@ jobs:
           mkdir -p old-out
           cp -r site-out/app old-out/app
           # Cada página aponta (canonical) pra mesma página no novo, pro Google levar o que já conhece.
-          for f in index.html 404.html privacidade.html cookies.html dados-dos-alunos.html links/index.html; do
+          for f in index.html 404.html privacidade.html cookies.html dados-dos-alunos.html termos.html links/index.html; do
             case "$f" in
               index.html|404.html) dest="https://studyquestapp.com.br/" ;;
               links/index.html) dest="https://studyquestapp.com.br/links/" ;;
