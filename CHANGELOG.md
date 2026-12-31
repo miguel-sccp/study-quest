@@ -9,9 +9,6 @@
 - Questões com imagem: gráfico, triângulo, circuito, linha do tempo, cadeia alimentar e outros desenhos feitos pelo próprio app. O app refaz a conta, e a imagem que não bate com a resposta não aparece.
 - Conta grátis: a cada 3 lições concluídas aparece um anúncio do próprio Premium, com um vídeo do Otto. Dá para fechar na hora, e o vídeo só toca se você apertar. Não aparece nas trilhas de turma, para alunos até o 6º ano nem para quem não informou a série.
 
-### Corrigido
-- No celular, a barra de cima do navegador fica na cor do tema escolhido no app, e o app abre direto no escuro sem piscar branco.
-
 ### Mudado
 - Nome, nome de usuário e apelido do ranking: o filtro agora pega siglas de xingamento e variações, e o servidor também confere.
 - A página de assinar não tem mais campos de telefone, CPF e cartão: a compra é sempre no site, pela Kiwify.
@@ -20,6 +17,7 @@
 - As ferramentas usadas para montar e publicar o app ficam presas numa versão exata.
 
 ### Corrigido
+- No celular, a barra de cima do navegador fica na cor do tema escolhido no app, e o app abre direto no escuro sem piscar branco.
 - Nomes de verdade como "Flávia dos Santos" e "Silva Dias" não são mais recusados por engano no cadastro.
 
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
