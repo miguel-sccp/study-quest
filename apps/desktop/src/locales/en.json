@@ -1644,7 +1644,7 @@
  "Tempo disponível": "Available time",
  "Tempo necessário": "Time needed",
  "Tempo por lição hoje": "Time per lesson today",
- "Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "I'm 18 or older, or my parent/guardian has authorized it. I understand my account stores my name, my email and a copy of my progress, so it shows up on any device.",
+ "Li e aceito os Termos de Uso. Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.": "I have read and accept the Terms of Use. I'm 18 or older, or my parent/guardian has authorized it. I understand my account stores my name, my email and a copy of my progress, so it shows up on any device.",
  "Tenho um código": "I have a code",
  "Tenho uma prova": "I have an exam",
  "Tentar de novo": "Try again",
@@ -1723,7 +1723,7 @@
  "Turmas em que estudo": "Classes I'm in",
  "Turmas indisponíveis nesta versão": "Classes unavailable in this version",
  "Turmas que eu criei": "Classes I created",
- "Turmas sem limite e sem limite de alunos": "Unlimited classes and students",
+ "Até 1.000 turmas, sem limite de alunos": "Up to 1,000 classes, with unlimited students",
  "Últimos 7 dias": "Last 7 days",
  "Um amigo te convidou? Digite o código dele": "Did a friend invite you? Enter their code",
  "Uma lição de 10 minutos já conta pro dia. Que tal agora?": "A 10-minute lesson counts for the day. How about now?",
@@ -1796,7 +1796,7 @@
  "Você ainda não está em nenhuma turma": "You're not in any class yet",
  "Você ainda não estudou hoje. Só conta o tempo em que você está mexendo no app.": "You haven't studied today yet. Only the time you're actively using the app counts.",
  "Você ainda não tem trilhas.": "You don't have any tracks yet.",
- "Você chegou ao limite de turmas do plano grátis. Com o plano Professor, turmas sem limite.": "You've reached the free plan's class limit. With the Teacher plan, classes are unlimited.",
+ "Você chegou ao limite de turmas do plano grátis. Com o plano Professor, são até 1.000 turmas.": "You've reached the free plan's class limit. With the Teacher plan, you can have up to 1,000 classes.",
  "Você chegou ao limite de turmas.": "You've reached the class limit.",
  "Você confere o assunto antes de criar e pode mudar o que quiser.": "You check the topic before creating it and can change anything.",
  "Você é {plano}": "You're on the {plano} plan",
@@ -2108,5 +2108,6 @@
  "Voz do Otto feita com IA.": "Otto's voice is made with AI.",
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Heads-up: on the free plan, the app now shows an ad for its own Premium every 3 lessons. None of your data goes to other companies because of it.",
  "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "The AI sent an incomplete lesson. Wait a minute and try again.",
- "Ler a Política de Privacidade": "Read the Privacy Policy"
+ "Ler a Política de Privacidade": "Read the Privacy Policy",
+ "Ler os Termos de Uso": "Read the Terms of Use"
 }

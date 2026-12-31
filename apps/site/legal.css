@@ -39,3 +39,5 @@ footer a:hover{color:var(--ink)}
 footer .flinks{display:flex;gap:16px;flex-wrap:wrap}
 @media(max-width:640px){.toc{columns:1}}
 @media print{nav,footer,.draft{display:none}a{color:inherit}}
+/* Cláusulas que limitam um direito do consumidor ficam em destaque (CDC, art. 54, §4º). */
+.limite{border-left:4px solid #f2a516;background:var(--soft);border-radius:0 12px 12px 0;padding:10px 16px;margin:14px 0;font-weight:600}

@@ -48,7 +48,7 @@ const MESSAGES: [RegExp, string][] = [
   [/rate limit|too many/i, tk('Muitas tentativas seguidas. Espere alguns minutos e tente de novo.')],
   [/class_not_found/i, tk('Nenhuma turma com esse código. Confira as letras e números.')],
   [/too_many_classes/i, tk('Você chegou ao limite de turmas.')],
-  [/free_class_limit/i, tk('Você chegou ao limite de turmas do plano grátis. Com o plano Professor, turmas sem limite.')],
+  [/free_class_limit/i, tk('Você chegou ao limite de turmas do plano grátis. Com o plano Professor, são até 1.000 turmas.')],
   [/class_full/i, tk('Essa turma está cheia. Peça ao professor para assinar o plano Professor.')],
   [/failed to fetch|network|load failed/i, tk('Sem conexão com a internet (ou o servidor não respondeu).')],
   [/unable to validate email|invalid.*email/i, tk('E-mail inválido.')],
