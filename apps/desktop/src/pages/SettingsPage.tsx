@@ -15,7 +15,8 @@ import { contestPhoto, removeProfilePhoto, uploadProfilePhoto, useIsModerator, u
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
-import { isTauri } from '../platform/env';
+import { SITE_URL, isTauri } from '../platform/env';
+import { openLink } from '../lib/openLink';
 import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 import { AccountActions } from './AccountActions';
 import { AccountTypeSettings } from './AccountTypeSettings';
@@ -487,6 +488,11 @@ function PrivacyInfo() {
         <p>• {t('A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.')}</p>
         <p>• {t('Trechos do material só são enviados a um serviço de IA quando você pede uma geração ou explicação e configurou um provedor. O app sempre avisa antes.')}</p>
         <p>• {t('Arquivos importados nunca são executados: apenas o texto é lido.')}</p>
+        {/* Abre no navegador (app instalado) ou numa aba nova. */}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+          <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}privacidade.html`)}>{t('Ler a Política de Privacidade')}</button>
+          <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}termos.html`)}>{t('Ler os Termos de Uso')}</button>
+        </p>
       </Card>
     </section>
   );
