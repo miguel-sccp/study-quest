@@ -164,7 +164,6 @@
  "A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.": "La lectura de archivos y el reconocimiento de texto (OCR) se hacen localmente.",
  "A matéria em que você mais errou no mês e a comparação com o mês passado.": "La materia en la que más fallaste en el mes y la comparación con el mes pasado.",
  "A meta de XP do dia acompanha a sua meta de minutos.": "La meta de XP del día sigue tu meta de minutos.",
- "A nota não foi enviada: {erro} Abra o simulado de novo com internet para tentar outra vez.": "La nota no se envió: {erro} Abre el simulacro de nuevo con internet para intentarlo otra vez.",
  "A nota oficial do ENEM usa outro cálculo (TRI), então conte os acertos como treino.": "La nota oficial del ENEM usa otro cálculo (TRI), así que toma los aciertos como práctica.",
  "A nota precisa ficar entre 0 e o valor da atividade.": "La nota debe estar entre 0 y el valor de la actividad.",
  "a ofensiva acendeu!": "¡la racha se encendió!",
@@ -2110,5 +2109,13 @@
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Aviso: en la cuenta gratis, la app ahora muestra un anuncio de su propio Premium cada 3 lecciones. Ningún dato tuyo va a otras empresas por eso.",
  "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "La IA envió una lección incompleta. Espera un minuto e inténtalo de nuevo.",
  "Ler a Política de Privacidade": "Leer la Política de Privacidad",
- "Ler os Termos de Uso": "Leer los Términos de uso"
+ "Ler os Termos de Uso": "Leer los Términos de uso",
+ "O professor mudou essa prova. Fale com ele antes de entregar.": "El profesor cambió esta prueba. Habla con él antes de entregarla.",
+ "não enviado": "no enviado",
+ "Enviar": "Enviar",
+ "Você já tinha entregado essa prova. Vale a primeira nota: {certas} de {total}.": "Ya habías entregado esta prueba. Vale la primera nota: {certas} de {total}.",
+ "A prova não foi enviada: {erro} Suas respostas estão guardadas.": "La prueba no se envió: {erro} Tus respuestas están guardadas.",
+ "Falta enviar a prova": "Falta enviar la prueba",
+ "Suas respostas estão guardadas neste aparelho. Com internet, envie para o professor receber a nota e você ver a correção.": "Tus respuestas están guardadas en este dispositivo. Con internet, envíalas para que el profesor reciba la nota y tú veas la corrección.",
+ "Enviar agora": "Enviar ahora"
 }

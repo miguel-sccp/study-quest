@@ -164,7 +164,6 @@
  "A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.": "Reading files and text recognition (OCR) happen locally.",
  "A matéria em que você mais errou no mês e a comparação com o mês passado.": "The subject you got wrong the most this month, compared with last month.",
  "A meta de XP do dia acompanha a sua meta de minutos.": "The daily XP goal follows your minutes goal.",
- "A nota não foi enviada: {erro} Abra o simulado de novo com internet para tentar outra vez.": "The grade wasn't sent: {erro} Open the practice exam again with internet to try again.",
  "A nota oficial do ENEM usa outro cálculo (TRI), então conte os acertos como treino.": "The official ENEM score uses a different method (IRT), so count your correct answers as practice.",
  "A nota precisa ficar entre 0 e o valor da atividade.": "The grade must be between 0 and the activity's value.",
  "a ofensiva acendeu!": "your streak is lit!",
@@ -2110,5 +2109,13 @@
  "Aviso: na conta grátis, o app agora mostra um anúncio do próprio Premium a cada 3 lições. Nenhum dado seu vai para outras empresas por causa dele.": "Heads-up: on the free plan, the app now shows an ad for its own Premium every 3 lessons. None of your data goes to other companies because of it.",
  "A IA mandou uma lição incompleta. Espere um minuto e tente de novo.": "The AI sent an incomplete lesson. Wait a minute and try again.",
  "Ler a Política de Privacidade": "Read the Privacy Policy",
- "Ler os Termos de Uso": "Read the Terms of Use"
+ "Ler os Termos de Uso": "Read the Terms of Use",
+ "O professor mudou essa prova. Fale com ele antes de entregar.": "The teacher changed this exam. Talk to them before turning it in.",
+ "não enviado": "not sent",
+ "Enviar": "Send",
+ "Você já tinha entregado essa prova. Vale a primeira nota: {certas} de {total}.": "You had already turned in this exam. The first score counts: {certas} out of {total}.",
+ "A prova não foi enviada: {erro} Suas respostas estão guardadas.": "The exam was not sent: {erro} Your answers are saved.",
+ "Falta enviar a prova": "Your exam still needs to be sent",
+ "Suas respostas estão guardadas neste aparelho. Com internet, envie para o professor receber a nota e você ver a correção.": "Your answers are saved on this device. Once you are online, send them so the teacher gets your score and you can see the corrections.",
+ "Enviar agora": "Send now"
 }
