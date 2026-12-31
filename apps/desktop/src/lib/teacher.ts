@@ -100,9 +100,13 @@ export function classExamToMock(e: ClassExam): EnemMockRecord {
 }
 export const newClassExamTitle = (n: number) => t('Simulado {n} da turma', { n });
 
-/** Mês de cada matéria, para o painel do professor. Só é guardado no servidor se o aluno está em alguma turma. */
+/**
+ * Mês de cada matéria, para o painel do professor. Só é guardado no servidor se o aluno está em alguma turma,
+ * e só conta as trilhas que vieram da turma: o estudo pessoal do aluno não vai para o professor.
+ */
 export async function subjectStatsForServer(repo: Repo): Promise<{ subject: string; answered: number; wrong: number }[]> {
-  const r = await computeMonthlyReport(repo);
+  const classTracks = [...new Set((await repo.listClassTracks()).map((l) => l.trackId))];
+  const r = await computeMonthlyReport(repo, new Date(), classTracks);
   return r.subjects.slice(0, 50).map((s) => ({ subject: s.subject.slice(0, 80), answered: s.answered, wrong: s.wrong }));
 }
 

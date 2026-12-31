@@ -53,10 +53,12 @@ export function summarize(rows: { subject: string; correct: boolean }[]): Subjec
     .sort((a, b) => b.wrong - a.wrong || a.accuracy - b.accuracy);
 }
 
-export async function computeMonthlyReport(repo: Repo, now = new Date()): Promise<MonthlyReport> {
+/** `onlyTracks`: conta só as respostas dessas trilhas (as da turma, para o professor). */
+export async function computeMonthlyReport(repo: Repo, now = new Date(), onlyTracks?: readonly string[]): Promise<MonthlyReport> {
   const month = monthKey(now);
   const prevMonth = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
   const since = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+  const only = onlyTracks ? ` AND t.id IN (${onlyTracks.map(() => '?').join(',') || "''"})` : '';
   const rows = await repo.db.select<{ correct: number; created_at: string; subject: string | null }>(
     `SELECT a.correct, a.created_at, s.name AS subject
        FROM attempt a
@@ -64,8 +66,8 @@ export async function computeMonthlyReport(repo: Repo, now = new Date()): Promis
        JOIN unit u ON u.id = q.unit_id
        JOIN track t ON t.id = u.track_id
        LEFT JOIN subject s ON s.id = t.subject_id
-      WHERE a.created_at >= ? AND a.context <> 'placement'`,
-    [since],
+      WHERE a.created_at >= ? AND a.context <> 'placement'${only}`,
+    [since, ...(onlyTracks ?? [])],
   );
   const inMonth = (key: string) => rows
     .filter((r) => monthKey(new Date(String(r.created_at))) === key)

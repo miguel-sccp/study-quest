@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
-import { deleteAccount, signOut } from '../lib/cloud';
+import { deleteAccount, listClasses, signOut } from '../lib/cloud';
 import { removeProfilePhoto } from '../lib/photo';
-import { removeMyWorkFiles } from '../lib/workFile';
+import { removeClassWorkFiles, removeMyWorkFiles } from '../lib/workFile';
 import { Button, Card, ErrorBox, Modal } from '../ui/kit';
 import { t } from '../lib/i18n';
 
@@ -16,6 +16,9 @@ export function AccountActions({ name, email }: { name?: string; email?: string 
       // O servidor apaga os registros junto com a conta, mas não os arquivos: a foto e as entregas saem antes.
       await removeProfilePhoto().catch(() => {});
       await removeMyWorkFiles().catch(() => {});
+      // Professor: as turmas dele somem com a conta, então os arquivos que os alunos entregaram nelas saem também.
+      const mine = await listClasses().then((cs) => cs.filter((c) => c.mine)).catch(() => []);
+      for (const c of mine) await removeClassWorkFiles(c.id).catch(() => {});
       await deleteAccount();
     },
     onSuccess: () => qc.removeQueries({ queryKey: ['cloud'] }),
@@ -36,7 +39,7 @@ export function AccountActions({ name, email }: { name?: string; email?: string 
         title={t('Excluir sua conta?')}
         footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>{t('Cancelar')}</Button><Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>{t('Excluir para sempre')}</Button></>}
       >
-        <p className="text-sm text-ink-300">{t('Apaga do servidor seu nome, e-mail, as turmas que você criou, as trilhas publicadas nelas e os arquivos que você entregou. As trilhas e o progresso guardados neste aparelho continuam aqui.')}</p>
+        <p className="text-sm text-ink-300">{t('Apaga do servidor seu nome, seu e-mail, sua foto, os arquivos que você entregou e as turmas que você criou, com as trilhas e os arquivos entregues nelas. As trilhas e o progresso guardados neste aparelho continuam aqui.')}</p>
         {del.error && <div className="mt-3"><ErrorBox error={del.error} /></div>}
       </Modal>
     </>
