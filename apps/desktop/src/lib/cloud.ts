@@ -50,6 +50,9 @@ const MESSAGES: [RegExp, string][] = [
   [/too_many_classes/i, tk('Você chegou ao limite de turmas.')],
   [/free_class_limit/i, tk('Você chegou ao limite de turmas do plano grátis. Com o plano Professor, são até 1.000 turmas.')],
   [/class_full/i, tk('Essa turma está cheia. Peça ao professor para assinar o plano Professor.')],
+  // No cadastro, o servidor recusa nome ofensivo com este erro genérico (a biblioteca do app não recebe o texto do banco).
+  [/database error saving new user/i, tk('Não deu para criar a conta. Tente com outro nome ou apelido. Se continuar, tente mais tarde.')],
+  [/palavras ofensivas/i, tk('Esse nome tem palavras ofensivas. Escolha outro nome ou apelido.')],
   [/failed to fetch|network|load failed/i, tk('Sem conexão com a internet (ou o servidor não respondeu).')],
   [/unable to validate email|invalid.*email/i, tk('E-mail inválido.')],
 ];
@@ -136,6 +139,7 @@ export async function getMyUsername(): Promise<string | null> {
 const USERNAME_ERRORS: Record<string, string> = {
   invalido: tk('Use de 3 a 20 letras minúsculas, números, "_" ou ".", sem espaço nem acento.'),
   em_uso: tk('Esse nome de usuário já está em uso. Escolha outro.'),
+  ofensivo: tk('Esse nome tem palavras ofensivas. Escolha outro.'),
   login: tk('Entre na sua conta antes de escolher o nome de usuário.'),
 };
 export async function setMyUsername(username: string): Promise<void> {
