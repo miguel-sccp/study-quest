@@ -1047,6 +1047,7 @@
  "não concluído": "not completed",
  "Não conheço \"{palavra}\".": "I don't know \"{palavra}\".",
  "Não deu para calcular.": "Couldn't calculate.",
+ "Não deu para criar a conta. Tente com outro nome ou apelido. Se continuar, tente mais tarde.": "Couldn't create the account. Try another name or nickname. If it keeps happening, try again later.",
  "Não deu para mudar as ferramentas agora. Tente de novo.": "Couldn't change the tools right now. Try again.",
  "Não deu para rodar.": "Couldn't run.",
  "Não deu para sincronizar.": "Couldn't sync.",

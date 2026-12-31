@@ -298,6 +298,8 @@ function ProfileSettings() {
   const { profile, save } = useProfile();
   const toast = useToast();
   const [name, setName] = useState(profile.name);
+  // Quem já tinha o nome antes do filtro continua podendo salvar as metas; só o nome novo é conferido.
+  const badName = name.trim() === profile.name.trim() ? null : nameProblem(name);
   const [goal, setGoal] = useState(profile.dailyGoalMinutes);
   const [monthGoal, setMonthGoal] = useState(profile.monthlyGoalHours ?? DEFAULT_MONTHLY_GOAL_HOURS);
   const [rest, setRest] = useState(profile.restWeekdays);
@@ -305,7 +307,7 @@ function ProfileSettings() {
     <section>
       <SectionTitle>{t('Perfil')}</SectionTitle>
       <Card className="space-y-4">
-        <Field label={t('Nome ou apelido')} hint={nameProblem(name) ? <span className="text-danger-400">{nameProblem(name)}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
+        <Field label={t('Nome ou apelido')} hint={badName ? <span className="text-danger-400">{badName}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
         <UsernameField />
         <PhotoSettings />
         <AvatarPicker />
@@ -321,7 +323,7 @@ function ProfileSettings() {
             ))}
           </div>
         </Field>
-        <div className="flex justify-end"><Button disabled={!!nameProblem(name)} onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast(t('Perfil salvo.')); }}>{t('Salvar')}</Button></div>
+        <div className="flex justify-end"><Button disabled={!!badName} onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast(t('Perfil salvo.')); }}>{t('Salvar')}</Button></div>
       </Card>
     </section>
   );
