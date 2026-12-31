@@ -13,7 +13,7 @@
 - Conta grátis: a cada 3 lições concluídas aparece um anúncio do próprio Premium, com um vídeo do Otto. Dá para fechar na hora, e o vídeo só toca se você apertar. Não aparece nas trilhas de turma, para alunos até o 6º ano nem para quem não informou a série.
 
 ### Mudado
-- Prova da turma: para fazer e entregar, o aluno precisa estar na 0.2.18 ou no app do navegador.
+- Prova da turma: a nota passa a ser contada no servidor. Para fazer e entregar, o aluno precisa estar na 0.2.18 ou no app do navegador.
 - Foto de perfil: a IA decide sozinha e, quando recusa, explica o motivo.
 - Nome, nome de usuário e apelido do ranking: o filtro agora pega siglas de xingamento e variações, e o servidor também confere.
 - A página de assinar não tem mais campos de telefone, CPF e cartão: a compra é sempre no site, pela Kiwify.
