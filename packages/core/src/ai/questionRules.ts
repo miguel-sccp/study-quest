@@ -1,6 +1,6 @@
 import type { Question } from '../domain/types';
 import { hasTwoAnswers } from '../engine/options';
-import { unifySymbols } from '../engine/answerText';
+import { normalizeAnswer, unifySymbols } from '../engine/answerText';
 import { stripAccents } from '../engine/text';
 import { animalSlip, fillSlip, matchSlip, optionSlip, trophics, type Trophic } from './foodChain';
 
@@ -98,6 +98,34 @@ export function pointsAtOthers(options: string[], correct: number[]): boolean {
   return options.some((o, i) => /^(?:apenas |somente |s[óo] )?(?:as )?(?:alternativas |op[çc][õo]es |letras )?[a-e] e [a-e]\.?$/i.test(o.trim()) || (correct.includes(i) && /^todas (?:as|elas)(?!\p{L}).{0,40}$/iu.test(o.trim()) && /anterior|acima|alternativa|op[çc]|correta|elas/i.test(o)));
 }
 
+/** "do maior para o menor": a explicação pode listar os mesmos itens ao contrário. */
+const BACKWARDS = /decrescente|do maior|mais (?:alt|nov|recent)\p{L}* (?:para|ao|até)|de tr[áa]s/iu;
+
+/**
+ * Ordem do gabarito diferente da que a própria explicação mostra ("Produtor → Consumidor primário → …"), ou
+ * níveis tróficos fora de sequência. Citar os itens soltos numa frase não conta: só uma sequência montada.
+ */
+export function orderSlip(items: string[], explanation: string): string | null {
+  const ranks = items.map((i) => { const t = trophics(unifySymbols(i)); return t.length === 1 ? t[0]!.n : null; });
+  if (ranks.every((r): r is number => r != null) && new Set(ranks).size === ranks.length) {
+    const up = ranks.every((r, i) => i === 0 || r > ranks[i - 1]!);
+    const down = ranks.every((r, i) => i === 0 || r < ranks[i - 1]!);
+    if (!up && !down) return 'os níveis tróficos estão fora de ordem';
+  }
+  const text = plain(unifySymbols(explanation)).replace(/\*\*|__/g, '');
+  const at = items.map((i) => { const w = plain(unifySymbols(i)).trim().replace(/[.;]$/, ''); return { from: text.indexOf(w), to: text.indexOf(w) + w.length }; });
+  if (at.some((a) => a.from < 0)) return null;
+  const shown = at.map((a, i) => ({ ...a, i })).sort((a, b) => a.from - b.from);
+  const chained = shown.every((a, k) => k === 0 || /^s?\s*(?:\([^)]*\)\s*)?(?:→|->|➔|⟶|>)\s*(?:os?|as?)?\s*$/.test(text.slice(shown[k - 1]!.to, a.from)));
+  if (!chained || BACKWARDS.test(explanation)) return null;
+  return shown.every((a, k) => a.i === k) ? null : 'a ordem do gabarito não é a da explicação';
+}
+
+/** "Qual animal abaixo…?" numa resposta escrita: o aluno não vê opção nenhuma. */
+const LISTED = /(?<!\p{L})(?:qua(?:l|is)|quem|que)(?!\p{L})[^?]{0,60}(?<!\p{L})(?:abaixo(?!\s+d[eoa])|a seguir|seguintes|alternativas|op[çc][õo]es)(?!\p{L})/iu;
+const asksHiddenList = (q: Question): boolean =>
+  q.type === 'short_answer' && !q.context && !q.figure && LISTED.test(q.prompt) && !/[:\n$]|figura|gr[áa]fico|imagem|esquema|tabela|linha do tempo|tri[âa]ngulo|circuito/i.test(q.prompt);
+
 /** Questão pronta com erro que dá para provar. Serve para as novas e para as que já estavam guardadas. */
 export function provenWrong(q: Question): string | null {
   const said = `${q.context ?? ''} ${q.prompt}`;
@@ -110,6 +138,8 @@ export function provenWrong(q: Question): string | null {
   }
   const slip = trophicSlip(said) ?? trophicSlip(q.explanation) ?? animalSlip(said) ?? animalSlip(q.explanation, said);
   if (slip) return slip;
+  if (q.type === 'ordering') return orderSlip(q.items.map((i) => i.text), q.explanation);
+  if (asksHiddenList(q)) return 'manda escolher de uma lista que não aparece';
   if (q.type === 'short_answer') return optionSlip(said, [q.accepted[0] ?? ''], [0], q.explanation);
   if (q.type === 'fill_blank') return fillSlip(q.template, q.blanks.map((b) => b.accepted[0] ?? ''), said);
   if (q.type === 'matching') return matchSlip(q.pairs, said);
@@ -176,6 +206,10 @@ export function weakReason(q: Question, lesson: string, checks: { prompt: string
   const missing = (accepted: string[]) => accepted.every((a) => taughtShare(a, given) === 0);
   // "Qual é a hipotenusa da figura?" em dois triângulos diferentes são duas questões.
   const sameFigure = (b: Question) => JSON.stringify(b.figure) === JSON.stringify(q.figure);
+  // A mesma conta da pergunta rápida, com os mesmos números, já foi respondida na lição.
+  if (q.type === 'numeric' && checks.some((c) => sameQuestion(q.prompt, c.prompt))) return 'repete a pergunta rápida da lição';
+  // "Na regra dos 10%, apenas ___ da energia passa": o número já está escrito na frase.
+  if (q.type === 'fill_blank' && q.blanks.some((b) => b.accepted.some((a) => /\d/.test(a) && a.trim().length > 1 && ` ${normalizeAnswer(`${q.prompt} ${q.template}`)} `.includes(` ${normalizeAnswer(a)}`)))) return 'a resposta já está no enunciado';
   if (q.type === 'short_answer' && missing(q.accepted)) return 'a resposta não aparece na lição';
   if (q.type === 'fill_blank' && q.blanks.some((b) => missing(b.accepted))) return 'a resposta não aparece na lição';
   if (q.type === 'true_false' && !q.answer && /(?<!\p{L})(?:o|a) únic[oa] (?:fonte|causa|forma|raz[ãa]o|motivo|fun[çc][ãa]o|fator|respons[áa]vel|maneira|jeito)/iu.test(q.prompt)) return '"a única" em verdadeiro ou falso é discutível';

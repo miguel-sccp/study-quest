@@ -34,6 +34,8 @@ export function unifySymbols(s: string): string {
 export function normalizeAnswer(s: string, caseSensitive = false): string {
   // Carga escrita em cima da linha (H⁺, e⁻) é a mesma que se digita no teclado (H+, e-).
   let t = unifySymbols(readablePowers(s)).replace(/⁺/g, '+').replace(/⁻/g, '-').replace(/^\s*\$+|\$+\s*$/g, '');
+  // "10 %", "10%" e "10 por cento" são a mesma resposta.
+  t = t.replace(/(\d)\s*(?:\\?%|por cento(?!\p{L}))/giu, '$1%');
   // Só mexe nos espaços se o texto parece conta (tem número ou "=" junto de um sinal).
   if (/[\d=]/.test(t)) t = t.replace(/\s*([=+*/^<>≤≥≠-])\s*/g, '$1');
   return normalizeText(t, { caseSensitive });

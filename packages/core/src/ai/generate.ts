@@ -111,7 +111,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
     'Pergunta que pede explicação ("como", "por que", "qual é a relação", "qual é o papel") nunca é "short_answer": use "multiple_choice" ou "essay". "short_answer" é só para nome, termo ou número que tem um jeito só de responder.',
     'Equação química: escreva balanceada, com \\ce{...}. Em pergunta "por molécula", divida pelo coeficiente da equação (2 H2O liberam 4 elétrons: cada uma libera 2).',
-    'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
+    'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). A "explanation" mostra a mesma ordem de "items". Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases. No texto, decimal é com vírgula: 0,10 (em LaTeX, 0{,}10).',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
@@ -220,6 +220,8 @@ const int = (v: unknown): number | null => (typeof v === 'number' && Number.isIn
 /** Generated text is shown as Markdown with HTML disabled; still drop tags and link/image syntax. */
 export function cleanMd(s: string): string {
   return s
+    // Quebra de linha que a IA escapou duas vezes e apareceria escrita ("plantas.\\n- Consumidores"). "\\nu" e "\\neq" são fórmula.
+    .replace(/\\n(?=\s|[-*•\d]|\\n|\p{Lu}|$)/gu, '\n')
     .replace(/<\/?[a-z][^>]*>/gi, '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\((?:https?|javascript|data):[^)]*\)/gi, '$1');
