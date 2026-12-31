@@ -1,0 +1,27 @@
+name: Conferir downloads (temporário)
+on:
+  push:
+    branches: [conferir-downloads]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          S=https://studyquestapp.com.br
+          V=0.2.18
+          falhou=0
+          curl -sf --retry 3 -o v.json "$S/baixar/versoes.json?x=$RANDOM"; jq -c . v.json
+          for k in win apk linux mac; do
+            a=$(jq -r .$k.arquivo v.json); v=$(jq -r .$k.versao v.json); sha=$(jq -r .$k.sha256 v.json)
+            [ "$v" = "$V" ] || { echo "VERSAO ERRADA $k $v"; falhou=1; }
+            curl -s --retry 3 -o "$a" -w "$a $v %{http_code} %{size_download} bytes\n" "$S/baixar/$a?v=$v"
+            echo "$sha  $a" | sha256sum -c - || falhou=1
+          done
+          R=https://github.com/miguel-sccp/study-quest-releases/releases/latest/download
+          for j in latest.json android.json; do curl -sfL --retry 3 $R/$j -o $j && jq -c '{version, plataformas: ((.platforms // {}) | keys)}' $j; done
+          curl -sf "$S/app/index.html?x=$RANDOM" -o app.html
+          for f in $(grep -oE 'assets/[A-Za-z0-9_.-]+\.js' app.html | sort -u); do curl -sf "$S/app/$f" >> app.js; done
+          for t in submit_class_exam_answers my_class_exams_v2 'Falta enviar a prova'; do printf '%s: ' "$t"; grep -c "$t" app.js || true; done
+          exit $falhou
