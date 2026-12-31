@@ -1,16 +1,18 @@
 import { blankTemplateToMarkdown, healLatexControls, latexToReadable, normalizeBlankTemplate, repairLatexEscapes, tidyMath } from './mathText';
 import type { Answer, Concept, ID, Lesson, LessonSection, Level5, Question, SourceRef } from '../domain/types';
 import { grade, expectedAnswerText } from '../engine/grading';
-import { hasKeyword } from '../engine/answerText';
+import { hasKeyword, readablePowers } from '../engine/answerText';
 import { asSelfCheck, isUnfairShortAnswer } from '../engine/openQuestion';
 import { perMoleculeSlip } from '../engine/reactions';
 import { sameList } from '../engine/options';
 import { normalizeText } from '../engine/text';
 import { newId } from '../util/id';
 import { essentialsFor, factsFor, missingTopics, moneyBeforeReal, sharedAnswer, unbalancedFormula, wrongFacts, wrongInflationLoss, wrongSums, supportedByPage } from './checks';
+import { animalSlip, optionSlip } from './foodChain';
 import { withoutStockOpening } from './opening';
 import { describeFigure, parseFigure } from './figure';
 import { asksForFigure, figureProblem, mentionsFigure } from './figureCheck';
+import { addMissingFigures } from './figureGuess';
 import { pointsAtOthers, provenWrong, statedVerdict, taughtRubric, trophicSlip, weakReason, withoutTrophicSlip } from './questionRules';
 import type { AiRequest } from './types';
 
@@ -50,7 +52,7 @@ export const MAX_SOURCE_CHARS_LOCAL = 8_000;
 const FIGURE_KINDS: { for: RegExp; text: string }[] = [
   { for: /mat|fis|qui|bio|cie|geo|soc|eco|est/, text: '{"kind":"chart","style":"bars|line","title":"...","unit":"...","data":[["Jan",12],["Fev",8]]}: valor de um item, o maior, o menor, a diferença entre dois, a média ou o total. Dados inventados: diga que é exemplo.' },
   { for: /mat|fis/, text: '{"kind":"graph","a":1,"b":-2,"c":-3} (ax² + bx + c; reta: a = 0): raízes, vértice, corte no eixo y, f(2) ou qual é a função.' },
-  { for: /mat|fis/, text: '{"kind":"right_triangle","legs":[3,4],"hyp":null,"unit":"cm"} ou {"kind":"angles","values":[50,60,null]}: o que falta.' },
+  { for: /mat|fis/, text: '{"kind":"right_triangle","legs":[8,null],"hyp":17,"unit":"cm"} ou {"kind":"angles","values":[50,60,null]}: o que falta.' },
   { for: /mat/, text: '{"kind":"rectangle","width":8,"height":5,"unit":"m"} ou {"kind":"circle","radius":5,"unit":"cm"}: área, perímetro ou diagonal.' },
   { for: /mat/, text: '{"kind":"fraction","total":8,"filled":3}: fração pintada. {"kind":"number_line","from":-5,"to":5,"points":[["A",-3],["B",2]]}: valor de um ponto ou distância.' },
   { for: /fis|cie/, text: '{"kind":"circuit","mode":"series|parallel","volts":12,"ohms":[4,2]}: resistência equivalente, corrente ou potência total. {"kind":"forces","right":20,"left":8,"mass":4}: força resultante ou aceleração.' },
@@ -71,7 +73,7 @@ function figureGuide(ctx: LessonGenContext): string {
   const guess = found.length ? found : area(`${ctx.trackTitle} ${ctx.unitTitle} ${ctx.lesson.title}`);
   const areas = guess.length ? guess : ['soc'];
   const kinds = FIGURE_KINDS.filter((k) => areas.some((a) => k.for.test(a)));
-  return `IMAGEM: ponha "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer) quando um destes desenhos servir ao assunto. O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide".
+  return `IMAGEM: se um destes desenhos servir ao assunto, é obrigatório pôr "figure" em 2 ou 3 questões (multiple_choice, numeric, short_answer). O app desenha e refaz a conta: a que não bater é jogada fora. Diga "no gráfico", "na figura" ou "no esquema", sem repetir os dados. O que se pergunta fica null ou em "hide". Nas contas, use números novos, que não estão neste pedido nem nos exemplos da lição. Cada imagem pergunta uma coisa diferente (num triângulo, uma pede a hipotenusa e a outra, um cateto). A imagem mostra o próprio assunto da lição: não ponha um triângulo numa lição que não é de triângulo.
 ${kinds.map((k) => `- ${k.text}`).join('\n')}`;
 }
 
@@ -109,7 +111,7 @@ export function buildLessonRequest(ctx: LessonGenContext, opts: { compact?: bool
     'Em "multiple_choice" e "check", leia as alternativas uma por uma: só as marcadas em "correct" podem estar certas. Nunca ponha a mesma resposta escrita de outro jeito ("7 + 2·(-1)" e "7 + (3-1)·(-1)", "a1 + 5r" e "a1 + (6-1)r") nem um caso especial que também serve (5, 5, 5, 5 é PA de razão 0). O erro de uma alternativa tem que mudar o resultado.',
     'Pergunta que pede explicação ("como", "por que", "qual é a relação", "qual é o papel") nunca é "short_answer": use "multiple_choice" ou "essay". "short_answer" é só para nome, termo ou número que tem um jeito só de responder.',
     'Equação química: escreva balanceada, com \\ce{...}. Em pergunta "por molécula", divida pelo coeficiente da equação (2 H2O liberam 4 elétrons: cada uma libera 2).',
-    'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
+    'Questão "ordering" só quando a ordem é única e dá para provar com números: fatos de anos diferentes ("orderBy": "time", com o ano de cada um em "keys") ou valores do menor para o maior ("orderBy": "size", com o valor de cada um em "keys"). A "explanation" mostra a mesma ordem de "items". Nunca peça para ordenar causas, fatores, características ou passos que poderiam trocar de lugar.',
     'Escreva em Markdown simples, sem HTML e sem links. Use $...$ para matemática (LaTeX) e $$...$$ para uma conta em linha própria; nunca ponha contas em bloco de código nem entre crases. No texto, decimal é com vírgula: 0,10 (em LaTeX, 0{,}10).',
     'A seção "formula" é só para fórmulas de matemática e ciências. Comando de terminal, código ou sintaxe de programação (ex.: javac Arquivo.java) nunca vai em "formula": mostre numa "explanation" ou "example" com bloco de código Markdown (```).',
     'Responda apenas com um objeto JSON válido, sem texto antes ou depois.',
@@ -208,7 +210,7 @@ const proses = (v: unknown, max = 500): string[] => strs(v, max).map(tidyMath);
 const typeableAnswers = (xs: string[]): string[] => {
   const out: string[] = [];
   for (const x of xs) {
-    const plain = /[\\$]/.test(x) ? latexToReadable(x.replace(/^\$+|\$+$/g, '')) : x;
+    const plain = readablePowers(/[\\$]/.test(x) ? latexToReadable(x.replace(/^\$+|\$+$/g, '')) : x);
     for (const v of [plain, x]) if (v && !out.includes(v)) out.push(v);
   }
   return out;
@@ -218,6 +220,8 @@ const int = (v: unknown): number | null => (typeof v === 'number' && Number.isIn
 /** Generated text is shown as Markdown with HTML disabled; still drop tags and link/image syntax. */
 export function cleanMd(s: string): string {
   return s
+    // Quebra de linha que a IA escapou duas vezes e apareceria escrita ("plantas.\\n- Consumidores"). "\\nu" e "\\neq" são fórmula.
+    .replace(/\\n(?=\s|[-*•\d]|\\n|\p{Lu}|$)/gu, '\n')
     .replace(/<\/?[a-z][^>]*>/gi, '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\((?:https?|javascript|data):[^)]*\)/gi, '$1');
@@ -254,7 +258,7 @@ function interactiveFields(kind: LessonSection['kind'], s: Obj): Partial<LessonS
     if (prompt.length < 5 || options.length < 2 || correct == null || correct < 0 || correct >= options.length) return null;
     const explanation = prose(c['explanation'], 800) || undefined;
     // Duas opções certas ou fato trocado: melhor a lição sem esta pergunta.
-    if (sharedAnswer(prompt, options, [correct]) || pointsAtOthers(options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length || trophicSlip(prompt) || trophicSlip(explanation ?? '')) return null;
+    if (sharedAnswer(prompt, options, [correct]) || pointsAtOthers(options, [correct]) || wrongFacts(`${options[correct]}. ${explanation ?? ''}`).length || trophicSlip(prompt) || trophicSlip(explanation ?? '') || animalSlip(explanation ?? '', prompt) || optionSlip(prompt, options, [correct], explanation)) return null;
     return { check: { prompt, options, correct, ...(explanation ? { explanation } : {}) } };
   }
   return undefined;
@@ -294,14 +298,15 @@ export function dropWeakSections(sections: LessonSection[]): void {
 }
 
 /** O mínimo que uma lição precisa ter para valer a pena estudar. Lista vazia = ok. */
-export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean } = {}): string[] {
+export function lessonQualityProblems(sections: LessonSection[], questions: Question[], opts: { compact?: boolean; lenient?: boolean } = {}): string[] {
   const p: string[] = [];
   const teaching = sections.filter((s) => TEACHING.includes(s.kind));
   const total = teaching.reduce((n, s) => n + words(sectionText(s)), 0);
   const longest = Math.max(0, ...sections.filter((s) => s.kind === 'explanation' || s.kind === 'intro').map((s) => words(s.body)));
   const minTotal = opts.compact ? 90 : 150;
   if (total < minTotal) p.push(`pouco conteúdo (${total} palavras explicando; o mínimo é ${minTotal})`);
-  if (longest < (opts.compact ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
+  // Na última tentativa, uma explicação um pouco curta vale mais do que o aluno ficar sem a lição.
+  if (longest < (opts.compact || opts.lenient ? 35 : 50)) p.push('nenhuma explicação de verdade (cada "explanation" precisa de 60 a 180 palavras)');
   if (teaching.length < 2) p.push('poucas seções de ensino (precisa de introdução, explicação e resumo)');
   if (questions.length < (opts.compact ? 2 : 3)) p.push(`poucas questões válidas (${questions.length})`);
   return p;
@@ -397,7 +402,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
       questions.splice(i, 1);
     }
   }
-  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact });
+  const problems = lessonQualityProblems(sections, questions, { compact: opts.compact, lenient: opts.lenient });
   const full = [...sections.map((s) => `${s.title ?? ''} ${sectionText(s)} ${s.formula ?? ''} ${s.check?.prompt ?? ''} ${s.check?.explanation ?? ''}`), ...questions.map((q) => (q.type === 'true_false' && !q.answer ? q.explanation : `${q.prompt} ${q.explanation}`))].join('\n');
   const must = mustCover(ctx);
   if (!opts.lenient) {
@@ -417,7 +422,7 @@ export function parseGeneratedLesson(raw: unknown, ctx: LessonGenContext, opts: 
   const sums = sections.flatMap((s) => (s.kind === 'common_mistake' || s.kind === 'source_text' ? [] : wrongSums(s.body)));
   if (sums.length) problems.push(`conta errada na lição (${sums[0]})`);
   if (problems.length) throw new LessonQualityError(problems);
-  return { sections, newConcepts, conceptIds: [...conceptIds], questions, rejected };
+  return { sections, newConcepts, conceptIds: [...conceptIds], questions: addMissingFigures(questions, lessonText), rejected };
 }
 
 /** Explicação de verdade da questão. As antigas sem explicação guardavam "Resposta: X", que não explica nada. */

@@ -1,7 +1,7 @@
--- Prova da turma corrigida no servidor. PASSO 1: aplicar ANTES de publicar o app novo.
+-- Prova da turma, funções da 0.2.18. Aplicar ANTES de publicar o app novo.
 -- Só cria funções novas: o app que está no ar continua funcionando igual. Não muda nenhum dado.
 
--- Igual a my_class_exams, mas o aluno só recebe a resposta e a explicação depois de entregar.
+-- Lista de provas da turma.
 create or replace function public.my_class_exams_v2()
 returns table(id uuid, class_id uuid, class_name text, title text, kind text, areas text[], due date, created_at timestamptz,
               is_owner boolean, questions jsonb, my_correct integer, my_total integer, done_count bigint, avg_pct numeric)

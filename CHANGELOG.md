@@ -1,19 +1,31 @@
 # Changelog
 
-## Não lançado
+## 0.2.18 alfa (31/12/2026): trilhas em caminho e questões com imagem
 
 ### Novo
 - Trilhas em caminho: cada etapa é uma bolinha do cartão-resposta e o Otto anda até a próxima quando o aluno termina uma lição, deixando patinhas.
 - Unidade pronta fica dobrada numa linha e abre no toque. No fim da trilha, o Otto ganha a caixa de papelão.
 - Quando o desafio não abre por causa da média, o Otto espera na lição de nota mais baixa, com o botão Refazer.
 - Questões com imagem: gráfico, triângulo, circuito, linha do tempo, cadeia alimentar e outros desenhos feitos pelo próprio app. O app refaz a conta, e a imagem que não bate com a resposta não aparece.
+- "Esqueci minha senha" na tela de entrar: o link para criar uma senha nova chega por e-mail.
+- Prova da turma: se a internet cair na hora de entregar, as respostas ficam guardadas e o botão "Enviar agora" manda depois.
+- Links da Política de Privacidade e dos Termos de Uso no cadastro e em Configurações.
 - Conta grátis: a cada 3 lições concluídas aparece um anúncio do próprio Premium, com um vídeo do Otto. Dá para fechar na hora, e o vídeo só toca se você apertar. Não aparece nas trilhas de turma, para alunos até o 6º ano nem para quem não informou a série.
 
 ### Mudado
+- Prova da turma: para fazer e entregar, o aluno precisa estar na 0.2.18 ou no app do navegador.
+- Foto de perfil: a IA decide sozinha e, quando recusa, explica o motivo.
+- Nome, nome de usuário e apelido do ranking: o filtro agora pega siglas de xingamento e variações, e o servidor também confere.
 - A página de assinar não tem mais campos de telefone, CPF e cartão: a compra é sempre no site, pela Kiwify.
 - Excluir a conta apaga também o arquivo da foto de perfil.
 - Site: cabeçalhos de segurança (só HTTPS, sem abrir dentro de outro site).
 - As ferramentas usadas para montar e publicar o app ficam presas numa versão exata.
+
+### Corrigido
+- Lição: questão de colocar em ordem confere a sequência certa, "10%" e "10 %" valem igual, e o texto não mostra mais "\n".
+- Lição: questão que põe um animal no nível errado da cadeia alimentar não aparece mais.
+- No celular, a barra de cima do navegador fica na cor do tema escolhido no app, e o app abre direto no escuro sem piscar branco.
+- Nomes de verdade como "Flávia dos Santos" e "Silva Dias" não são mais recusados por engano no cadastro.
 
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes
 

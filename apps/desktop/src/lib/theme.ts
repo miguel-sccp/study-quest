@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { isPremiumNow, onPremiumChange } from './premium';
 import { tk } from './i18n';
+import { paintTopBar } from './topBar';
 
 /** Appearance chosen by the student. "system" follows the operating system (light/dark). */
 export type ThemeChoice = 'light' | 'dark' | 'system';
@@ -59,6 +60,7 @@ export function applyTheme() {
   const accent = isPremiumNow() ? getAccent() : 'verde';
   if (accent === 'verde') delete root.dataset.accent;
   else root.dataset.accent = accent;
+  paintTopBar();
   listeners.forEach((l) => l());
 }
 onPremiumChange(applyTheme);

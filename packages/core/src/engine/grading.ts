@@ -1,5 +1,5 @@
 import type { Answer, GradeResult, Question } from '../domain/types';
-import { hasKeyword, matchAnswer, nameFits, pureNumber, splitAssignment, unifySymbols } from './answerText';
+import { hasKeyword, matchAnswer, nameFits, pureNumber, readablePowers, splitAssignment, unifySymbols } from './answerText';
 import { alsoCorrect, sameList } from './options';
 import { parseNumber } from './text';
 
@@ -75,13 +75,13 @@ export function grade(q: Question, a: Answer): GradeResult {
       q.blanks.forEach((b, i) => {
         const r = matchAnswer(values[i] ?? '', b.accepted, { caseSensitive: q.caseSensitive, context });
         if (r.match === 'none') {
-          feedback.push(`Lacuna ${i + 1}: esperado "${b.accepted[0]}".`);
+          feedback.push(`Lacuna ${i + 1}: esperado "${readablePowers(b.accepted[0] ?? '')}".`);
           if (q.blanks.length > 1) retryFeedback.push(`Confira a lacuna ${i + 1}.`);
           return;
         }
         points += 1;
         if (r.match === 'typo') {
-          const note = `Lacuna ${i + 1}: aceita, mas a grafia correta é "${r.expected}".`;
+          const note = `Lacuna ${i + 1}: aceita, mas a grafia correta é "${readablePowers(r.expected ?? '')}".`;
           feedback.push(note);
           retryFeedback.push(note);
         }
@@ -226,9 +226,9 @@ export function expectedAnswerText(q: Question): string {
     case 'true_false':
       return q.answer ? 'Verdadeiro' : 'Falso';
     case 'fill_blank':
-      return q.blanks.map((b) => b.accepted[0]).join(' / ');
+      return q.blanks.map((b) => readablePowers(b.accepted[0] ?? '')).join(' / ');
     case 'short_answer':
-      return q.accepted[0] ?? '';
+      return readablePowers(q.accepted[0] ?? '');
     case 'numeric':
       return `${String(q.answer).replace('.', ',')}${q.unit ? ' ' + q.unit : ''}`;
     case 'ordering':

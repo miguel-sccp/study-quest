@@ -11,11 +11,12 @@ import { DEFAULT_MONTHLY_GOAL_HOURS, useProfile } from '../lib/settings';
 import { nameProblem } from '../lib/names';
 import { AVATARS, FRAMES, HIDDEN_FRAMES, avatarFor, frameFor, unlockedFrames } from '../lib/avatar';
 import { Avatar, AvatarView, useFrameUnlocks } from '../ui/Avatar';
-import { removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
+import { contestPhoto, removeProfilePhoto, uploadProfilePhoto, useIsModerator, useMyPhoto, useRefreshPhoto } from '../lib/photo';
 import { cloudConfigured, useSession } from '../lib/cloud';
 import { syncNow, useSyncStatus } from '../lib/sync';
 import { Link } from 'react-router';
-import { isTauri } from '../platform/env';
+import { SITE_URL, isTauri } from '../platform/env';
+import { openLink } from '../lib/openLink';
 import { Button, Card, Field, Input, Modal, SectionTitle, Select, cx, useToast } from '../ui/kit';
 import { AccountActions } from './AccountActions';
 import { AccountTypeSettings } from './AccountTypeSettings';
@@ -245,7 +246,7 @@ function FramePicker() {
   );
 }
 
-const PHOTO_STATUS = { pendente: tk('A IA de moderação ainda vai conferir a foto. Só você vê a foto até ela aprovar.'), aprovada: tk('Aprovada: aparece para os colegas de turma.'), recusada: tk('Recusada pela IA de moderação. Envie outra foto.') } as const;
+const PHOTO_STATUS = { pendente: tk('A IA de moderação não respondeu ainda. O app tenta de novo sozinho, e só você vê a foto até lá.'), aprovada: tk('Aprovada: aparece para os colegas de turma.'), recusada: tk('Foto recusada pela IA de moderação, então ela não aparece para ninguém. Envie outra foto.') } as const;
 
 function PhotoSettings() {
   const { session } = useSession();
@@ -256,7 +257,12 @@ function PhotoSettings() {
   const input = useRef<HTMLInputElement>(null);
   const send = useMutation({
     mutationFn: (f: File) => uploadProfilePhoto(f),
-    onSuccess: async () => { await refresh(); toast(t('Foto enviada. Ela aparece depois da aprovação.')); },
+    onSuccess: async () => { await refresh(); toast(t('Foto enviada. A decisão da IA está logo abaixo da foto.')); },
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  const contest = useMutation({
+    mutationFn: contestPhoto,
+    onSuccess: async (status) => { await refresh(); toast(status === 'aprovada' ? t('A IA olhou de novo e aprovou a foto.') : t('A IA olhou de novo e manteve a recusa.')); },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   const remove = useMutation({
@@ -278,7 +284,12 @@ function PhotoSettings() {
       </div>
       <p className="mt-2 text-xs text-ink-400">
         {photo.data ? t(PHOTO_STATUS[photo.data.status]) : t('A IA de moderação confere a foto antes de ela aparecer para os colegas. Ela é reduzida e enviada sem a localização do celular.')}
+        {photo.data?.status === 'recusada' && photo.data.reason && <> {t('Motivo: {motivo}.', { motivo: t(photo.data.reason) })}</>}
+        {photo.data?.status === 'recusada' && !photo.data.canContest && <> {t('Esta foto já teve a nova análise.')}</>}
       </p>
+      {photo.data?.canContest && (
+        <Button size="sm" variant="ghost" className="mt-1" loading={contest.isPending} onClick={() => contest.mutate()}>{t('Discorda? Pedir nova análise')}</Button>
+      )}
     </Field>
   );
 }
@@ -287,6 +298,8 @@ function ProfileSettings() {
   const { profile, save } = useProfile();
   const toast = useToast();
   const [name, setName] = useState(profile.name);
+  // Quem já tinha o nome antes do filtro continua podendo salvar as metas; só o nome novo é conferido.
+  const badName = name.trim() === profile.name.trim() ? null : nameProblem(name);
   const [goal, setGoal] = useState(profile.dailyGoalMinutes);
   const [monthGoal, setMonthGoal] = useState(profile.monthlyGoalHours ?? DEFAULT_MONTHLY_GOAL_HOURS);
   const [rest, setRest] = useState(profile.restWeekdays);
@@ -294,7 +307,7 @@ function ProfileSettings() {
     <section>
       <SectionTitle>{t('Perfil')}</SectionTitle>
       <Card className="space-y-4">
-        <Field label={t('Nome ou apelido')} hint={nameProblem(name) ? <span className="text-danger-400">{nameProblem(name)}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
+        <Field label={t('Nome ou apelido')} hint={badName ? <span className="text-danger-400">{badName}</span> : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></Field>
         <UsernameField />
         <PhotoSettings />
         <AvatarPicker />
@@ -310,7 +323,7 @@ function ProfileSettings() {
             ))}
           </div>
         </Field>
-        <div className="flex justify-end"><Button disabled={!!nameProblem(name)} onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast(t('Perfil salvo.')); }}>{t('Salvar')}</Button></div>
+        <div className="flex justify-end"><Button disabled={!!badName} onClick={async () => { await save({ name: name.trim(), dailyGoalMinutes: goal, monthlyGoalHours: monthGoal, restWeekdays: rest }); toast(t('Perfil salvo.')); }}>{t('Salvar')}</Button></div>
       </Card>
     </section>
   );
@@ -477,6 +490,11 @@ function PrivacyInfo() {
         <p>• {t('A leitura de arquivos e o reconhecimento de texto (OCR) acontecem localmente.')}</p>
         <p>• {t('Trechos do material só são enviados a um serviço de IA quando você pede uma geração ou explicação e configurou um provedor. O app sempre avisa antes.')}</p>
         <p>• {t('Arquivos importados nunca são executados: apenas o texto é lido.')}</p>
+        {/* Abre no navegador (app instalado) ou numa aba nova. */}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+          <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}privacidade.html`)}>{t('Ler a Política de Privacidade')}</button>
+          <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}termos.html`)}>{t('Ler os Termos de Uso')}</button>
+        </p>
       </Card>
     </section>
   );

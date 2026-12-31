@@ -151,6 +151,13 @@ describe('o pedido da lição', () => {
     expect(kinds('Física')).toEqual(expect.arrayContaining(['circuit', 'forces', 'graph']));
     expect(kinds('Química')).toEqual(expect.arrayContaining(['atom']));
   });
+  it('o exemplo do pedido não é o 3-4-5 que a IA copiava, e pede um cateto', () => {
+    const text = buildLessonRequest(ctx).messages[0]!.content;
+    const example = JSON.parse(/\{"kind":"right_triangle"[^}]*\}/.exec(text)![0]) as Record<string, unknown>;
+    expect(example.legs).toEqual([8, null]);
+    expect(buildQuestion(num('Na figura, quanto mede o outro cateto?', 15, example), base)).toMatchObject({ figure: { kind: 'right_triangle' } });
+    expect(text).toContain('Cada imagem pergunta uma coisa diferente');
+  });
   it('duas perguntas iguais em imagens diferentes não são repetidas', () => {
     const text = 'Num gráfico de barras, cada barra mostra uma quantidade, e a altura dela diz o valor. Para ler, procure o nome embaixo da barra e siga até o topo. '.repeat(6);
     const q = (values: number[], answer: number) => num('No gráfico, quantos livros a turma leu ao todo?', answer, { kind: 'chart', title: 'Livros lidos', data: values.map((v, i) => [`${i + 1}º A`, v]) });

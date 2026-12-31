@@ -8,6 +8,7 @@ import { Check, ClipboardList, Copy, Download, GraduationCap, Info, Plus, Refres
 import { localizePackage, nowIso, sharedPrefix, type ClassTrackLink } from '@sq/core';
 import { useApp } from '../lib/app';
 import { AccountActions } from './AccountActions';
+import { ForgotPassword } from './PasswordReset';
 import { SUBJECT_COLORS } from './Library';
 import { TEACHER_SEES } from '../lib/teacher';
 import { StudentBoard, useClassBoard } from './TeacherPlanSections';
@@ -18,6 +19,8 @@ import {
 import { removeClassWorkFiles } from '../lib/workFile';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Select, Spinner, cx, useToast } from '../ui/kit';
 import { fmtDate, t, tn } from '../lib/i18n';
+import { openLink } from '../lib/openLink';
+import { SITE_URL } from '../platform/env';
 
 /** Publicações feitas neste aparelho: id da trilha publicada → id da trilha local. */
 const PUBLISHED_KEY = 'classPublications';
@@ -56,6 +59,7 @@ export function AuthForm({ plain }: { plain?: boolean }) {
   const [password, setPassword] = useState('');
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const go = useMutation({
     mutationFn: async () => {
       if (mode === 'in') return signIn(email, password);
@@ -66,6 +70,7 @@ export function AuthForm({ plain }: { plain?: boolean }) {
   const badName = mode === 'up' ? nameProblem(name) : null;
   const loginOk = mode === 'in' ? email.includes('@') || isUsernameLogin(email) : email.includes('@');
   const valid = loginOk && password.length >= 6 && (mode === 'in' || (name.trim() && consent && !badName));
+  if (forgot) return <ForgotPassword plain={plain} initialEmail={email.includes('@') ? email : ''} onBack={() => { go.reset(); setPassword(''); setForgot(false); }} />;
   if (sent) {
     return (
       <Card className={cx(plain && 'border-0 p-0')}>
@@ -79,7 +84,7 @@ export function AuthForm({ plain }: { plain?: boolean }) {
     <Card className={cx('max-w-md', plain && 'max-w-none border-0 p-0')}>
       <div className="mb-4 flex gap-1 rounded-[10px] bg-ink-800 p-1 font-titulo text-[16px] font-bold">
         {(['in', 'up'] as const).map((m) => (
-          <button key={m} type="button" onClick={() => setMode(m)} className={`h-9 flex-1 rounded-[8px] ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-400'}`}>
+          <button key={m} type="button" onClick={() => setMode(m)} className={`h-9 flex-1 rounded-[8px] ${mode === m ? 'bg-ink-900 text-ink-100 shadow-sm' : 'text-ink-300'}`}>
             {m === 'in' ? t('Entrar') : t('Criar conta')}
           </button>
         ))}
@@ -97,13 +102,24 @@ export function AuthForm({ plain }: { plain?: boolean }) {
         {mode === 'up' && (
           <label className="flex items-start gap-2 text-sm text-ink-300">
             <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>{t('Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que o servidor guarda só meu nome e e-mail; meu progresso fica neste aparelho.')}</span>
+            <span>{t('Li e aceito os Termos de Uso. Tenho 18 anos ou mais, ou meu responsável autorizou. Entendo que a minha conta guarda meu nome, meu e-mail e uma cópia do meu progresso, para ele aparecer em qualquer aparelho.')}</span>
           </label>
+        )}
+        {mode === 'up' && (
+          // Abre no navegador (app instalado) ou numa aba nova: o que a pessoa já digitou continua aqui.
+          <p className="text-sm text-ink-400">
+            <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}privacidade.html`)}>{t('Ler a Política de Privacidade')}</button>
+            {' · '}
+            <button type="button" className="text-brand-400 underline" onClick={() => void openLink(`${SITE_URL}termos.html`)}>{t('Ler os Termos de Uso')}</button>
+          </p>
         )}
         {go.error && <ErrorBox error={go.error} />}
         <Button type="submit" size="lg" className="w-full" disabled={!valid} loading={go.isPending}>
           {mode === 'in' ? t('Entrar') : t('Criar conta')}
         </Button>
+        {mode === 'in' && (
+          <button type="button" onClick={() => setForgot(true)} className="min-h-8 w-full text-sm font-medium text-brand-400 hover:underline">{t('Esqueci minha senha')}</button>
+        )}
       </form>
     </Card>
   );
