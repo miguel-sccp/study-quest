@@ -47,8 +47,6 @@ jobs:
           cp apps/site/index.html site-out/index.html
           # Páginas de privacidade, cookies, dados dos alunos e termos de uso (links no rodapé).
           cp apps/site/privacidade.html apps/site/cookies.html apps/site/dados-dos-alunos.html apps/site/termos.html apps/site/legal.css apps/site/404.html site-out/
-          # Termos: põe o vendedor (apps/site/vendedor.txt). Para aqui se faltar algum campo.
-          node scripts/vendedor.mjs site-out/termos.html
           cp apps/desktop/public/icon.svg site-out/icon.svg
           # Pro Google e pra prévia do link no WhatsApp/Instagram.
           cp apps/site/robots.txt apps/site/sitemap.xml apps/site/og-image.png site-out/

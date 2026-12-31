@@ -20,13 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  vendedor:
-    # Fica vermelho enquanto apps/site/vendedor.txt tiver campo vazio: os Termos não vão pro ar sem o vendedor.
-    name: Vendedor dos Termos preenchido
+  paginas-legais:
+    # Nenhum campo por preencher ({{...}}) pode ir pro ar nas páginas do site.
+    name: Páginas do site sem campo vazio
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: node scripts/vendedor.mjs --check
+      - run: node scripts/paginas-sem-campo-vazio.mjs
 
   test:
     name: Testes (TypeScript, Rust, E2E)
