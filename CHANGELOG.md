@@ -17,6 +17,7 @@
 - As ferramentas usadas para montar e publicar o app ficam presas numa versão exata.
 
 ### Corrigido
+- No celular, a barra de cima do navegador fica na cor do tema escolhido no app, e o app abre direto no escuro sem piscar branco.
 - Nomes de verdade como "Flávia dos Santos" e "Silva Dias" não são mais recusados por engano no cadastro.
 
 ## 0.2.17 alfa (28/12/2026): o Otto reage aos cliques e questões mais firmes

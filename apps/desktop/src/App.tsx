@@ -5,6 +5,7 @@ import { BarChart3, Music2, VolumeX, BookOpen, CalendarCheck, ChevronRight, Clip
 import { usePlan, usePremiumOffer } from './lib/premium';
 import { Avatar } from './ui/Avatar';
 import { useTheme } from './lib/theme';
+import { useAppTopBar } from './lib/topBar';
 import { resumeMusicOnFirstGesture, useMusic } from './lib/lofi';
 import { useApp } from './lib/app';
 import { useProfile } from './lib/settings';
@@ -253,6 +254,7 @@ const TABS = [
 ];
 
 function MobileTopBar() {
+  useAppTopBar();
   return (
     <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-700 bg-ink-950 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] md:hidden">
       <NavLink to="/" aria-label={t('Ir para o início')} className="flex min-w-0 flex-1 items-center gap-2.5 active:opacity-70">
