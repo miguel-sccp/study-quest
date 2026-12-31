@@ -18,11 +18,11 @@ export default defineConfig({
   projects: [
     {
       name: 'computador',
-      testIgnore: /iphone\.spec\.ts/,
+      testIgnore: /(iphone|barra)\.spec\.ts/,
       use: { browserName: 'chromium', viewport: { width: 1400, height: 900 }, launchOptions: executablePath ? { executablePath } : {} },
     },
     // Versão web no iPhone: WebKit (o motor do Safari) com tela, toque e densidade de iPhone.
-    { name: 'iphone', testMatch: /iphone\.spec\.ts/, use: { ...devices['iPhone 13'] } },
+    { name: 'iphone', testMatch: /(iphone|barra)\.spec\.ts/, use: { ...devices['iPhone 13'] } },
   ],
   webServer: { command: 'pnpm dev', env: { VITE_E2E: '1' }, url: 'http://127.0.0.1:1420/', reuseExistingServer: true, timeout: 120_000 },
 });
